@@ -28,7 +28,33 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, FileQuestion } from "lucide-react";
+import {
+  CandidateEmptyState,
+  CandidateErrorState,
+  CandidateLoading,
+} from "@/components/CandidateStates";
+
+/** 404 : le document n'existe pas — état vide, aucun retry inutile. */
+class AttestationNotFoundError extends Error {
+  constructor() {
+    super("Attestation introuvable");
+    this.name = "AttestationNotFoundError";
+  }
+}
+
+/** Retour vers la liste des attestations, réutilisé par tous les états. */
+function BackLink() {
+  return (
+    <Link href="/attestations">
+      <Button variant="outline" size="sm" className="rounded-full gap-2">
+        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        Retour à mes attestations
+      </Button>
+    </Link>
+  );
+}
+
 /**
  * Page d'aperçu d'attestation pour le candidat
  */
@@ -46,13 +72,23 @@ export default function AttestationPreviewPage() {
   const [newValue, setNewValue] = useState("");
   const [reason, setReason] = useState("");
 
-  const { data: att, isLoading } = useQuery({
+  const {
+    data: att,
+    isLoading,
+    error: attError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["user-attestation", id],
     queryFn: async () => {
       const res = await fetch(`/api/attestations/${id}`);
+      if (res.status === 404) {
+        throw new AttestationNotFoundError();
+      }
       if (!res.ok) throw new Error("Attestation non trouvée");
       return res.json();
-    }
+    },
+    retry: 1,
   });
 
   const { data: settings } = useQuery({
@@ -146,8 +182,54 @@ export default function AttestationPreviewPage() {
     }
   };
 
-  if (isLoading) return <div className="h-screen flex items-center justify-center">Chargement...</div>;
-  if (!att) return <div className="p-8 text-center">Document introuvable</div>;
+  if (isLoading)
+    return (
+      <CandidateLoading
+        label="Chargement du document officiel…"
+        className="py-24 justify-center"
+      />
+    );
+
+  // Erreur de chargement : l'utilisateur doit pouvoir relancer, et savoir
+  // qu'il ne s'agit pas d'un document « vide ».
+  if (attError || !att) {
+    // 404 : ce n'est pas une panne, proposer un retry serait trompeur.
+    if (attError instanceof AttestationNotFoundError) {
+      return (
+        <div className="space-y-6 max-w-3xl mx-auto">
+          <BackLink />
+          <CandidateEmptyState
+            icon={
+              <FileQuestion
+                className="h-8 w-8 text-slate-500"
+                aria-hidden="true"
+              />
+            }
+            title="Document introuvable"
+            description="Cette attestation n'existe pas ou n'est plus accessible. Elle est peut-être verrouillée jusqu'à la délibération finale."
+            primaryAction={{
+              label: "Voir mes attestations",
+              onClick: () => router.push("/attestations"),
+            }}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-6 max-w-3xl mx-auto">
+        <BackLink />
+        <CandidateErrorState
+          onRetry={() => {
+            void refetch();
+          }}
+          isRetrying={isFetching}
+          title="Impossible de charger ce document"
+          description="Le document n'a pas pu être récupéré : connexion instable, session expirée ou document inaccessible. Réessayez, ou revenez à la liste de vos attestations."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-20">
