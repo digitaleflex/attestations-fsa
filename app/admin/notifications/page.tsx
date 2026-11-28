@@ -8,19 +8,26 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Send, 
-  Users, 
-  Mail, 
-  AlertCircle, 
-  CheckCircle2, 
   Loader2,
-  Megaphone,
   Target,
   Info
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/admin/PageHeader";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface FormationOption {
+  id: string;
+  name: string;
+}
 
 export default function AdminNotificationsPage() {
   const [title, setTitle] = useState("");
@@ -31,7 +38,7 @@ export default function AdminNotificationsPage() {
 
   const { data: formations } = useQuery({
     queryKey: ["formations"],
-    queryFn: () => apiFetch("/api/formations") as any,
+    queryFn: () => apiFetch<FormationOption[]>("/api/formations"),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,7 +50,7 @@ export default function AdminNotificationsPage() {
 
     setIsSending(true);
     try {
-      const res = await apiFetch("/api/admin/notifications/bulk", {
+      const res = await apiFetch<{ message?: string }>("/api/admin/notifications/bulk", {
         method: "POST",
         body: JSON.stringify({
           title,
@@ -51,64 +58,57 @@ export default function AdminNotificationsPage() {
           formationId,
           sendEmail
         })
-      }) as any;
+      });
 
       toast.success(res.message || "Notification envoyée !");
       setTitle("");
       setMessage("");
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de l'envoi");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors de l'envoi");
     } finally {
       setIsSending(false);
     }
   };
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-rose-200">
-            <Megaphone className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800">Communication Groupée</h1>
-            <p className="text-slate-500">Envoyez des annonces massives à vos candidats</p>
-          </div>
-        </div>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+        <PageHeader
+          title="Communication groupée"
+          description="Envoyez des annonces massives à vos candidats"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Form */}
-          <Card className="lg:col-span-2 p-4 sm:p-8 bg-white shadow-xl border-none ring-1 ring-slate-200 overflow-hidden relative">
+          <Card className="lg:col-span-2 p-4 sm:p-8 bg-white dark:bg-slate-900 shadow-xl border-none ring-1 ring-slate-200 dark:ring-slate-800 overflow-hidden relative">
             <div className="absolute top-0 right-0 p-4 opacity-5">
-              <Send className="w-32 h-32 text-slate-900" />
+              <Send className="w-32 h-32 text-slate-900 dark:text-slate-100" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
               <div className="space-y-2">
-                <Label htmlFor="title" className="text-sm font-bold text-slate-700">Titre de l'annonce</Label>
+                <Label htmlFor="title" className="text-sm font-bold text-slate-700 dark:text-slate-200">Titre de l'annonce</Label>
                 <Input
                   id="title"
                   placeholder="Ex: Ouverture des inscriptions pour la session de Mai"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-12 border-slate-200 focus:ring-red-500"
+                  className="h-12 border-slate-200 dark:border-slate-700 focus:ring-red-500"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="message" className="text-sm font-bold text-slate-700">Message</Label>
+                <Label htmlFor="message" className="text-sm font-bold text-slate-700 dark:text-slate-200">Message</Label>
                 <Textarea
                   id="message"
                   placeholder="Rédigez votre message ici..."
-                  className="min-h-[200px] border-slate-200 focus:ring-red-500 resize-none"
+                  className="min-h-[200px] border-slate-200 dark:border-slate-700 focus:ring-red-500 resize-none"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
-                <p className="text-xs text-slate-400 italic">Ce message apparaîtra sur le tableau de bord de chaque candidat sélectionné.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic">Ce message apparaîtra sur le tableau de bord de chaque candidat sélectionné.</p>
               </div>
 
-              <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100">
+              <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                    <input 
                     type="checkbox" 
@@ -117,7 +117,7 @@ export default function AdminNotificationsPage() {
                     onChange={(e) => setSendEmail(e.target.checked)}
                     className="w-4 h-4 text-red-600 rounded border-slate-300 focus:ring-red-500" 
                   />
-                  <Label htmlFor="sendEmail" className="text-sm font-medium text-slate-600 cursor-pointer">
+                  <Label htmlFor="sendEmail" className="text-sm font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
                     Doubler par Email (Confirmation d'inscription)
                   </Label>
                 </div>
@@ -139,45 +139,33 @@ export default function AdminNotificationsPage() {
 
           {/* Sidebar / Settings */}
           <div className="space-y-6">
-            <Card className="p-6 bg-white shadow-lg border-none ring-1 ring-slate-200">
-              <div className="flex items-center gap-2 mb-4 text-slate-800 font-bold">
+            <Card className="p-6 bg-white dark:bg-slate-900 shadow-lg border-none ring-1 ring-slate-200 dark:ring-slate-800">
+              <div className="flex items-center gap-2 mb-4 text-slate-800 dark:text-slate-100 font-bold">
                 <Target className="w-5 h-5 text-red-500" />
                 Ciblage
               </div>
               
-              <div className="space-y-4">
-                <div 
-                  onClick={() => setFormationId("all")}
-                  className={cn(
-                    "p-3 rounded-lg border-2 cursor-pointer transition-all flex items-center gap-3",
-                    formationId === "all" ? "border-red-500 bg-red-50 text-red-700" : "border-slate-100 hover:border-slate-200 text-slate-600"
-                  )}
-                >
-                  <Users className="w-5 h-5" />
-                  <span className="text-sm font-semibold">Tous les candidats</span>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold pl-1">Ou par formation</p>
-                  <div className="max-h-[200px] overflow-y-auto space-y-1 pr-1 custom-scrollbar">
-                    {formations?.map((f: any) => (
-                      <div 
-                        key={f.id}
-                        onClick={() => setFormationId(f.id)}
-                        className={cn(
-                          "p-2.5 rounded-lg border text-xs cursor-pointer transition-all",
-                          formationId === f.id ? "border-red-400 bg-red-50 text-red-800" : "border-slate-100 hover:bg-slate-50 text-slate-600"
-                        )}
-                      >
+              <div className="space-y-2">
+                <Label htmlFor="formation-target" className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Destinataires
+                </Label>
+                <Select value={formationId} onValueChange={setFormationId}>
+                  <SelectTrigger id="formation-target">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les candidats</SelectItem>
+                    {formations?.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>
                         {f.name}
-                      </div>
+                      </SelectItem>
                     ))}
-                  </div>
-                </div>
+                  </SelectContent>
+                </Select>
               </div>
             </Card>
 
-            <Card className="p-6 bg-slate-900 border-none shadow-lg text-white">
+            <Card className="p-6 bg-slate-900 dark:bg-slate-800 border-none shadow-lg text-white">
               <div className="flex items-center gap-2 mb-3 text-amber-400 font-bold">
                 <Info className="w-5 h-5" />
                 Conseil Admin
@@ -185,7 +173,7 @@ export default function AdminNotificationsPage() {
               <p className="text-xs text-slate-300 leading-relaxed">
                 Les notifications groupées sont un outil puissant. Pour un impact maximum :
               </p>
-              <ul className="mt-3 space-y-2 text-[11px] text-slate-400">
+              <ul className="mt-3 space-y-2 text-xs text-slate-400">
                 <li className="flex gap-2">
                   <div className="w-1 h-1 rounded-full bg-amber-400 mt-1.5 shrink-0" />
                   Soyez concis et clair dans vos titres.
@@ -198,7 +186,6 @@ export default function AdminNotificationsPage() {
             </Card>
           </div>
         </div>
-      </div>
     </div>
   );
 }
