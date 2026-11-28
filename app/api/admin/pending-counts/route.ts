@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAdminUser } from "@/lib/auth";
+
+/**
+ * Éléments « à traiter » par file de travail, pour les badges de la sidebar
+ * admin. Lecture seule : uniquement des compteurs, aucune donnée personnelle.
+ *
+ * Une file en échec renvoie `null` (et non 0) : afficher « 0 à traiter » alors
+ * que le comptage a échoué serait faux, le badge est alors simplement masqué.
+ */
+export type PendingCounts = {
+  corrections: number | null;
+  reclamations: number | null;
+  contacts: number | null;
+  internships: number | null;
+  submissions: number | null;
+  attestations: number | null;
+};
+
+async function safeCount(
+  label: string,
+  run: () => Promise<number>,
+): Promise<number | null> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error(`[ADMIN_PENDING_COUNTS] ${label}`, error);
+    return null;
+  }
+}
+
+export async function GET(request: Request) {
+  const adminUser = await getAdminUser(request);
+  if (!adminUser) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  }
+
+  const [corrections, reclamations, contacts, internships, submissions, attestations] =
+    await Promise.all([
+      safeCount("corrections", () =>
+        prisma.correctionRequest.count({ where: { status: "PENDING" } }),
+      ),
+      safeCount("reclamations", () =>
+        prisma.reclamation.count({ where: { type: "RECLAMATION", status: "PENDING" } }),
+      ),
+      safeCount("contacts", () => prisma.contact.count({ where: { status: "UNREAD" } })),
+      safeCount("internships", () =>
+        prisma.internshipRequest.count({ where: { status: "PENDING" } }),
+      ),
+      safeCount("submissions", () =>
+        prisma.examSession.count({ where: { status: "PENDING_REVIEW" } }),
+      ),
+      safeCount("attestations", () =>
+        prisma.attestation.count({ where: { status: "PENDING", deletedAt: null } }),
+      ),
+    ]);
+
+  const body: PendingCounts = {
+    corrections,
+    reclamations,
+    contacts,
+    internships,
+    submissions,
+    attestations,
+  };
+  return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
+}
