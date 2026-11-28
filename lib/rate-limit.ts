@@ -322,7 +322,7 @@ export const rateLimits = {
     : null,
 
   // #287 — Points d'entrée d'authentification génériques (Better Auth :
-  // sign-in/email, sign-up/email, request-password-reset…). Le middleware les
+  // sign-in/email, sign-up/email, request-password-reset…). Le proxy (proxy.ts) les
   // limite en DOUBLE comptage IP + seau de session.
   authEndpoint: redis
     ? new Ratelimit({

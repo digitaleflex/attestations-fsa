@@ -96,7 +96,7 @@ export default function NotificationCenter() {
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white shadow-sm">
+            <span className="absolute -top-1 -right-1 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white ring-2 ring-white shadow-sm">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -110,7 +110,7 @@ export default function NotificationCenter() {
             <h3 className="font-bold text-sm tracking-tight">Centre de Notifications</h3>
           </div>
           {unreadCount > 0 && (
-            <Badge variant="outline" className="bg-white/10 text-white border-white/20 text-[10px]">
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20 text-xs">
               {unreadCount} nouvelles
             </Badge>
           )}
@@ -134,8 +134,8 @@ export default function NotificationCenter() {
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs font-black text-slate-900 mb-0.5">{notif.title}</p>
-                                <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{notif.message}</p>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase mt-1.5 flex items-center gap-1.5">
+                                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{notif.message}</p>
+                                <p className="text-xs font-bold text-slate-400 uppercase mt-1.5 flex items-center gap-1.5">
                                     <ClockIcon className="w-2.5 h-2.5" />
                                     {formatDistanceToNow(notif.time, { addSuffix: true, locale: fr })}
                                 </p>

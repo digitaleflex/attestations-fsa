@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function AdminLoading() {
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 min-h-screen">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8">
       <div role="status" aria-live="polite" aria-busy="true">
         <span className="sr-only">Chargement de la console d&apos;administration…</span>
 
