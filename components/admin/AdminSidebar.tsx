@@ -14,9 +14,9 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarGroupContent,
+  SidebarMenuBadge,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Badge } from "@/components/ui/badge";
 import {
   LayoutDashboard,
   Users,
@@ -37,12 +37,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
+import type { PendingCounts } from "@/app/api/admin/pending-counts/route";
 
 interface NavLink {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** File de travail dont le nombre d'éléments « à traiter » est affiché en badge. */
+  pendingKey?: keyof PendingCounts;
 }
 
 interface NavSection {
@@ -63,18 +67,18 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/users", label: "Candidats", icon: Users },
       { href: "/admin/formations", label: "Formations", icon: BookOpen },
       { href: "/admin/exams", label: "Examens", icon: ClipboardCheck },
-      { href: "/admin/corrections", label: "Corrections", icon: FileCheck },
-      { href: "/admin/submissions", label: "Soumissions", icon: Inbox },
-      { href: "/admin/internships", label: "Stages", icon: Briefcase },
+      { href: "/admin/corrections", label: "Corrections", icon: FileCheck, pendingKey: "corrections" },
+      { href: "/admin/submissions", label: "Soumissions", icon: Inbox, pendingKey: "submissions" },
+      { href: "/admin/internships", label: "Stages", icon: Briefcase, pendingKey: "internships" },
     ],
   },
   {
     title: "Administration",
     links: [
-      { href: "/admin/attestations", label: "Attestations", icon: FileText },
+      { href: "/admin/attestations", label: "Attestations", icon: FileText, pendingKey: "attestations" },
       { href: "/admin/analytics", label: "Analytique", icon: BarChart3 },
-      { href: "/admin/reclamations", label: "Réclamations", icon: AlertCircle },
-      { href: "/admin/contacts", label: "Messages", icon: Mail },
+      { href: "/admin/reclamations", label: "Réclamations", icon: AlertCircle, pendingKey: "reclamations" },
+      { href: "/admin/contacts", label: "Messages", icon: Mail, pendingKey: "contacts" },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
     ],
   },
@@ -93,11 +97,24 @@ function isLinkActive(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavItem({ item, pathname }: { item: NavLink; pathname: string | null }) {
+function formatCount(n: number): string {
+  return n > 99 ? "99+" : String(n);
+}
+
+function NavItem({
+  item,
+  pathname,
+  count,
+}: {
+  item: NavLink;
+  pathname: string | null;
+  count?: number | null;
+}) {
   const Icon = item.icon;
+  const pending = typeof count === "number" && count > 0 ? count : 0;
   const isActive = isLinkActive(pathname, item.href);
   return (
-    <SidebarMenuItem key={item.href}>
+    <SidebarMenuItem>
       <SidebarMenuButton
         asChild
         isActive={isActive}
@@ -108,11 +125,32 @@ function NavItem({ item, pathname }: { item: NavLink; pathname: string | null })
             : "text-slate-600 border-transparent hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         }`}
       >
-        <Link href={item.href} aria-current={isActive ? "page" : undefined}>
-          <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-brand" : "text-slate-400 dark:text-slate-500"}`} />
+        <Link
+          href={item.href}
+          aria-current={isActive ? "page" : undefined}
+          aria-label={pending ? `${item.label}, ${pending} à traiter` : undefined}
+        >
+          <span className="relative shrink-0">
+            <Icon className={`w-4 h-4 ${isActive ? "text-brand" : "text-slate-400 dark:text-slate-500"}`} />
+            {/* Repère visible quand la sidebar est repliée (le badge chiffré est masqué). */}
+            {pending > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 hidden h-2 w-2 rounded-full bg-brand ring-2 ring-white group-data-[collapsible=icon]:block dark:ring-slate-900"
+              />
+            )}
+          </span>
           <span className={`text-sm ${isActive ? "font-semibold" : "font-medium"}`}>{item.label}</span>
         </Link>
       </SidebarMenuButton>
+      {pending > 0 && (
+        <SidebarMenuBadge
+          aria-hidden="true"
+          className="bg-brand/10 font-bold text-brand"
+        >
+          {formatCount(pending)}
+        </SidebarMenuBadge>
+      )}
     </SidebarMenuItem>
   );
 }
@@ -121,6 +159,18 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
   const pathname = usePathname();
   const router = useRouter();
   const { state } = useSidebar();
+
+  // Compteurs « à traiter » : rafraîchis toutes les 60 s et au retour sur l'onglet.
+  const { data: counts } = useQuery<PendingCounts>({
+    queryKey: ["admin-pending-counts"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/pending-counts", { credentials: "same-origin" });
+      if (!res.ok) throw new Error("pending-counts indisponible");
+      return res.json();
+    },
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
 
   const handleLogout = async () => {
     try {
@@ -151,7 +201,12 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
             <SidebarGroupContent>
               <SidebarMenu className="space-y-1">
                 {section.links.map((item) => (
-                  <NavItem key={item.href} item={item} pathname={pathname} />
+                  <NavItem
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    count={item.pendingKey ? counts?.[item.pendingKey] : null}
+                  />
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>
@@ -161,35 +216,38 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
 
       <SidebarSeparator className="mx-4 bg-slate-100 dark:bg-slate-800" />
 
-      <SidebarFooter className="p-4 space-y-4">
-        <SidebarMenu className="space-y-1">
+      <SidebarFooter className="max-h-[50%] shrink-0 overflow-y-auto p-2">
+        <SidebarGroup className="p-0">
           <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-black uppercase tracking-[0.15em] text-slate-400">
             Système
           </SidebarGroupLabel>
-          {SYSTEM_LINKS.map((item) => (
-            <NavItem key={item.href} item={item} pathname={pathname} />
-          ))}
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={handleLogout}
-              tooltip="Déconnexion"
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors dark:hover:bg-rose-950/30"
-            >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span className="font-medium text-sm">Déconnexion</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+          <SidebarGroupContent>
+            <SidebarMenu className="space-y-1">
+              {SYSTEM_LINKS.map((item) => (
+                <NavItem key={item.href} item={item} pathname={pathname} />
+              ))}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={handleLogout}
+                  tooltip="Déconnexion"
+                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors dark:hover:bg-rose-950/30"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span className="font-medium text-sm">Déconnexion</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         {admin && state === "expanded" && (
-          <div className="mt-2 rounded-xl bg-slate-50 p-3 animate-in fade-in slide-in-from-bottom-2 duration-500 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
-            <p className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
-              Session active
-            </p>
-            <p className="font-medium text-slate-700 truncate text-xs dark:text-slate-200">
-              {admin.name || admin.email}
-            </p>
-          </div>
+          <p
+            className="mx-1 mt-1 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            title={admin.name || admin.email || undefined}
+          >
+            <span className="sr-only">Session active : </span>
+            {admin.name || admin.email}
+          </p>
         )}
       </SidebarFooter>
       <SidebarRail />
