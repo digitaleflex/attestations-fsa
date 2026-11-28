@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Save, CheckCircle, AlertCircle } from "lucide-react";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { Loader2, Save, CheckCircle, AlertCircle } from "lucide-react";
 import { DateInput } from "@/components/ui/date-input";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -19,10 +19,33 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Attestation, Formation } from "@/types";
 
-const formatDate = (date: any): string => {
+/** Valeur AAAA-MM-JJ d'un champ date (pas un affichage : voir lib/admin/format). */
+const toDateInputValue = (date: string | Date | null | undefined): string => {
   if (!date) return "";
-  const d = typeof date === 'string' ? date : date.toISOString();
+  const d = typeof date === "string" ? date : date.toISOString();
   return d.slice(0, 10);
+};
+
+type EditForm = {
+  fullName: string;
+  email: string;
+  gender: string;
+  birthDate: string;
+  birthPlace: string;
+  formation: string;
+  startDate: string;
+  endDate: string;
+  location: string;
+  instructor: string;
+  issuingCompany: string;
+  type: string;
+  stageHours: number | "" | undefined;
+  stageScore: number | "" | undefined;
+  stageObservations: string;
+  certificationMention: string;
+  certificationScore: number | "" | undefined;
+  certificationHours: number | "" | undefined;
+  certificationObservations: string;
 };
 
 const ATTESTATION_TYPES = [
@@ -40,7 +63,7 @@ export default function EditAttestationPage() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
-  const [form, setForm] = useState<any>(null); // Keeping any for form state as it's a dynamic form mixed with strings
+  const [form, setForm] = useState<EditForm | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -65,11 +88,11 @@ export default function EditAttestationPage() {
         fullName: attData.fullName || "",
         email: attData.email || "",
         gender: attData.gender || "",
-        birthDate: formatDate(attData.birthDate),
+        birthDate: toDateInputValue(attData.birthDate),
         birthPlace: attData.birthPlace || "",
         formation: attData.formation?.name || "",
-        startDate: formatDate(attData.startDate),
-        endDate: formatDate(attData.endDate),
+        startDate: toDateInputValue(attData.startDate),
+        endDate: toDateInputValue(attData.endDate),
         location: attData.location || "",
         instructor: attData.instructor || "",
         issuingCompany: attData.issuingCompany || "",
@@ -90,9 +113,9 @@ export default function EditAttestationPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setForm((prev: any) => ({ ...prev, [name]: value }));
+    setForm((prev) => (prev ? { ...prev, [name]: value } : prev));
     if (fieldErrors[name]) {
-      setFieldErrors((prev: any) => {
+      setFieldErrors((prev) => {
         const next = { ...prev };
         delete next[name];
         return next;
@@ -101,9 +124,9 @@ export default function EditAttestationPage() {
   };
 
   const handleSelect = (name: string, value: string) => {
-    setForm((prev: any) => ({ ...prev, [name]: value }));
+    setForm((prev) => (prev ? { ...prev, [name]: value } : prev));
     if (fieldErrors[name]) {
-      setFieldErrors((prev: any) => {
+      setFieldErrors((prev) => {
         const next = { ...prev };
         delete next[name];
         return next;
@@ -113,10 +136,10 @@ export default function EditAttestationPage() {
 
   const handleNumberChange = (name: string, value: string) => {
     const numValue = value ? parseInt(value) : undefined;
-    setForm((prev: any) => ({ ...prev, [name]: numValue }));
+    setForm((prev) => (prev ? { ...prev, [name]: numValue } : prev));
   };
 
-  const validate = (data: any) => {
+  const validate = (data: EditForm) => {
     const errors: Record<string, string> = {};
     if (!data.fullName) errors.fullName = "Le nom est requis";
     if (!data.birthDate) errors.birthDate = "La date de naissance est requise";
@@ -132,6 +155,7 @@ export default function EditAttestationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form) return;
     const errors = validate(form);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -145,7 +169,7 @@ export default function EditAttestationPage() {
 
     try {
       // Nettoyage des données pour éviter les erreurs Zod (ex: chaîne vide pour un enum optional)
-      const submitData = { ...form };
+      const submitData: Record<string, unknown> = { ...form };
       
       // Nettoyer les enums optionnels s'ils sont vides
       if (!submitData.gender) delete submitData.gender;
@@ -172,9 +196,9 @@ export default function EditAttestationPage() {
       });
 
       setSuccess(true);
-      toast.success("✅ Attestation modifiée avec succès !");
-    } catch (err: any) {
-      setError(err.message || "Erreur inconnue");
+      toast.success("Attestation modifiée avec succès !");
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : "Erreur inconnue");
       
       // Si on a des détails d'erreur (ex: Zod), on les affiche par champ
       if (err instanceof ApiError && err.details && Array.isArray(err.details)) {
@@ -194,30 +218,24 @@ export default function EditAttestationPage() {
 
   if (attLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin w-8 h-8 text-slate-400" />
+      <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Chargement de l'attestation">
+        <Loader2 className="animate-spin w-8 h-8 text-slate-400" aria-hidden="true" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href={`/admin/attestations/${id}`}>
-              <Button variant="outline" size="sm" className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Retour
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800">✏️ Modifier l'attestation</h1>
-              <p className="text-sm text-slate-500">{form?.code}</p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title="Modifier l'attestation"
+          description={attData?.code}
+          breadcrumb={[
+            { label: "Attestations", href: "/admin/attestations" },
+            { label: attData?.code ?? "Attestation", href: `/admin/attestations/${id}` },
+            { label: "Modifier" },
+          ]}
+        />
 
         {/* Alertes */}
         {error && (
@@ -228,10 +246,10 @@ export default function EditAttestationPage() {
           </Alert>
         )}
         {success && (
-          <Alert className="border-emerald-200 bg-emerald-50">
+          <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950">
             <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <AlertTitle className="text-emerald-800">Succès</AlertTitle>
-            <AlertDescription className="text-emerald-700">
+            <AlertTitle className="text-emerald-800 dark:text-emerald-200">Succès</AlertTitle>
+            <AlertDescription className="text-emerald-700 dark:text-emerald-300">
               Attestation modifiée avec succès !
             </AlertDescription>
           </Alert>
@@ -239,22 +257,22 @@ export default function EditAttestationPage() {
 
         {/* Formulaire - Rendu seulement si form est prêt */}
         {!form ? (
-          <Card className="p-6 sm:p-12 flex flex-col items-center justify-center bg-white shadow-lg space-y-4">
+          <Card className="p-6 sm:p-12 flex flex-col items-center justify-center bg-white dark:bg-slate-900 shadow-lg space-y-4">
              <Loader2 className="animate-spin w-8 h-8 text-brand" />
-             <p className="text-slate-500 text-sm italic font-medium">Récuperation de la configuration...</p>
+             <p className="text-slate-500 dark:text-slate-400 text-sm italic font-medium">Récuperation de la configuration...</p>
           </Card>
         ) : (
-          <Card className="p-8 bg-white shadow-lg overflow-hidden border-none ring-1 ring-slate-200">
+          <Card className="p-8 bg-white dark:bg-slate-900 shadow-lg overflow-hidden border-none ring-1 ring-slate-200 dark:ring-slate-700">
             <form onSubmit={handleSubmit} className="space-y-6">
             {/* Informations personnelles */}
             <div>
-              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
                 <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center text-white text-sm">1</span>
                 Informations personnelles
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="fullName" className="text-sm font-semibold text-slate-700">👤 Nom complet *</Label>
+                  <Label htmlFor="fullName" className="text-sm font-semibold text-slate-700 dark:text-slate-300">👤 Nom complet *</Label>
                   <Input
                     id="fullName"
                     name="fullName"
@@ -262,11 +280,11 @@ export default function EditAttestationPage() {
                     onChange={handleChange}
                     className={cn("mt-1.5 h-11", fieldErrors.fullName && "border-red-500")}
                   />
-                  {fieldErrors.fullName && <p className="text-xs text-red-500 mt-1">{fieldErrors.fullName}</p>}
+                  {fieldErrors.fullName && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.fullName}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="email" className="text-sm font-semibold text-slate-700">📧 Adresse e-mail (facultative)</Label>
+                  <Label htmlFor="email" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📧 Adresse e-mail (facultative)</Label>
                   <Input
                     id="email"
                     name="email"
@@ -276,11 +294,11 @@ export default function EditAttestationPage() {
                     className={cn("mt-1.5 h-11", fieldErrors.email && "border-red-500")}
                     placeholder="candidat@gmail.com"
                   />
-                  {fieldErrors.email && <p className="text-xs text-red-500 mt-1">{fieldErrors.email}</p>}
+                  {fieldErrors.email && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.email}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="gender" className="text-sm font-semibold text-slate-700">⚥ Sexe</Label>
+                  <Label htmlFor="gender" className="text-sm font-semibold text-slate-700 dark:text-slate-300">⚥ Sexe</Label>
                   <Select value={form?.gender || ""} onValueChange={(v) => handleSelect("gender", v)}>
                     <SelectTrigger className="mt-1.5 h-11">
                       <SelectValue placeholder="Sélectionner" />
@@ -294,7 +312,7 @@ export default function EditAttestationPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="birthDate" className="text-sm font-semibold text-slate-700">🎂 Date de naissance *</Label>
+                  <Label htmlFor="birthDate" className="text-sm font-semibold text-slate-700 dark:text-slate-300">🎂 Date de naissance *</Label>
                   <DateInput
                     id="birthDate"
                     name="birthDate"
@@ -302,11 +320,11 @@ export default function EditAttestationPage() {
                     onChange={handleChange}
                     className={cn("mt-1.5", fieldErrors.birthDate && "border-red-500")}
                   />
-                  {fieldErrors.birthDate && <p className="text-xs text-red-500 mt-1">{fieldErrors.birthDate}</p>}
+                  {fieldErrors.birthDate && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.birthDate}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="birthPlace" className="text-sm font-semibold text-slate-700">📍 Lieu de naissance *</Label>
+                  <Label htmlFor="birthPlace" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📍 Lieu de naissance *</Label>
                   <Input
                     id="birthPlace"
                     name="birthPlace"
@@ -315,20 +333,20 @@ export default function EditAttestationPage() {
                     placeholder="Ville, Pays"
                     className={cn("mt-1.5 h-11", fieldErrors.birthPlace && "border-red-500")}
                   />
-                  {fieldErrors.birthPlace && <p className="text-xs text-red-500 mt-1">{fieldErrors.birthPlace}</p>}
+                  {fieldErrors.birthPlace && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.birthPlace}</p>}
                 </div>
               </div>
             </div>
 
             {/* Détails de la formation */}
             <div>
-              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
                 <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center text-white text-sm">2</span>
                 Détails de la formation
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="type" className="text-sm font-semibold text-slate-700">📑 Type d'attestation</Label>
+                  <Label htmlFor="type" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📑 Type d'attestation</Label>
                   <Select value={form?.type || ""} onValueChange={(v) => handleSelect("type", v)}>
                     <SelectTrigger className="mt-1.5 h-11">
                       <SelectValue placeholder="Sélectionner" />
@@ -342,7 +360,7 @@ export default function EditAttestationPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="formation" className="text-sm font-semibold text-slate-700">🎓 Formation *</Label>
+                  <Label htmlFor="formation" className="text-sm font-semibold text-slate-700 dark:text-slate-300">🎓 Formation *</Label>
                   <Input
                     id="formation"
                     name="formation"
@@ -356,11 +374,11 @@ export default function EditAttestationPage() {
                       <option key={name} value={name} />
                     ))}
                   </datalist>
-                  {fieldErrors.formation && <p className="text-xs text-red-500 mt-1">{fieldErrors.formation}</p>}
+                  {fieldErrors.formation && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.formation}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="startDate" className="text-sm font-semibold text-slate-700">📅 Date de début *</Label>
+                  <Label htmlFor="startDate" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📅 Date de début *</Label>
                   <DateInput
                     id="startDate"
                     name="startDate"
@@ -368,11 +386,11 @@ export default function EditAttestationPage() {
                     onChange={handleChange}
                     className={cn("mt-1.5", fieldErrors.startDate && "border-red-500")}
                   />
-                  {fieldErrors.startDate && <p className="text-xs text-red-500 mt-1">{fieldErrors.startDate}</p>}
+                  {fieldErrors.startDate && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.startDate}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="endDate" className="text-sm font-semibold text-slate-700">📅 Date de fin *</Label>
+                  <Label htmlFor="endDate" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📅 Date de fin *</Label>
                   <DateInput
                     id="endDate"
                     name="endDate"
@@ -380,11 +398,11 @@ export default function EditAttestationPage() {
                     onChange={handleChange}
                     className={cn("mt-1.5", fieldErrors.endDate && "border-red-500")}
                   />
-                  {fieldErrors.endDate && <p className="text-xs text-red-500 mt-1">{fieldErrors.endDate}</p>}
+                  {fieldErrors.endDate && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{fieldErrors.endDate}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="location" className="text-sm font-semibold text-slate-700">📍 Lieu *</Label>
+                  <Label htmlFor="location" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📍 Lieu *</Label>
                   <Input
                     id="location"
                     name="location"
@@ -395,7 +413,7 @@ export default function EditAttestationPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="instructor" className="text-sm font-semibold text-slate-700">👨‍🏫 Formateur *</Label>
+                  <Label htmlFor="instructor" className="text-sm font-semibold text-slate-700 dark:text-slate-300">👨‍🏫 Formateur *</Label>
                   <Input
                     id="instructor"
                     name="instructor"
@@ -406,7 +424,7 @@ export default function EditAttestationPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <Label htmlFor="issuingCompany" className="text-sm font-semibold text-slate-700">🏢 Société émettrice</Label>
+                  <Label htmlFor="issuingCompany" className="text-sm font-semibold text-slate-700 dark:text-slate-300">🏢 Société émettrice</Label>
                   <Input
                     id="issuingCompany"
                     name="issuingCompany"
@@ -421,13 +439,13 @@ export default function EditAttestationPage() {
             {/* Champs spécifiques */}
             {form?.type === "STAGE" && (
               <div>
-                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
                   <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white text-sm">3</span>
                   Informations de Stage
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label htmlFor="stageHours" className="text-sm font-semibold text-slate-700">⏱️ Heures de stage</Label>
+                    <Label htmlFor="stageHours" className="text-sm font-semibold text-slate-700 dark:text-slate-300">⏱️ Heures de stage</Label>
                     <Input
                       id="stageHours"
                       name="stageHours"
@@ -438,7 +456,7 @@ export default function EditAttestationPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="stageScore" className="text-sm font-semibold text-slate-700">📊 Score (0-100)</Label>
+                    <Label htmlFor="stageScore" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📊 Score (0-100)</Label>
                     <Input
                       id="stageScore"
                       name="stageScore"
@@ -451,7 +469,7 @@ export default function EditAttestationPage() {
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <Label htmlFor="stageObservations" className="text-sm font-semibold text-slate-700">📝 Observations du stage</Label>
+                    <Label htmlFor="stageObservations" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📝 Observations du stage</Label>
                     <Input
                       id="stageObservations"
                       name="stageObservations"
@@ -467,13 +485,13 @@ export default function EditAttestationPage() {
 
             {form?.type === "CERTIFICATION" && (
               <div>
-                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
                   <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center text-white text-sm">3</span>
                   Informations de Certification
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label htmlFor="certificationHours" className="text-sm font-semibold text-slate-700">⏱️ Heures de formation</Label>
+                    <Label htmlFor="certificationHours" className="text-sm font-semibold text-slate-700 dark:text-slate-300">⏱️ Heures de formation</Label>
                     <Input
                       id="certificationHours"
                       name="certificationHours"
@@ -484,7 +502,7 @@ export default function EditAttestationPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="certificationScore" className="text-sm font-semibold text-slate-700">📊 Score (0-100)</Label>
+                    <Label htmlFor="certificationScore" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📊 Score (0-100)</Label>
                     <Input
                       id="certificationScore"
                       name="certificationScore"
@@ -497,7 +515,7 @@ export default function EditAttestationPage() {
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <Label htmlFor="certificationObservations" className="text-sm font-semibold text-slate-700">📝 Observations de certification</Label>
+                    <Label htmlFor="certificationObservations" className="text-sm font-semibold text-slate-700 dark:text-slate-300">📝 Observations de certification</Label>
                     <Input
                       id="certificationObservations"
                       name="certificationObservations"
@@ -512,12 +530,10 @@ export default function EditAttestationPage() {
             )}
 
             {/* Actions */}
-            <div className="flex gap-3 pt-6 border-t">
-              <Link href={`/admin/attestations/${id}`}>
-                <Button type="button" variant="outline">
-                  Annuler
-                </Button>
-              </Link>
+            <div className="flex gap-3 pt-6 border-t dark:border-slate-700">
+              <Button type="button" variant="outline" asChild>
+                <Link href={`/admin/attestations/${id}`}>Annuler</Link>
+              </Button>
               <Button
                 type="submit"
                 disabled={saving}
@@ -525,12 +541,12 @@ export default function EditAttestationPage() {
               >
                 {saving ? (
                   <>
-                    <Loader2 className="animate-spin w-4 h-4" />
+                    <Loader2 className="animate-spin w-4 h-4" aria-hidden="true" />
                     Enregistrement...
                   </>
                 ) : (
                   <>
-                    <Save className="w-4 h-4" />
+                    <Save className="w-4 h-4" aria-hidden="true" />
                     Enregistrer les modifications
                   </>
                 )}

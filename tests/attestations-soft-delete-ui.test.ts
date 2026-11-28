@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { getStatusMeta } from "@/lib/admin/status";
 
 /**
  * Anti-régression : la suppression d'une attestation est une suppression
@@ -109,10 +110,12 @@ describe("Libellés — dire ce qui se passe vraiment", () => {
   });
 
   it("le statut REVOKED n'est plus affiché comme un simple rejet", () => {
-    expect(DETAIL).toMatch(/case "REVOKED": return "Révoquée";/);
-    expect(DETAIL).toMatch(/case "REJECTED": return "Rejetée";/);
-    expect(LIST).toMatch(/case "REVOKED": return "Révoquée";/);
-    expect(LIST).toMatch(/case "REJECTED": return "Rejetée";/);
+    // Libellés/couleurs : source unique lib/admin/status.ts via <StatusBadge>.
+    expect(DETAIL).toMatch(/<StatusBadge domain="attestation"/);
+    expect(LIST).toMatch(/<StatusBadge domain="attestation"/);
+    expect(getStatusMeta("attestation", "REVOKED").label).toBe("Révoquée");
+    expect(getStatusMeta("attestation", "REVOKED").tone).not.toBe("warning");
+    expect(getStatusMeta("attestation", "REJECTED").label).toBe("Rejetée");
   });
 });
 
