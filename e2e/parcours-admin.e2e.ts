@@ -35,7 +35,7 @@ test.describe("Parcours admin de bout en bout (#140)", () => {
     await loginAsAdmin(page);
 
     await expect(
-      page.getByRole("heading", { name: "Bonjour Admin," }),
+      page.getByRole("heading", { name: "Tableau de bord" }),
     ).toBeVisible();
     // Sous-titre réel de `app/admin/dashboard/page.tsx` (l'ancien libellé
     // « Bienvenue sur la console de gestion… » a disparu du design system :
