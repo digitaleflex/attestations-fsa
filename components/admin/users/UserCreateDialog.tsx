@@ -11,6 +11,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 
 export interface UserForm {
@@ -123,17 +130,20 @@ export function UserCreateDialog({
           </div>
           <div>
             <Label htmlFor="role">Rôle</Label>
-            <select
-              id="role"
+            <Select
               value={form.role}
-              onChange={(e) =>
-                setForm({ ...form, role: e.target.value as "admin" | "user" })
+              onValueChange={(value) =>
+                setForm({ ...form, role: value as "admin" | "user" })
               }
-              className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-md"
             >
-              <option value="user">Utilisateur</option>
-              <option value="admin">Administrateur</option>
-            </select>
+              <SelectTrigger id="role" className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">Utilisateur</SelectItem>
+                <SelectItem value="admin">Administrateur</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="border-t pt-4 mt-4">

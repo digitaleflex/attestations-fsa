@@ -10,6 +10,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { UserExamResults } from "@/components/exams/user-exam-results";
 import { UserAuditLogs } from "@/components/admin/user-audit-logs";
 import { StatusBadge, RoleBadge, VerifiedBadge } from "@/components/admin/users/UserBadges";
@@ -59,7 +60,7 @@ function Section({
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+      <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
         {label}
       </p>
       <p className="text-sm font-semibold text-slate-800 leading-tight break-words">
@@ -109,7 +110,7 @@ export function UserDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-3xl border border-slate-200 bg-white text-slate-800 shadow-2xl [&>button]:text-slate-500 [&>button]:hover:bg-slate-100">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl [&>button]:text-slate-500 [&>button]:hover:bg-slate-100">
         <DialogHeader>
           <DialogTitle className="text-2xl font-black tracking-tight text-slate-800">
             Détails de l&apos;utilisateur
@@ -216,9 +217,7 @@ export function UserDetailDialog({
                   <Field
                     label="Date de naissance"
                     value={
-                      viewingUser.birthDate
-                        ? new Date(viewingUser.birthDate).toLocaleDateString("fr-FR")
-                        : "-"
+                      formatDate(viewingUser.birthDate)
                     }
                   />
                   <Field label="Lieu de naissance" value={viewingUser.birthPlace || "-"} />
@@ -276,13 +275,7 @@ export function UserDetailDialog({
                     value={
                       <span className="inline-flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                        {new Date(viewingUser.createdAt).toLocaleDateString("fr-FR", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(viewingUser.createdAt)}
                       </span>
                     }
                   />
@@ -291,15 +284,7 @@ export function UserDetailDialog({
                     value={
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {viewingUser.updatedAt
-                          ? new Date(viewingUser.updatedAt).toLocaleDateString("fr-FR", {
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "-"}
+                        {formatDateTime(viewingUser.updatedAt)}
                       </span>
                     }
                   />
@@ -320,13 +305,7 @@ export function UserDetailDialog({
                     {viewingUser.examScheduledAt && (
                       <Field
                         label="Date d'examen prévue"
-                        value={new Date(viewingUser.examScheduledAt).toLocaleDateString("fr-FR", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        value={formatDateTime(viewingUser.examScheduledAt)}
                       />
                     )}
                   </div>
