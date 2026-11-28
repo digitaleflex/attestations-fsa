@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { Worklist } from "@/components/admin/Worklist";
+import { getWorkQueues } from "@/lib/admin/worklist-data";
 
 /** Un compteur, avec la trace de son éventuel échec. */
 type Counter = { value: number | null; failed: boolean };
@@ -119,7 +121,7 @@ function FigureCaption({ value, suffix }: { value: number | null; suffix: string
 }
 
 export default async function AdminDashboardPage() {
-  const data = await getDashboardData();
+  const [data, queues] = await Promise.all([getDashboardData(), getWorkQueues()]);
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
@@ -167,6 +169,8 @@ export default async function AdminDashboardPage() {
           </a>
         </div>
       )}
+
+      <Worklist queues={queues} />
 
       <div>
         <h2 className="text-lg font-bold text-brand-ink dark:text-slate-100 mb-4">Vue d'ensemble</h2>
