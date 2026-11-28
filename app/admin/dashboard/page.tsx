@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/admin/PageHeader";
 import {
   UserPlus, CheckCircle, Trophy, ArrowRight, AlertTriangle, RotateCw,
 } from "lucide-react";
@@ -45,7 +46,7 @@ async function getDashboardData() {
       countSafely("exams.validated", () =>
         prisma.examSession.count({ where: { status: "PASSED" } }),
       ),
-      countSafely("corrections.pending", () => prisma.correctionRequest.count()),
+      countSafely("corrections.pending", () => prisma.correctionRequest.count({ where: { status: "PENDING" } })),
     ]);
 
   // On ne compte que les compteurs AFFICHÉS : `users.admins` ne sert qu'au
@@ -98,10 +99,10 @@ async function getDashboardData() {
  */
 function Figure({ value, label }: { value: number | null; label: string }) {
   if (value !== null) {
-    return <p className="text-3xl font-black text-brand-ink">{value}</p>;
+    return <p className="text-3xl font-black text-brand-ink dark:text-slate-100">{value}</p>;
   }
   return (
-    <p className="text-3xl font-black text-brand-muted">
+    <p className="text-3xl font-black text-brand-muted dark:text-slate-400">
       <span aria-hidden="true">—</span>
       <span className="sr-only">{label} : indisponible</span>
     </p>
@@ -111,7 +112,7 @@ function Figure({ value, label }: { value: number | null; label: string }) {
 /** Légende sous un chiffre : même règle, formulée en mots. */
 function FigureCaption({ value, suffix }: { value: number | null; suffix: string }) {
   return (
-    <p className="text-xs text-brand-muted mt-1">
+    <p className="text-xs text-brand-muted dark:text-slate-400 mt-1">
       {value === null ? "Valeur indisponible" : `${value} ${suffix}`}
     </p>
   );
@@ -121,26 +122,19 @@ export default async function AdminDashboardPage() {
   const data = await getDashboardData();
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 min-h-screen animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-2">
-          <Badge className="bg-brand/10 text-brand border-brand/20 px-3 py-1 text-[10px] uppercase font-black tracking-widest">
-            Console Admin
-          </Badge>
-          <h1 className="text-4xl font-black text-brand-ink tracking-tight">
-            Bonjour Admin,
-          </h1>
-          <p className="text-brand-muted text-sm md:text-base font-medium">
-            Vue d'ensemble des attestations, examens et inscriptions.
-          </p>
-        </div>
-        <Link href="/admin/users">
-          <button className="px-6 py-3 rounded-2xl bg-brand text-white font-bold text-sm hover:bg-brand-dark shadow-lg shadow-brand/20 transition-all active:scale-95 flex items-center gap-2">
-            Gérer les utilisateurs
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </Link>
-      </div>
+    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
+      <PageHeader
+        title="Tableau de bord"
+        description="Vue d'ensemble des attestations, examens et inscriptions."
+        action={
+          <Button asChild>
+            <Link href="/admin/users">
+              Gérer les utilisateurs
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        }
+      />
 
       {/* Données partielles : l'échec est annoncé, jamais masqué. `role="status"`
           (annonce polie) suffit — rien n'est en danger, et un `role="alert"`
@@ -151,14 +145,14 @@ export default async function AdminDashboardPage() {
       {data.failures > 0 && (
         <div
           role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
               aria-hidden="true"
               className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
             />
-            <p className="text-sm text-amber-900">
+            <p className="text-sm text-amber-900 dark:text-amber-200">
               {data.failures === 1
                 ? "Un indicateur n’a pas pu être récupéré. Le chiffre concerné est remplacé par un tiret."
                 : `${data.failures} indicateurs n’ont pas pu être récupérés. Les chiffres concernés sont remplacés par un tiret.`}
@@ -175,42 +169,42 @@ export default async function AdminDashboardPage() {
       )}
 
       <div>
-        <h2 className="text-lg font-bold text-brand-ink mb-4">Vue d'ensemble</h2>
+        <h2 className="text-lg font-bold text-brand-ink dark:text-slate-100 mb-4">Vue d'ensemble</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="p-6 border-none shadow-sm bg-white rounded-3xl group hover:shadow-md transition-all">
+          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-6">
               <UserPlus className="w-6 h-6 text-brand" />
             </div>
-            <p className="text-sm font-medium text-brand-muted mb-1">Inscrits ce mois-ci</p>
+            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Inscrits ce mois-ci</p>
             <Figure value={data.usersStats.newThisMonth} label="Inscrits ce mois-ci" />
             <FigureCaption value={data.usersStats.total} suffix="candidats totaux" />
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white rounded-3xl group hover:shadow-md transition-all">
+          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand-accent/10 flex items-center justify-center mb-6">
               <Trophy className="w-6 h-6 text-brand-accent" />
             </div>
-            <p className="text-sm font-medium text-brand-muted mb-1">Attestations</p>
+            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Attestations</p>
             <Figure value={data.stats.total} label="Attestations" />
             <FigureCaption value={data.stats.validated} suffix="validées" />
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white rounded-3xl group hover:shadow-md transition-all">
+          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-6">
               <CheckCircle className="w-6 h-6 text-brand" />
             </div>
-            <p className="text-sm font-medium text-brand-muted mb-1">Examens validés</p>
+            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Examens validés</p>
             <Figure value={data.stats.validated} label="Examens validés" />
-            <p className="text-xs text-brand-muted mt-1">Sessions terminées</p>
+            <p className="text-xs text-brand-muted dark:text-slate-400 mt-1">Sessions terminées</p>
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white rounded-3xl group hover:shadow-md transition-all">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center mb-6">
+          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950 flex items-center justify-center mb-6">
               <UserPlus className="w-6 h-6 text-amber-600" />
             </div>
-            <p className="text-sm font-medium text-brand-muted mb-1">Corrections</p>
+            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Corrections</p>
             <Figure value={data.corrections} label="Demandes de correction en attente" />
-            <p className="text-xs text-brand-muted mt-1">Demandes en attente</p>
+            <p className="text-xs text-brand-muted dark:text-slate-400 mt-1">Demandes en attente</p>
           </Card>
         </div>
       </div>

@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 export type StatCardColor = "brand" | "success" | "warning" | "error";
 
 const colorStyles: Record<StatCardColor, { iconBg: string; iconText: string }> = {
-  brand: { iconBg: "bg-red-50", iconText: "text-red-600" },
-  success: { iconBg: "bg-emerald-50", iconText: "text-emerald-600" },
-  warning: { iconBg: "bg-amber-50", iconText: "text-amber-600" },
-  error: { iconBg: "bg-red-50", iconText: "text-red-600" },
+  brand: { iconBg: "bg-red-50 dark:bg-red-950", iconText: "text-red-600 dark:text-red-300" },
+  success: { iconBg: "bg-emerald-50 dark:bg-emerald-950", iconText: "text-emerald-600 dark:text-emerald-300" },
+  warning: { iconBg: "bg-amber-50 dark:bg-amber-950", iconText: "text-amber-600 dark:text-amber-300" },
+  error: { iconBg: "bg-red-50 dark:bg-red-950", iconText: "text-red-600 dark:text-red-300" },
 };
 
 export interface StatCardProps {
