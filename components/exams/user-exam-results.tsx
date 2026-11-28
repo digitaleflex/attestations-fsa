@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, CheckCircle2, Save, FileEdit } from "lucide-react";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api-client";
+import { formatDate } from "@/lib/admin/format";
 
 type AdminExam = {
   name: string;
@@ -71,9 +73,11 @@ export function UserExamResults({ userId }: { userId: string }) {
 
   const loadSubmissions = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/submissions");
-      if (!res.ok) throw new Error("Erreur");
-      const data = await res.json();
+      const data = await apiFetch<{ submissions?: Submission[] }>(
+        "/api/admin/submissions",
+        {},
+        false,
+      );
       const list: Submission[] = Array.isArray(data?.submissions)
         ? data.submissions
         : [];
@@ -102,24 +106,19 @@ export function UserExamResults({ userId }: { userId: string }) {
   const handleSaveGrade = async (id: string) => {
     setSavingId(id);
     try {
-      const res = await fetch(`/api/admin/submissions/${id}/correct`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          part1Score: gradingData.p1,
-          part2Score: gradingData.p2,
-          part3Score: gradingData.p3,
-          internshipScore: gradingData.internship,
-        }),
-      });
-
-      const payload = (await res.json()) as Partial<CorrectResponse> & {
-        error?: string;
-      };
-
-      if (!res.ok) {
-        throw new Error(payload?.error || "Erreur lors de l'enregistrement");
-      }
+      const payload = await apiFetch<Partial<CorrectResponse>>(
+        `/api/admin/submissions/${id}/correct`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            part1Score: gradingData.p1,
+            part2Score: gradingData.p2,
+            part3Score: gradingData.p3,
+            internshipScore: gradingData.internship,
+          }),
+        },
+        false,
+      );
 
       const percent = Math.round(payload.submission?.finalScore ?? 0);
       toast.success(
@@ -157,7 +156,7 @@ export function UserExamResults({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4 pt-4 border-t mt-4">
-      <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest flex items-center gap-2">
         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
         Résultats des Examens
       </h3>
@@ -179,15 +178,15 @@ export function UserExamResults({ userId }: { userId: string }) {
           return (
             <Card
               key={s.id}
-              className="p-4 bg-slate-50 border-slate-100 relative overflow-hidden group"
+              className="p-4 bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-800 relative overflow-hidden group"
             >
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-slate-800">{title}</p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium">
+                    <p className="font-bold text-slate-800 dark:text-slate-100">{title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">
                       Soumis le{" "}
-                      {new Date(s.submittedAt).toLocaleDateString("fr-FR")}
+                      {formatDate(s.submittedAt)}
                     </p>
                   </div>
                   <Badge
@@ -211,8 +210,8 @@ export function UserExamResults({ userId }: { userId: string }) {
                     gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
                   }}
                 >
-                  <div className="p-2 bg-white rounded-lg border border-slate-100 text-center">
-                    <p className="text-[9px] text-slate-400 font-bold uppercase">
+                  <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
+                    <p className="text-xs text-slate-400 font-bold uppercase">
                       Partie 1 (QCM)
                     </p>
                     {isGrading ? (
@@ -230,15 +229,15 @@ export function UserExamResults({ userId }: { userId: string }) {
                         className="h-7 text-center font-bold text-sm mt-1"
                       />
                     ) : (
-                      <p className="font-bold text-slate-700">
+                      <p className="font-bold text-slate-700 dark:text-slate-200">
                         {s.scorePart1 ?? 0}/{mP1}
                       </p>
                     )}
                   </div>
 
                   {part2Enabled && (
-                    <div className="p-2 bg-white rounded-lg border border-slate-100 text-center">
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">
+                    <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
+                      <p className="text-xs text-slate-400 font-bold uppercase">
                         Partie 2 (Ouverte)
                       </p>
                       {isGrading ? (
@@ -256,7 +255,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                           className="h-7 text-center font-bold text-sm mt-1"
                         />
                       ) : (
-                        <p className="font-bold text-slate-700">
+                        <p className="font-bold text-slate-700 dark:text-slate-200">
                           {s.scorePart2 ?? 0}/{mP2}
                         </p>
                       )}
@@ -264,8 +263,8 @@ export function UserExamResults({ userId }: { userId: string }) {
                   )}
 
                   {part3Enabled && (
-                    <div className="p-2 bg-white rounded-lg border border-slate-100 text-center">
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">
+                    <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
+                      <p className="text-xs text-slate-400 font-bold uppercase">
                         Partie 3 (Cas)
                       </p>
                       {isGrading ? (
@@ -283,7 +282,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                           className="h-7 text-center font-bold text-sm mt-1"
                         />
                       ) : (
-                        <p className="font-bold text-slate-700">
+                        <p className="font-bold text-slate-700 dark:text-slate-200">
                           {s.scorePart3 ?? 0}/{mP3}
                         </p>
                       )}
@@ -291,16 +290,16 @@ export function UserExamResults({ userId }: { userId: string }) {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t pt-3 bg-slate-50 group-hover:bg-slate-100 transition-colors">
+                <div className="flex items-center justify-between border-t pt-3 bg-slate-50 dark:bg-slate-800 group-hover:bg-slate-100 transition-colors">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-[10px] text-slate-400 font-bold">
+                    <span className="text-xs text-slate-400 font-bold">
                       TOTAL:
                     </span>
-                    <span className="text-lg font-black text-primary">
+                    <span className="text-lg font-bold text-primary">
                       {isGrading ? liveTotal : (s.totalScore ?? 0)}/{s.maxScore}
                     </span>
                     {s.completed && !isGrading && (
-                      <span className="text-[11px] font-black text-emerald-600">
+                      <span className="text-xs font-bold text-emerald-600">
                         {Math.round(s.finalScore ?? 0)}%
                       </span>
                     )}
@@ -323,7 +322,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 gap-2 bg-white"
+                      className="h-8 gap-2 bg-white dark:bg-slate-900"
                       onClick={() => handleStartGrading(s)}
                     >
                       <FileEdit className="w-3 h-3" /> Noter

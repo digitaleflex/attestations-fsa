@@ -11,6 +11,15 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { formatDate } from "@/lib/admin/format";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +41,8 @@ type Formation = {
   attestationsCount?: number;
 };
 
+const ALL_CATEGORIES = "__all__";
+
 export default function AdminFormationsPage() {
   const [formations, setFormations] = useState<Formation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +54,7 @@ export default function AdminFormationsPage() {
   useEffect(() => {
     apiFetch("/api/formations")
       .then((data) => {
-        setFormations(Array.isArray(data) ? data : []);
+        setFormations(Array.isArray(data) ? (data as Formation[]) : []);
         setLoading(false);
       })
       .catch(() => {
@@ -59,8 +70,8 @@ export default function AdminFormationsPage() {
       await apiFetch(`/api/formations/${deleteId}`, { method: "DELETE" });
       setFormations((prev) => prev.filter((f) => f.id !== deleteId));
       toast.success("Formation supprimée !");
-    } catch (err: any) {
-      // Error handled by apiFetch
+    } catch {
+      // Erreur déjà notifiée par apiFetch
     } finally {
       setIsDeleting(false);
       setDeleteId(null);
@@ -79,68 +90,67 @@ export default function AdminFormationsPage() {
   });
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <div className="space-y-6">
         {/* Navigation Pédagogique */}
-        <div className="flex gap-6 border-b border-slate-200">
+        <div className="flex gap-6 border-b border-slate-200 dark:border-slate-700">
           <Link href="/admin/formations" className="pb-3 text-sm font-bold text-brand border-b-2 border-brand flex items-center gap-2">
             <GraduationCap className="w-4 h-4" /> Formations
           </Link>
-          <Link href="/admin/exams" className="pb-3 text-sm font-medium text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <Link href="/admin/exams" className="pb-3 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center gap-2">
             Examens
           </Link>
         </div>
 
-        {/* Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800">🎓 Formations</h1>
-            <p className="text-slate-500 mt-1">Gérez le catalogue des formations</p>
-          </div>
-          <Link href="/admin/formations/new" className="w-full sm:w-auto">
-            <Button className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark w-full sm:w-auto">
-              <Plus className="w-4 h-4" />
-              Nouvelle formation
-            </Button>
-          </Link>
-        </div>
+        <PageHeader
+          title="Formations"
+          description="Gérez le catalogue des formations"
+          action={
+            <Link href="/admin/formations/new" className="w-full sm:w-auto">
+              <Button className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark w-full sm:w-auto">
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Nouvelle formation
+              </Button>
+            </Link>
+          }
+        />
 
         {/* Statistiques */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-brand">
+          <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-l-4 border-l-brand">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Total</p>
-                <p className="text-2xl font-bold text-slate-800">{formations.length}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Total</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{formations.length}</p>
               </div>
               <GraduationCap className="w-8 h-8 text-brand opacity-50" />
             </div>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-brand">
+          <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-l-4 border-l-brand">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Catégories</p>
-                <p className="text-2xl font-bold text-slate-800">{categories.length}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Catégories</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{categories.length}</p>
               </div>
               <Star className="w-8 h-8 text-brand opacity-50" />
             </div>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-brand">
+          <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-l-4 border-l-brand">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Avec attestations</p>
-                <p className="text-2xl font-bold text-slate-800">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Avec attestations</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">
                   {formations.filter(f => f.attestationsCount && f.attestationsCount > 0).length}
                 </p>
               </div>
               <Users className="w-8 h-8 text-brand opacity-50" />
             </div>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-brand">
+          <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-l-4 border-l-brand">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Nouvelles (30j)</p>
-                <p className="text-2xl font-bold text-slate-800">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Nouvelles (30j)</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">
                   {formations.filter(f => {
                     const date = new Date(f.createdAt);
                     const now = new Date();
@@ -155,7 +165,7 @@ export default function AdminFormationsPage() {
         </div>
 
         {/* Filtres */}
-        <Card className="p-4 bg-white shadow-sm">
+        <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
@@ -167,16 +177,20 @@ export default function AdminFormationsPage() {
               />
             </div>
             <div>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full h-11 px-3 rounded-2xl border-2 border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+              <Select
+                value={categoryFilter || ALL_CATEGORIES}
+                onValueChange={(v) => setCategoryFilter(v === ALL_CATEGORIES ? "" : v)}
               >
-                <option value="">Toutes les catégories</option>
-                {categories.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
+                <SelectTrigger aria-label="Filtrer par catégorie">
+                  <SelectValue placeholder="Toutes les catégories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_CATEGORIES}>Toutes les catégories</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           {(search || categoryFilter) && (
@@ -199,50 +213,50 @@ export default function AdminFormationsPage() {
 
         {/* Grille des formations */}
         {loading ? (
-          <Card className="p-6 sm:p-12 bg-white shadow-sm">
+          <Card className="p-6 sm:p-12 bg-white dark:bg-slate-900 shadow-sm">
             <div className="flex flex-col items-center justify-center">
               <Loader2 className="animate-spin w-8 h-8 text-slate-400 mb-3" />
-              <p className="text-sm text-slate-500">Chargement des formations...</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Chargement des formations...</p>
             </div>
           </Card>
         ) : filteredFormations.length === 0 ? (
-          <Card className="p-6 sm:p-12 bg-white shadow-sm">
+          <Card className="p-6 sm:p-12 bg-white dark:bg-slate-900 shadow-sm">
             <div className="flex flex-col items-center justify-center text-center">
               <GraduationCap className="w-12 h-12 text-slate-300 mb-3" />
-              <p className="text-lg font-medium text-slate-600">Aucune formation trouvée</p>
-              <p className="text-sm text-slate-500 mt-1">Essayez de modifier vos filtres</p>
+              <p className="text-lg font-medium text-slate-600 dark:text-slate-300">Aucune formation trouvée</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Essayez de modifier vos filtres</p>
             </div>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredFormations.map((f) => (
-              <Card key={f.id} className="bg-white shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden">
+              <Card key={f.id} className="bg-white dark:bg-slate-900 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden">
                 {/* En-tête coloré */}
                 <div className="h-2 bg-gradient-to-r from-brand to-brand-dark" />
 
                 <div className="p-5">
                   {/* Badge catégorie */}
                   {f.category && (
-                    <Badge variant="secondary" className="mb-3 bg-slate-100 text-slate-700">
+                    <Badge variant="secondary" className="mb-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                       {f.category}
                     </Badge>
                   )}
 
                   {/* Nom de la formation */}
-                  <h3 className="text-lg font-bold text-slate-800 mb-2 line-clamp-2">{f.name}</h3>
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2 line-clamp-2">{f.name}</h3>
 
                   {/* Description */}
                   {f.description && (
-                    <p className="text-sm text-slate-600 mb-4 line-clamp-2">{f.description}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mb-4 line-clamp-2">{f.description}</p>
                   )}
 
                   {/* Compétences */}
                   {f.skills && f.skills.length > 0 && (
                     <div className="mb-4">
-                      <p className="text-xs text-slate-500 mb-2">Compétences :</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">Compétences :</p>
                       <div className="flex flex-wrap gap-1">
                         {f.skills.slice(0, 5).map((skill, idx) => (
-                          <Badge key={idx} variant="outline" className="text-xs bg-slate-100 text-slate-600 border-slate-200">
+                          <Badge key={idx} variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700">
                             {skill}
                           </Badge>
                         ))}
@@ -256,14 +270,14 @@ export default function AdminFormationsPage() {
                   )}
 
                   {/* Métadonnées */}
-                  <div className="flex items-center gap-4 text-xs text-slate-500 mb-4">
+                  <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mb-4">
                     <div className="flex items-center gap-1">
                       <Users className="w-3 h-3" />
                       <span>{f.attestationsCount || 0} attestations</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      <span>{new Date(f.createdAt).toLocaleDateString("fr-FR")}</span>
+                      <span>{formatDate(f.createdAt)}</span>
                     </div>
                   </div>
 
@@ -279,7 +293,8 @@ export default function AdminFormationsPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => setDeleteId(f.id)}
-                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                      aria-label={`Supprimer la formation ${f.name}`}
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
                     >
                       <Trash2 className="w-3 h-3" />
                     </Button>
@@ -292,13 +307,13 @@ export default function AdminFormationsPage() {
       </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="bg-white border-2 border-slate-100 shadow-2xl">
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-rose-600 font-bold text-xl">
               <Trash2 className="w-6 h-6" />
               Supprimer cette formation ?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-600 text-base leading-relaxed">
+            <AlertDialogDescription className="text-slate-600 dark:text-slate-300 text-base leading-relaxed">
               Vous allez supprimer cette formation du catalogue.
               <span className="block mt-2 font-bold text-rose-600 italic">Attention : Cela ne supprimera pas les attestations déjà délivrées liées à cette formation.</span>
             </AlertDialogDescription>
@@ -306,7 +321,7 @@ export default function AdminFormationsPage() {
           <AlertDialogFooter className="mt-8 gap-3">
             <AlertDialogCancel
               disabled={isDeleting}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
             >
               Annuler
             </AlertDialogCancel>

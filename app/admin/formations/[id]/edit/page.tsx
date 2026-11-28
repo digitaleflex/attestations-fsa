@@ -12,6 +12,15 @@ import { Loader2, ArrowLeft, Save, CheckCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { apiFetch } from "@/lib/api-client";
+
+type FormationDetail = {
+  name?: string | null;
+  category?: string | null;
+  description?: string | null;
+  skills?: string[] | null;
+};
 
 export default function EditFormationPage() {
   const router = useRouter();
@@ -31,9 +40,7 @@ export default function EditFormationPage() {
   const { data: formation, isLoading } = useQuery({
     queryKey: ["formation", id],
     queryFn: async () => {
-      const res = await fetch(`/api/formations/${id}`);
-      if (!res.ok) throw new Error("Erreur");
-      return res.json();
+      return apiFetch<FormationDetail>(`/api/formations/${id}`, {}, false);
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -77,19 +84,18 @@ export default function EditFormationPage() {
     setSuccess(false);
 
     try {
-      const res = await fetch(`/api/formations/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-
-      if (!res.ok) throw new Error("Erreur lors de la modification");
+      await apiFetch(
+        `/api/formations/${id}`,
+        { method: "PATCH", body: JSON.stringify(form) },
+        false,
+      );
 
       setSuccess(true);
       toast.success("Formation modifiée avec succès !");
-    } catch (err: any) {
-      setError(err.message || "Erreur inconnue");
-      toast.error(err.message || "Erreur inconnue");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Erreur inconnue";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -97,30 +103,23 @@ export default function EditFormationPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Chargement de la formation">
         <Loader2 className="animate-spin w-8 h-8 text-slate-400" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       <div className="max-w-3xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/admin/formations">
-              <Button variant="outline" size="sm" className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Retour
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800">✏️ Modifier la formation</h1>
-              <p className="text-sm text-slate-500">{formation?.name}</p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title="Modifier la formation"
+          description={formation?.name ?? undefined}
+          breadcrumb={[
+            { label: "Formations", href: "/admin/formations" },
+            { label: "Modifier" },
+          ]}
+        />
 
         {/* Alertes */}
         {error && (
@@ -130,7 +129,7 @@ export default function EditFormationPage() {
           </Alert>
         )}
         {success && (
-          <Alert className="border-emerald-200 bg-emerald-50">
+          <Alert className="border-emerald-200 bg-emerald-50 dark:bg-emerald-950">
             <CheckCircle className="w-4 h-4 text-emerald-600" />
             <AlertTitle className="text-emerald-800">Succès</AlertTitle>
             <AlertDescription className="text-emerald-700">
@@ -140,11 +139,11 @@ export default function EditFormationPage() {
         )}
 
         {/* Formulaire */}
-        <Card className="p-8 bg-white shadow-lg">
+        <Card className="p-8 bg-white dark:bg-slate-900 shadow-lg">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Nom */}
             <div>
-              <Label htmlFor="name" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="name" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 📚 Nom de la formation
               </Label>
               <Input
@@ -159,7 +158,7 @@ export default function EditFormationPage() {
 
             {/* Catégorie */}
             <div>
-              <Label htmlFor="category" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="category" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 🏷️ Catégorie
               </Label>
               <Input
@@ -174,7 +173,7 @@ export default function EditFormationPage() {
 
             {/* Description */}
             <div>
-              <Label htmlFor="description" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="description" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 📝 Description
               </Label>
               <textarea
@@ -183,13 +182,13 @@ export default function EditFormationPage() {
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                 rows={4}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand resize-none"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand resize-none"
               />
             </div>
 
             {/* Compétences */}
             <div>
-              <Label htmlFor="skills" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="skills" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 ⭐ Compétences acquises
               </Label>
               <div className="flex gap-2 mt-1.5">
@@ -218,13 +217,14 @@ export default function EditFormationPage() {
                     <Badge
                       key={skill}
                       variant="secondary"
-                      className="bg-slate-100 text-slate-700 gap-2 pr-1"
+                      className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 gap-2 pr-1"
                     >
                       {skill}
                       <button
                         type="button"
+                        aria-label={`Retirer la compétence ${skill}`}
                         onClick={() => handleRemoveSkill(skill)}
-                        className="hover:bg-slate-200 rounded-full p-0.5"
+                        className="hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full p-0.5"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -232,7 +232,7 @@ export default function EditFormationPage() {
                   ))}
                 </div>
               )}
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Appuyez sur Entrée pour ajouter une compétence
               </p>
             </div>
@@ -240,15 +240,15 @@ export default function EditFormationPage() {
             {/* Preview */}
             {form.name && (
               <div className="border-t pt-6">
-                <h3 className="text-sm font-semibold text-slate-700 mb-3">👁️ Aperçu</h3>
-                <Card className="p-4 bg-slate-50 border-slate-200">
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">👁️ Aperçu</h3>
+                <Card className="p-4 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center flex-shrink-0">
                       <span className="text-white font-bold text-sm">🎓</span>
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-bold text-slate-800">{form.name}</h4>
+                        <h4 className="font-bold text-slate-800 dark:text-slate-100">{form.name}</h4>
                         {form.category && (
                           <Badge variant="outline" className="text-xs">
                             {form.category}
@@ -256,7 +256,7 @@ export default function EditFormationPage() {
                         )}
                       </div>
                       {form.description && (
-                        <p className="text-sm text-slate-600 mb-2 line-clamp-2">
+                        <p className="text-sm text-slate-600 dark:text-slate-300 mb-2 line-clamp-2">
                           {form.description}
                         </p>
                       )}
