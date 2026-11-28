@@ -78,13 +78,13 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-rose-50 to-pink-50 p-4">
-      <Card className="bg-white rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-red-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
         <div className="flex flex-col items-center mb-8">
           <div className="w-20 h-20 bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg transform hover:scale-105 transition-transform">
             <span className="text-4xl">🔐</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800">Administration FSA</h1>
+          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Administration FSA</h1>
           <p className="text-slate-500 text-sm mt-2">Espace réservé aux administrateurs</p>
         </div>
 
@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+            <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-slate-300">Email</Label>
             <div className="relative mt-1.5">
               <Mail className="absolute left-3 top-2.5 w-5 h-5 text-gray-400" />
               <Input
@@ -118,7 +118,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <Label htmlFor="password" className="text-sm font-medium text-gray-700">Mot de passe</Label>
+            <Label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-slate-300">Mot de passe</Label>
             <div className="relative mt-1.5">
               <Lock className="absolute left-3 top-2.5 w-5 h-5 text-gray-400" />
               <Input

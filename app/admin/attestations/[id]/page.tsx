@@ -5,6 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { 
   Loader2, 
@@ -28,7 +31,6 @@ import {
   History as HistoryIcon
 } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils"; // Force import recognition
 import { apiFetch } from "@/lib/api-client";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
@@ -85,15 +87,13 @@ type AttestationData = {
   pdfVersion?: number | null;
 };
 
-function DateLocale({ date, options }: { date: string | Date; options?: Intl.DateTimeFormatOptions }) {
-  const [formatted, setFormatted] = useState("");
-  useEffect(() => {
-    if (date) {
-      setFormatted(new Date(date).toLocaleDateString("fr-FR", options));
-    }
-  }, [date, options]);
-  return <span>{formatted}</span>;
-}
+type AuditLogEntry = {
+  id: string;
+  action: string;
+  timestamp: string;
+  user?: { name?: string | null; email?: string | null } | null;
+  newValue?: { reason?: string } | null;
+};
 
 export default function AttestationDetailsPage() {
   const params = useParams();
@@ -121,14 +121,14 @@ export default function AttestationDetailsPage() {
     setLoading(true);
     setLoadError(null);
     apiFetch(`/api/attestations/${id}`, {}, false)
-      .then(async (attData: any) => {
-        setData(attData);
+      .then((attData) => {
+        setData(attData as AttestationData);
         setLoading(false);
       })
-      .catch((e: any) => {
+      .catch((e: unknown) => {
         // Un échec réseau ne doit pas ressembler à un document absent : on
         // conserve le message pour proposer une relance.
-        setLoadError(e?.message || "Impossible de charger cette attestation");
+        setLoadError((e instanceof Error && e.message) || "Impossible de charger cette attestation");
         setLoading(false);
       });
   }, [id, reloadKey]);
@@ -139,12 +139,12 @@ export default function AttestationDetailsPage() {
   const [revokeReason, setRevokeReason] = useState("");
   const [retrogradeReason, setRetrogradeReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
 
   const fetchAuditLogs = async () => {
     try {
-      const logs = await apiFetch(`/api/admin/attestations/${id}/audit`, {}, false) as any;
-      setAuditLogs(logs);
+      const logs = (await apiFetch(`/api/admin/attestations/${id}/audit`, {}, false)) as AuditLogEntry[];
+      setAuditLogs(Array.isArray(logs) ? logs : []);
     } catch (e) {
       console.error("Erreur lors du chargement des logs d'audit");
     }
@@ -191,7 +191,7 @@ export default function AttestationDetailsPage() {
       if (action === "RETROGRADE") {
         toast.success("Candidat rétrogradé. L'attestation repasse « En attente » et la session d'examen est archivée.");
         // Rafraîchir les données locales au lieu de rediriger
-        apiFetch(`/api/attestations/${id}`, {}, false).then(setData as any);
+        apiFetch(`/api/attestations/${id}`, {}, false).then((d) => setData(d as AttestationData));
         fetchAuditLogs();
         setRetrogradeReason("");
         return;
@@ -202,10 +202,11 @@ export default function AttestationDetailsPage() {
       setRevokeReason(""); // Reset motif
       fetchAuditLogs(); // Rafraîchir l'historique
       toast.success("Attestation révoquée : elle reste visible publiquement, marquée « révoquée ».");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMessage = err instanceof Error ? err.message : "";
       const message =
-        err?.message && err.message !== "Une erreur est survenue"
-          ? err.message
+        errMessage && errMessage !== "Une erreur est survenue"
+          ? errMessage
           : "L'action n'a pas abouti. L'attestation est inchangée. Réessayez.";
       setActionError(message);
       toast.error(message);
@@ -222,9 +223,9 @@ export default function AttestationDetailsPage() {
         body: JSON.stringify({ status }),
       });
       setData((prev) => prev ? { ...prev, status } : null);
-      toast.success(status === "VALIDATED" ? "✅ Attestation validée !" : "❌ Attestation rejetée !");
-    } catch (err: any) {
-      toast.error(err.message || "Erreur lors de la mise à jour");
+      toast.success(status === "VALIDATED" ? "Attestation validée." : "Attestation rejetée.");
+    } catch (err: unknown) {
+      toast.error((err instanceof Error && err.message) || "Erreur lors de la mise à jour");
     } finally {
       setActionLoading(false);
     }
@@ -265,21 +266,21 @@ export default function AttestationDetailsPage() {
   if (loading) {
     return (
       <div
-        className="min-h-screen flex flex-col items-center justify-center gap-3"
+        className="min-h-[50vh] flex flex-col items-center justify-center gap-3"
         role="status"
         aria-live="polite"
         aria-busy="true"
       >
-        <Loader2 aria-hidden="true" className="animate-spin w-8 h-8 text-slate-500" />
-        <p className="text-sm font-medium text-slate-600">Chargement de l'attestation…</p>
+        <Loader2 aria-hidden="true" className="animate-spin w-8 h-8 text-slate-500 dark:text-slate-400" />
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Chargement de l'attestation…</p>
       </div>
     );
   }
 
   if (!data) {
     return (
-      <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
-        <div className="max-w-4xl mx-auto">
+      <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+        <div className="max-w-4xl">
           <Alert variant={loadError ? "default" : "destructive"}>
             <AlertTitle>{loadError ? "Chargement impossible" : "Attestation non trouvée"}</AlertTitle>
             <AlertDescription>
@@ -313,95 +314,68 @@ export default function AttestationDetailsPage() {
     }
   };
 
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case "VALIDATED": return "bg-emerald-100 text-emerald-700 border-emerald-200";
-      case "REJECTED": return "bg-rose-100 text-rose-700 border-rose-200";
-      default: return "bg-amber-100 text-amber-700 border-amber-200";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "VALIDATED": return "Validée";
-      // `REVOKED` (révocation publique) et `REJECTED` (rejet de dossier) sont
-      // deux états distincts côté serveur : ne pas les confondre en un seul
-      // mot affiché à l'opérateur.
-      case "REVOKED": return "Révoquée";
-      case "REJECTED": return "Rejetée";
-      default: return "En attente";
-    }
-  };
-
   const TypeIcon = getTypeIcon(data.type);
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/admin/attestations">
-              <Button variant="outline" size="sm" className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Retour
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800">📜 Détail de l'attestation</h1>
-              <p className="text-sm text-slate-500">{data.code}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 w-full lg:w-auto">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <div>
+        <PageHeader
+          title="Détail de l'attestation"
+          description={data.code}
+          breadcrumb={[
+            { label: "Attestations", href: "/admin/attestations" },
+            { label: data.code },
+          ]}
+          action={
             <div className="flex flex-wrap gap-2 w-full lg:w-auto">
-              <Link href={`/admin/attestations/${id}/edit`} className="flex-1 sm:flex-none">
-                <Button variant="outline" className="gap-2 w-full sm:w-auto">
-                  <Edit className="w-4 h-4" />
+              <Button variant="outline" className="gap-2 flex-1 sm:flex-none" asChild>
+                <Link href={`/admin/attestations/${id}/edit`}>
+                  <Edit className="w-4 h-4" aria-hidden="true" />
                   Modifier
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button
                 onClick={() => handleDownloadAttestation()}
                 disabled={!isOfficialPdfDownloadable(data.status)}
                 variant="outline"
-                className="gap-2 bg-brand/10 text-brand-dark border-brand/30 w-full sm:w-auto"
+                className="gap-2 bg-brand/10 text-brand-dark dark:text-brand border-brand/30 flex-1 sm:flex-none"
                 title={isOfficialPdfDownloadable(data.status) ? "Télécharger le PDF serveur scellé" : "Aucun PDF serveur disponible pour ce statut"}
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" aria-hidden="true" />
                 Télécharger PDF
               </Button>
             </div>
-          </div>
-        </div>
+          }
+        />
 
         {/* Statut */}
-        <Card className="p-4 bg-white shadow-sm">
+        <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center">
                 <TypeIcon className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-sm text-slate-500">Type</p>
-                <p className="font-semibold text-slate-800">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Type</p>
+                <p className="font-semibold text-slate-800 dark:text-slate-100">
                   {data.type === "FORMATION" ? "Formation" : data.type === "STAGE" ? "Stage" : "Certification"}
                 </p>
               </div>
             </div>
-            <Badge className={getStatusBadgeColor(data.status)}>
-              {data.status === "VALIDATED" ? <CheckCircle className="w-3 h-3 mr-1" /> :
-               data.status === "REJECTED" || data.status === "REVOKED" ? <XCircle className="w-3 h-3 mr-1" /> :
-               <Clock className="w-3 h-3 mr-1" />}
-              {getStatusLabel(data.status)}
-            </Badge>
+            <div className="flex items-center gap-2">
+              {data.status === "VALIDATED" ? <CheckCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" /> :
+               data.status === "REJECTED" || data.status === "REVOKED" ? <XCircle className="w-4 h-4 text-rose-600" aria-hidden="true" /> :
+               <Clock className="w-4 h-4 text-amber-600" aria-hidden="true" />}
+              <StatusBadge domain="attestation" status={data.status} />
+            </div>
           </div>
         </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Aperçu de l'attestation - Minimaliste et Pro */}
-          <Card className="lg:col-span-2 p-0 bg-white shadow-lg overflow-hidden border-none ring-1 ring-slate-200">
+          <Card className="lg:col-span-2 p-0 bg-white dark:bg-slate-900 shadow-lg overflow-hidden border-none ring-1 ring-slate-200 dark:ring-slate-700">
             {/* Header de l'aperçu */}
-            <div className="bg-slate-50 border-b p-6 flex items-center justify-between">
+            <div className="bg-slate-50 dark:bg-slate-800 border-b dark:border-slate-700 p-6 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center text-brand">
                         <Award className="w-5 h-5" />
@@ -410,13 +384,13 @@ export default function AttestationDetailsPage() {
                         <span className="font-bold text-slate-700 block text-sm">
                             Diplôme Officiel
                         </span>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-widest">
                             Aperçu du contenu
                         </span>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="font-mono text-[10px]">{data.id}</Badge>
+                    <Badge variant="outline" className="font-mono text-xs">{data.id}</Badge>
                 </div>
             </div>
 
@@ -442,10 +416,10 @@ export default function AttestationDetailsPage() {
           {/* Informations et actions */}
           <div className="space-y-6">
             {/* QR Code */}
-            <Card className="p-6 bg-white shadow-sm">
+            <Card className="p-6 bg-white dark:bg-slate-900 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
                 <QrCode className="w-5 h-5 text-brand" />
-                <h3 className="font-semibold text-slate-800">QR Code de vérification</h3>
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100">QR Code de vérification</h3>
               </div>
               <div className="flex justify-center">
                 <QRCodeSVG
@@ -454,53 +428,53 @@ export default function AttestationDetailsPage() {
                   level="H"
                 />
               </div>
-              <p className="text-xs text-slate-500 text-center mt-3">
+              <p className="text-xs text-slate-500 dark:text-slate-400 text-center mt-3">
                 Scannez pour vérifier l'authenticité
               </p>
             </Card>
 
             {/* Informations détaillées */}
-            <Card className="p-6 bg-white shadow-sm">
-              <h3 className="font-semibold text-lg mb-4 text-slate-800">📋 Informations</h3>
+            <Card className="p-6 bg-white dark:bg-slate-900 shadow-sm">
+              <h3 className="font-semibold text-lg mb-4 text-slate-800 dark:text-slate-100">Informations</h3>
               <dl className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Code</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">Code</dt>
                   <dd className="font-mono font-medium ml-auto">{data.code}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Bénéficiaire</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">Bénéficiaire</dt>
                   <dd className="font-medium ml-auto">{data.fullName}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Date de naissance</dt>
-                  <dd className="ml-auto"><DateLocale date={data.birthDate} /></dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Date de naissance</dt>
+                  <dd className="ml-auto">{formatDate(data.birthDate)}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Lieu de naissance</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">Lieu de naissance</dt>
                   <dd className="ml-auto">{data.birthPlace}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <GraduationCap className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Formation</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">Formation</dt>
                   <dd className="ml-auto">{data.formation?.name || "-"}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-slate-400" />
-                  <dt className="text-slate-500">Créée le</dt>
-                  <dd className="ml-auto"><DateLocale date={data.issuedAt} /></dd>
+                  <dt className="text-slate-500 dark:text-slate-400">Créée le</dt>
+                  <dd className="ml-auto">{formatDate(data.issuedAt)}</dd>
                 </div>
               </dl>
             </Card>
 
             {/* Actions */}
-            <Card className="p-6 bg-white shadow-sm">
-              <h3 className="font-semibold text-lg mb-4 text-slate-800">⚡ Actions</h3>
+            <Card className="p-6 bg-white dark:bg-slate-900 shadow-sm">
+              <h3 className="font-semibold text-lg mb-4 text-slate-800 dark:text-slate-100">Actions</h3>
               <div className="space-y-3">
-                <div className="h-px bg-slate-100 my-4" />
+                <div className="h-px bg-slate-100 dark:bg-slate-800 my-4" />
                 <div className="flex flex-col gap-3">
                     {/* Révocation — le document reste visible publiquement. */}
                     {data.status !== "REJECTED" && data.status !== "REVOKED" && (
@@ -508,21 +482,21 @@ export default function AttestationDetailsPage() {
                           <AlertDialogTrigger asChild>
                             <Button
                               variant="outline"
-                              className="w-full gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                              className="w-full gap-2 border-amber-300 text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950"
                               disabled={actionLoading}
                             >
                               <XCircle className="w-4 h-4" aria-hidden="true" />
                               Révoquer l&apos;attestation
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-white border-2 border-amber-100 shadow-2xl rounded-3xl sm:max-w-xl">
+                          <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-amber-100 dark:border-amber-900 shadow-2xl rounded-2xl sm:max-w-xl">
                              <AlertDialogHeader>
                                <AlertDialogTitle className="flex items-center gap-2 text-amber-600 font-bold text-xl">
                                  <XCircle className="w-6 h-6" aria-hidden="true" />
                                  Révoquer cette attestation ?
                                </AlertDialogTitle>
-                               <AlertDialogDescription className="text-slate-600 mt-2 text-sm leading-relaxed font-medium">
-                                 Le document <span className="font-bold text-slate-900">reste visible et
+                               <AlertDialogDescription className="text-slate-600 dark:text-slate-400 mt-2 text-sm leading-relaxed font-medium">
+                                 Le document <span className="font-bold text-slate-900 dark:text-slate-50">reste visible et
                                  vérifiable</span> publiquement, mais il est marqué
                                  <span className="font-bold text-amber-700"> «&nbsp;révoquée&nbsp;»</span>{" "}
                                  (statut, date, auteur, motif). Pour la retirer du vérificateur
@@ -541,7 +515,7 @@ export default function AttestationDetailsPage() {
                                />
                              </div>
                              <AlertDialogFooter className="mt-2 gap-3">
-                               <AlertDialogCancel className="border-slate-200 font-bold rounded-xl min-h-[44px]">
+                               <AlertDialogCancel className="border-slate-200 dark:border-slate-700 font-bold rounded-xl min-h-[44px]">
                                  Annuler
                                </AlertDialogCancel>
                                <AlertDialogAction
@@ -562,23 +536,23 @@ export default function AttestationDetailsPage() {
                       <AlertDialogTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full gap-2 border-rose-300 text-rose-700 hover:bg-rose-50"
+                          className="w-full gap-2 border-rose-300 text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
                           disabled={actionLoading}
                         >
                           <ArrowLeft className="w-4 h-4 rotate-90" aria-hidden="true" />
                           Rétrograder le candidat
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-white border-2 border-rose-100 shadow-2xl rounded-3xl sm:max-w-xl">
+                      <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-rose-100 dark:border-rose-900 shadow-2xl rounded-2xl sm:max-w-xl">
                          <AlertDialogHeader>
                            <AlertDialogTitle className="flex items-center gap-3 text-rose-600 font-bold text-xl">
                              <ArrowLeft className="w-6 h-6 rotate-90" aria-hidden="true" />
                              Rétrograder le candidat ?
                            </AlertDialogTitle>
-                           <AlertDialogDescription className="text-slate-600 mt-2 text-sm leading-relaxed font-medium">
-                             L&apos;attestation repasse <span className="font-bold text-slate-900">«&nbsp;En
+                           <AlertDialogDescription className="text-slate-600 dark:text-slate-400 mt-2 text-sm leading-relaxed font-medium">
+                             L&apos;attestation repasse <span className="font-bold text-slate-900 dark:text-slate-50">«&nbsp;En
                              attente&nbsp;»</span> et la session d&apos;examen est
-                             <span className="font-bold text-slate-900"> archivée</span> — jamais
+                             <span className="font-bold text-slate-900 dark:text-slate-50"> archivée</span> — jamais
                              supprimée : le sceau et le PDF restent lisibles. Les scores sont remis à
                              zéro et le candidat doit repasser l&apos;examen.
                            </AlertDialogDescription>
@@ -595,7 +569,7 @@ export default function AttestationDetailsPage() {
                            />
                          </div>
                          <AlertDialogFooter className="mt-2 gap-3">
-                           <AlertDialogCancel className="border-slate-200 font-bold rounded-xl min-h-[44px]">
+                           <AlertDialogCancel className="border-slate-200 dark:border-slate-700 font-bold rounded-xl min-h-[44px]">
                              Annuler
                            </AlertDialogCancel>
                            <AlertDialogAction
@@ -611,26 +585,26 @@ export default function AttestationDetailsPage() {
                     </AlertDialog>
                 </div>
 
-                <div className="h-px bg-slate-100 my-4" />
+                <div className="h-px bg-slate-100 dark:bg-slate-800 my-4" />
                 {auditLogs.length > 0 && (
-                  <Card className="p-5 bg-slate-50 border-none shadow-inner">
+                  <Card className="p-5 bg-slate-50 dark:bg-slate-800 border-none shadow-inner">
                     <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                        <ClipboardList className="w-3 h-3" /> Fil d'activité officiel
                     </h4>
                     <div className="space-y-4">
                       {auditLogs.map((log) => (
-                        <div key={log.id} className="relative pl-4 border-l-2 border-slate-200 py-1">
-                          <p className="text-xs font-bold text-slate-700">
+                        <div key={log.id} className="relative pl-4 border-l-2 border-slate-200 dark:border-slate-700 py-1">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                              {log.action === 'ATTESTATION_REVOKED' ? 'Révocation' :
                               log.action === 'ATTESTATION_DELETED' ? 'Suppression logique' :
                               log.action === 'USER_RETROGRADED' ? 'Rétrogradation' :
                               log.action === 'ATTESTATION_VALIDATED' ? 'Validation' : 'Action'}
                           </p>
-                          <p className="text-[11px] text-slate-500">
-                            par {log.user?.name || log.user?.email} • <DateLocale date={log.timestamp} options={{ hour: '2-digit', minute: '2-digit' }} />
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            par {log.user?.name || log.user?.email} • {formatDateTime(log.timestamp)}
                           </p>
                           {log.newValue?.reason && (
-                            <p className="text-[11px] mt-1 italic text-slate-600 font-medium">« {log.newValue.reason} »</p>
+                            <p className="text-xs mt-1 italic text-slate-600 dark:text-slate-400 font-medium">« {log.newValue.reason} »</p>
                           )}
                         </div>
                       ))}
@@ -650,7 +624,7 @@ export default function AttestationDetailsPage() {
                     <Button
                       onClick={() => handleStatus("REJECTED")}
                       variant="outline"
-                      className="w-full gap-2 border-rose-300 text-rose-600 hover:bg-rose-50"
+                      className="w-full gap-2 border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950"
                       disabled={actionLoading}
                     >
                       <XCircle className="w-4 h-4" />
@@ -670,7 +644,7 @@ export default function AttestationDetailsPage() {
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                         Supprimer (logique)
                       </Button>
-                      <p className="text-xs text-slate-500 leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                         Retire l&apos;attestation du vérificateur public. Le PDF, le sceau et
                         l&apos;audit sont conservés. Un motif est obligatoire.
                       </p>

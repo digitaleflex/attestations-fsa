@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { formatDateTime } from "@/lib/admin/format";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -78,8 +79,8 @@ export function UserAssignDialog({
               </span>
             </p>
 
-            <div className="rounded-md bg-slate-50 border border-slate-200 p-3 text-sm">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Affectation actuelle
               </p>
               {assigningUser.examId ? (
@@ -89,9 +90,7 @@ export function UserAssignDialog({
                   </p>
                   <p className="text-slate-500">
                     {assigningUser.examScheduledAt
-                      ? new Date(assigningUser.examScheduledAt).toLocaleString(
-                          "fr-FR",
-                        )
+                      ? formatDateTime(assigningUser.examScheduledAt)
                       : "Aucun créneau défini"}
                   </p>
                 </>

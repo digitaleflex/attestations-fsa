@@ -22,6 +22,7 @@ import {
   formatAppDateTime,
   fromAppWallClock,
 } from "@/lib/exams/schedule-ui";
+import { apiFetch } from "@/lib/api-client";
 import { StepGeneral } from "./form-steps/step-general";
 import { StepPartBuilder } from "./form-steps/step-part-builder";
 import { StepSummary } from "./form-steps/step-summary";
@@ -244,9 +245,10 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
           })),
         }));
 
-      const res = await fetch(url, {
+      await apiFetch(
+        url,
+        {
         method,
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: formData.title,
           title: formData.title,
@@ -273,9 +275,9 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
           showResults: formData.showResults,
           parts: partsData,
         }),
-      });
-
-      if (!res.ok) throw new Error("Erreur lors de l'enregistrement");
+        },
+        false,
+      );
 
       // Clear draft on success
       localStorage.removeItem(STORAGE_KEY);
@@ -302,7 +304,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
             <React.Fragment key={s.label}>
               <button
                 type="button"
-                className="flex flex-col items-center gap-2 group cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex flex-col items-center gap-2 group cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 onClick={() => navigateToStep(i)}
                 disabled={i > step && !canNavigateTo(i)}
                 aria-current={isActive ? "step" : undefined}
@@ -314,8 +316,8 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
                     isActive
                       ? "border-primary bg-primary text-white scale-110 shadow-lg"
                       : isDone
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-500"
-                        : "border-slate-200 text-slate-400"
+                        ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950 text-emerald-500"
+                        : "border-slate-200 dark:border-slate-700 text-slate-400"
                   }`}
                 >
                   {isDone ? (
@@ -325,7 +327,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
                   )}
                 </div>
                 <span
-                  className={`text-[10px] uppercase tracking-wider font-bold hidden sm:block ${
+                  className={`text-xs uppercase tracking-wider font-bold hidden sm:block ${
                     isActive
                       ? "text-primary"
                       : isDone
@@ -356,12 +358,12 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
       {/* 🛡️ AUTO-SAVE INDICATOR */}
       {!initialData && (
         <div className="flex justify-center -mb-4">
-          <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 border border-emerald-100 rounded-full shadow-sm animate-in fade-in zoom-in duration-500">
+          <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-950 border border-emerald-100 rounded-full shadow-sm animate-in fade-in zoom-in duration-500">
             <div className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </div>
-            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-tight flex items-center gap-1">
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-tight flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" />
               Sauvegarde auto active {lastSaved && `• ${lastSaved}`}
             </span>
@@ -369,7 +371,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
         </div>
       )}
 
-      <Card className="p-8 shadow-xl border-slate-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <Card className="p-8 shadow-xl border-slate-100 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {step === 0 && (
           <StepGeneral formData={formData} updateFormData={updateFormData} />
         )}
@@ -391,7 +393,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
 
         {/* Navigation Buttons */}
         {step < 4 && (
-          <div className="flex items-center justify-between pt-8 border-t mt-8 bg-white sticky bottom-0">
+          <div className="flex items-center justify-between pt-8 border-t mt-8 bg-white dark:bg-slate-900 sticky bottom-0">
             <Button
               variant="ghost"
               onClick={handlePrev}

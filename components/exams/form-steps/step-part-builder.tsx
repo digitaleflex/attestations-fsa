@@ -82,14 +82,14 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between border-l-4 border-primary pl-4 mb-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">{part.title}</h2>
+          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">{part.title}</h2>
           <Badge variant="outline" className="mt-1 bg-primary/5 text-primary border-primary/20 px-3 py-1">
             {part.points} Points auto-attribués
           </Badge>
         </div>
-        <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-lg border border-slate-100">
+        <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
           <Clock className="w-4 h-4 text-slate-400" />
-          <Label htmlFor={`part-duration-${part.id || part.order}`} className="text-xs font-bold text-slate-500">DURÉE (MIN)</Label>
+          <Label htmlFor={`part-duration-${part.id || part.order}`} className="text-xs font-bold text-slate-500 dark:text-slate-400">DURÉE (MIN)</Label>
           <Input
             id={`part-duration-${part.id || part.order}`}
             type="number"
@@ -104,7 +104,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
       {part.type === 'CASE_STUDY' && (
         <div className="space-y-6">
           <div className="bg-amber-50/50 p-6 rounded-2xl border border-amber-100 shadow-sm">
-            <Label className="text-sm font-black text-amber-800 flex items-center gap-2 uppercase tracking-widest mb-4">
+            <Label className="text-sm font-bold text-amber-800 flex items-center gap-2 uppercase tracking-widest mb-4">
               <FileEdit className="w-5 h-5" />
               Configuration de l'Étude de Cas
             </Label>
@@ -112,21 +112,21 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <button
                 type="button"
-                className={`p-4 cursor-pointer transition-all duration-300 relative overflow-hidden group text-left rounded-[1.25rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`p-4 cursor-pointer transition-all duration-300 relative overflow-hidden group text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   part.mode === "digital"
                     ? "border-2 border-brand bg-brand/10 shadow-md"
-                    : "border-2 border-slate-200 hover:border-brand/30 bg-white"
+                    : "border-2 border-slate-200 dark:border-slate-700 hover:border-brand/30 bg-white dark:bg-slate-900"
                 }`}
                 onClick={() => onUpdatePart({ mode: "digital" })}
                 aria-pressed={part.mode === "digital"}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${part.mode === "digital" ? "bg-brand text-white" : "bg-slate-100 text-slate-400 group-hover:bg-brand/10 group-hover:text-brand"}`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${part.mode === "digital" ? "bg-brand text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:bg-brand/10 group-hover:text-brand"}`}>
                     <Laptop2 className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Numérique</h4>
-                    <p className="text-[10px] text-slate-500 font-medium">Rédaction directe en ligne</p>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-100">Numérique</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Rédaction directe en ligne</p>
                   </div>
                   {part.mode === "digital" && <CheckCircle2 className="w-5 h-5 text-brand ml-auto" />}
                 </div>
@@ -134,21 +134,21 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
 
               <button
                 type="button"
-                className={`p-4 cursor-pointer transition-all duration-300 relative overflow-hidden group text-left rounded-[1.25rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`p-4 cursor-pointer transition-all duration-300 relative overflow-hidden group text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   part.mode === "physical"
                     ? "border-2 border-amber-500 bg-amber-50/50 shadow-md"
-                    : "border-2 border-slate-200 hover:border-amber-200 bg-white"
+                    : "border-2 border-slate-200 dark:border-slate-700 hover:border-amber-200 bg-white dark:bg-slate-900"
                 }`}
                 onClick={() => onUpdatePart({ mode: "physical" })}
                 aria-pressed={part.mode === "physical"}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${part.mode === "physical" ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-400 group-hover:bg-amber-100 group-hover:text-amber-500"}`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${part.mode === "physical" ? "bg-amber-500 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:bg-amber-100 group-hover:text-amber-500"}`}>
                     <HandMetal className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Physique</h4>
-                    <p className="text-[10px] text-slate-500 font-medium">Rédaction sur papier</p>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-100">Physique</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Rédaction sur papier</p>
                   </div>
                   {part.mode === "physical" && <CheckCircle2 className="w-5 h-5 text-amber-500 ml-auto" />}
                 </div>
@@ -156,7 +156,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-slate-600 flex items-center gap-2">
+              <Label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-slate-400" />
                 Mise en situation / Scénario détaillé
               </Label>
@@ -164,9 +164,9 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                 placeholder="Décrivez l'étude de cas, le contexte et les enjeux..."
                 value={part.scenario || ""}
                 onChange={(e) => onUpdatePart({ scenario: e.target.value })}
-                className="min-h-[200px] border-amber-200 focus:ring-amber-100 bg-white rounded-xl resize-none font-medium text-slate-700"
+                className="min-h-[200px] border-amber-200 focus:ring-amber-100 bg-white dark:bg-slate-900 rounded-xl resize-none font-medium text-slate-700 dark:text-slate-200"
               />
-              <p className="text-[10px] text-slate-400 font-medium italic">Cet énoncé sera affiché en haut de la page pour le candidat.</p>
+              <p className="text-xs text-slate-400 font-medium italic">Cet énoncé sera affiché en haut de la page pour le candidat.</p>
             </div>
           </div>
         </div>
@@ -174,21 +174,21 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-600 flex items-center gap-2 uppercase tracking-tight">
+          <h3 className="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2 uppercase tracking-tight">
             <Plus className="w-3 h-3" /> Questions de la partie
           </h3>
-          <Button onClick={addQuestion} variant="outline" size="sm" className="h-8 gap-2 bg-slate-50 border-slate-200 hover:bg-slate-100">
+          <Button onClick={addQuestion} variant="outline" size="sm" className="h-8 gap-2 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100">
             <Plus className="w-4 h-4" /> Ajouter
           </Button>
         </div>
 
         <div className="space-y-4">
           {part.questions.map((q, qIdx) => (
-            <Card key={qIdx} className="p-4 bg-white border-slate-100 shadow-sm relative group overflow-hidden">
+            <Card key={qIdx} className="p-4 bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-sm relative group overflow-hidden">
               <div className="absolute top-0 left-0 w-1 h-full bg-slate-200 group-hover:bg-primary transition-colors" />
               <div className="flex flex-col gap-4">
                 <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-500 text-xs shrink-0 mt-1">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500 dark:text-slate-400 text-xs shrink-0 mt-1">
                     Q{qIdx + 1}
                   </div>
                   <div className="flex-1 space-y-3">
@@ -203,8 +203,8 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                         <span className="text-slate-400">Type:</span>
                         <select
                           value={q.type}
-                          onChange={(e: any) => updateQuestion(qIdx, { type: e.target.value })}
-                          className="bg-slate-50 px-2 py-1 rounded border-none outline-none font-semibold text-slate-600"
+                          onChange={(e) => updateQuestion(qIdx, { type: e.target.value as Question["type"] })}
+                          className="bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded-lg border-none outline-none font-semibold text-slate-600 dark:text-slate-300"
                         >
                           <option value="SINGLE_CHOICE">Choix Unique</option>
                           <option value="MULTIPLE_CHOICE">Choix Multiples</option>
@@ -246,7 +246,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                           placeholder={`Option ${oIdx + 1}...`}
                           value={opt.text}
                           onChange={(e) => updateOption(qIdx, oIdx, { text: e.target.value })}
-                          className={`h-9 bg-slate-50/50 border-none transition-all ${opt.isCorrect ? 'bg-emerald-50 text-emerald-700 font-medium ring-1 ring-emerald-200' : ''}`}
+                          className={`h-9 bg-slate-50/50 dark:bg-slate-800/50 border-none transition-all ${opt.isCorrect ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 font-medium ring-1 ring-emerald-200' : ''}`}
                         />
                         <Button
                           variant="ghost"
@@ -274,8 +274,8 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
           ))}
 
           {part.questions.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 bg-slate-50/30 rounded-2xl border-2 border-dashed border-slate-100">
-              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center mb-3">
+            <div className="flex flex-col items-center justify-center py-12 bg-slate-50/30 rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-800">
+              <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-xl shadow-sm flex items-center justify-center mb-3">
                 <Plus className="w-6 h-6 text-slate-300" />
               </div>
               <p className="text-sm font-medium text-slate-400">Cliquez sur le bouton "Ajouter" pour créer une question</p>

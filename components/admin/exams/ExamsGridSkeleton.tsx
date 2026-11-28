@@ -10,7 +10,7 @@ export function ExamsGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-[28px] border border-slate-100 bg-white p-6 space-y-4"
+          className="rounded-2xl border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4"
         >
           <div className="flex items-center justify-between">
             <Skeleton className="h-6 w-24 rounded-full" />
@@ -19,7 +19,7 @@ export function ExamsGridSkeleton({ count = 6 }: { count?: number }) {
           <Skeleton className="h-6 w-3/4" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
-          <div className="grid grid-cols-2 gap-4 border-t border-slate-50 pt-4">
+          <div className="grid grid-cols-2 gap-4 border-t border-slate-50 dark:border-slate-800 pt-4">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />
           </div>

@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/admin/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatCard } from "@/components/admin";
 import { PageHeader } from "@/components/admin";
@@ -112,8 +114,8 @@ export default function AdminAnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--admin-primary)]" />
+      <div role="status" aria-label="Chargement" className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[var(--admin-primary)]" />
       </div>
     );
   }
@@ -122,21 +124,21 @@ export default function AdminAnalyticsPage() {
     return (
       <div className="p-4 md:p-8 max-w-6xl mx-auto">
         <PageHeader title="Analytique" description="Tableau de bord analytique" />
-        <div role="status" className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div role="status" className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-            <p className="text-sm text-amber-900">Impossible de charger les données analytiques.</p>
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p className="text-sm text-amber-900 dark:text-amber-200">Impossible de charger les données analytiques.</p>
           </div>
-          <button onClick={load} className="inline-flex h-11 min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-amber-600 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-amber-700 sm:self-auto">
-            <RotateCw className="h-4 w-4" /> Recharger
-          </button>
+          <Button onClick={load} className="shrink-0 self-start rounded-xl bg-amber-600 px-5 hover:bg-amber-700 sm:self-auto">
+            <RotateCw className="h-4 w-4" aria-hidden="true" /> Recharger
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 min-h-screen animate-in fade-in duration-500">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
       <PageHeader title="Analytique" description="Vue d'ensemble des apprenants, formations et attestations." breadcrumb={[{ label: "Administration", href: "/admin/dashboard" }, { label: "Analytique" }]} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -147,25 +149,25 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-5">
+        <Card className="p-5 dark:bg-slate-900">
           <h2 className="text-base font-bold text-[var(--admin-text)] mb-4">Évolution des inscriptions par mois</h2>
           <div className="flex items-end gap-1.5 h-48">
             {months.map((m) => {
               const height = (m.count / maxMonth) * 100;
               return (
                 <div key={m.key} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                  <span className="text-[10px] text-[var(--admin-text-secondary)] tabular-nums">{m.count}</span>
+                  <span className="text-xs text-[var(--admin-text-secondary)] tabular-nums">{m.count}</span>
                   <div className="w-full flex-1 flex items-end">
-                    <div className="w-full rounded-t bg-[var(--admin-primary)] transition-all" style={{ height: `${Math.max(height, m.count > 0 ? 4 : 0)}%` }} title={`${m.label}: ${m.count}`} />
+                    <div className="w-full rounded-t-lg bg-[var(--admin-primary)] transition-all" style={{ height: `${Math.max(height, m.count > 0 ? 4 : 0)}%` }} title={`${m.label}: ${m.count}`} />
                   </div>
-                  <span className="text-[10px] text-[var(--admin-text-secondary)] truncate">{m.label}</span>
+                  <span className="text-xs text-[var(--admin-text-secondary)] truncate">{m.label}</span>
                 </div>
               );
             })}
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-5 dark:bg-slate-900">
           <h2 className="text-base font-bold text-[var(--admin-text)] mb-4">Répartition par catégorie de formation</h2>
           {totalCat === 0 ? (
             <p className="text-sm text-[var(--admin-text-secondary)]">Aucune formation.</p>
@@ -176,7 +178,7 @@ export default function AdminAnalyticsPage() {
                 {categoryCounts.map((c, i) => (
                   <li key={c.label} className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 min-w-0">
-                      <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                      <span className="w-3 h-3 rounded-lg shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
                       <span className="truncate text-[var(--admin-text)]">{c.label}</span>
                     </span>
                     <span className="text-[var(--admin-text-secondary)] tabular-nums">{c.value} ({Math.round((c.value / totalCat) * 100)}%)</span>
@@ -188,7 +190,7 @@ export default function AdminAnalyticsPage() {
         </Card>
       </div>
 
-      <Card className="p-5">
+      <Card className="p-5 dark:bg-slate-900">
         <h2 className="text-base font-bold text-[var(--admin-text)] mb-4">5 derniers apprenants inscrits</h2>
         {latest.length === 0 ? (
           <p className="text-sm text-[var(--admin-text-secondary)]">Aucun apprenant.</p>
@@ -208,7 +210,7 @@ export default function AdminAnalyticsPage() {
                   <TableRow key={u.id}>
                     <TableCell className="font-medium">{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
-                    <TableCell>{new Date(u.createdAt).toLocaleDateString("fr-FR")}</TableCell>
+                    <TableCell>{formatDate(u.createdAt)}</TableCell>
                     <TableCell>{u.status ?? "—"}</TableCell>
                   </TableRow>
                 ))}

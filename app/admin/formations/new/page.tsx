@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Plus, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { apiFetch } from "@/lib/api-client";
 
 const CATEGORIES_SUGGESTIONS = [
   "Aquaculture",
@@ -74,16 +76,11 @@ export default function NewFormationPage() {
     setSuccess(false);
 
     try {
-      const res = await fetch("/api/formations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Erreur lors de la creation");
-      }
+      await apiFetch(
+        "/api/formations",
+        { method: "POST", body: JSON.stringify(form) },
+        false,
+      );
 
       setSuccess(true);
       toast.success("Formation creee avec succes !");
@@ -98,22 +95,18 @@ export default function NewFormationPage() {
   };
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/formations">
-            <Button variant="outline" size="sm" className="gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              Retour
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-800">Nouvelle Formation</h1>
-            <p className="text-sm text-slate-500">Ajoutez une formation au catalogue</p>
-          </div>
-        </div>
+        <PageHeader
+          title="Nouvelle formation"
+          description="Ajoutez une formation au catalogue"
+          breadcrumb={[
+            { label: "Formations", href: "/admin/formations" },
+            { label: "Nouvelle formation" },
+          ]}
+        />
 
-        <Card className="p-8 bg-white shadow-lg">
+        <Card className="p-8 bg-white dark:bg-slate-900 shadow-lg">
           {error && (
             <Alert variant="destructive" className="mb-6">
               <AlertTitle>Erreur</AlertTitle>
@@ -121,7 +114,7 @@ export default function NewFormationPage() {
             </Alert>
           )}
           {success && (
-            <Alert className="mb-6 border-emerald-200 bg-emerald-50">
+            <Alert className="mb-6 border-emerald-200 bg-emerald-50 dark:bg-emerald-950">
               <Check className="w-4 h-4 text-emerald-600" />
               <AlertTitle className="text-emerald-800">Succes</AlertTitle>
               <AlertDescription className="text-emerald-700">
@@ -132,25 +125,25 @@ export default function NewFormationPage() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <Label htmlFor="name" className="text-sm font-semibold text-slate-700">Nom *</Label>
+              <Label htmlFor="name" className="text-sm font-semibold text-slate-700 dark:text-slate-200">Nom *</Label>
               <Input id="name" name="name" value={form.name} onChange={handleChange} placeholder="Ex: Aquaculture intensive" required className="mt-1.5 h-11" />
             </div>
 
             <div>
-              <Label htmlFor="category" className="text-sm font-semibold text-slate-700">Categorie</Label>
+              <Label htmlFor="category" className="text-sm font-semibold text-slate-700 dark:text-slate-200">Categorie</Label>
               <div className="relative mt-1.5">
                 <Input id="category" name="category" value={form.category} onChange={handleChange} onFocus={() => setShowCategorySuggestions(true)} onBlur={() => setTimeout(() => setShowCategorySuggestions(false), 200)} placeholder="Ex: Aquaculture" className="h-11 pr-10" />
                 {form.category && (
-                  <button type="button" onClick={() => setForm((prev) => ({ ...prev, category: "" }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <button type="button" aria-label="Effacer la catégorie" onClick={() => setForm((prev) => ({ ...prev, category: "" }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                     <X className="w-4 h-4" />
                   </button>
                 )}
                 {showCategorySuggestions && (
-                  <div className="absolute z-10 mt-1 left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-lg p-2">
-                    <p className="text-xs text-slate-500 mb-2 px-2">Suggestions :</p>
+                  <div className="absolute z-10 mt-1 left-0 right-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg p-2">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-2 px-2">Suggestions :</p>
                     <div className="flex flex-wrap gap-1">
                       {CATEGORIES_SUGGESTIONS.map((cat) => (
-                        <button key={cat} type="button" onClick={() => { setForm((prev) => ({ ...prev, category: cat })); setShowCategorySuggestions(false); }} className="px-3 py-1 text-sm bg-slate-100 hover:bg-slate-200 rounded-full transition-colors">
+                        <button key={cat} type="button" onClick={() => { setForm((prev) => ({ ...prev, category: cat })); setShowCategorySuggestions(false); }} className="px-3 py-1 text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-full transition-colors">
                           {cat}
                         </button>
                       ))}
@@ -161,12 +154,12 @@ export default function NewFormationPage() {
             </div>
 
             <div>
-              <Label htmlFor="description" className="text-sm font-semibold text-slate-700">Description</Label>
-              <textarea id="description" name="description" value={form.description} onChange={handleChange} placeholder="Decrivez la formation..." rows={4} className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand mt-1.5 resize-none" />
+              <Label htmlFor="description" className="text-sm font-semibold text-slate-700 dark:text-slate-200">Description</Label>
+              <textarea id="description" name="description" value={form.description} onChange={handleChange} placeholder="Decrivez la formation..." rows={4} className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand mt-1.5 resize-none" />
             </div>
 
             <div>
-              <Label htmlFor="skills" className="text-sm font-semibold text-slate-700">Competences</Label>
+              <Label htmlFor="skills" className="text-sm font-semibold text-slate-700 dark:text-slate-200">Competences</Label>
               <div className="flex gap-2 mt-1.5">
                 <Input id="skills" value={skillInput} onChange={(e) => setSkillInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ex: Gestion de l'eau" className="h-11" />
                 <Button type="button" onClick={handleAddSkill} variant="outline" size="sm" className="gap-2"><Plus className="w-4 h-4" /> Ajouter</Button>
@@ -174,9 +167,9 @@ export default function NewFormationPage() {
               {form.skills.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {form.skills.map((skill) => (
-                    <Badge key={skill} variant="secondary" className="bg-slate-100 text-slate-700 gap-2 pr-1">
+                    <Badge key={skill} variant="secondary" className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 gap-2 pr-1">
                       {skill}
-                      <button type="button" onClick={() => handleRemoveSkill(skill)} className="hover:bg-slate-200 rounded-full p-0.5"><X className="w-3 h-3" /></button>
+                      <button type="button" aria-label={`Retirer la compétence ${skill}`} onClick={() => handleRemoveSkill(skill)} className="hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full p-0.5"><X className="w-3 h-3" /></button>
                     </Badge>
                   ))}
                 </div>

@@ -15,7 +15,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api-client";
 import Link from "next/link";
 
 export function UserProfileActions({ user }: { user: { id: string; status: string; name?: string | null } }) {
@@ -23,15 +25,14 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
   const [busy, setBusy] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
-  const patch = async (body: any, success: string) => {
+  const patch = async (body: Record<string, unknown>, success: string) => {
     setBusy(JSON.stringify(body));
     try {
-      const res = await fetch(`/api/users/${user.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error("Erreur");
+      await apiFetch(
+        `/api/users/${user.id}`,
+        { method: "PATCH", body: JSON.stringify(body) },
+        false,
+      );
       toast.success(success);
       router.refresh();
     } catch {
@@ -44,8 +45,7 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
   const handleDelete = async () => {
     setBusy("delete");
     try {
-      const res = await fetch(`/api/users/${user.id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Erreur");
+      await apiFetch(`/api/users/${user.id}`, { method: "DELETE" }, false);
       toast.success("Utilisateur supprimé");
       router.push("/admin/users");
     } catch {
@@ -61,28 +61,28 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
     <div className="flex flex-wrap gap-2">
       <Link href={`/admin/users/${user.id}/edit`}>
         <Button variant="outline" className="gap-2">
-          <Edit className="h-4 w-4" />
+          <Edit className="h-4 w-4" aria-hidden="true" />
           Modifier
         </Button>
       </Link>
       {isActive ? (
         <Button
           variant="outline"
-          className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+          className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950"
           disabled={busy !== null}
           onClick={() => patch({ status: "SUSPENDED" }, "Utilisateur suspendu")}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Ban className="h-4 w-4" aria-hidden="true" />}
           Suspendre
         </Button>
       ) : (
         <Button
           variant="outline"
-          className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+          className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950"
           disabled={busy !== null}
           onClick={() => patch({ status: "ACTIVE" }, "Utilisateur réactivé")}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Unlock className="h-4 w-4" aria-hidden="true" />}
           Réactiver
         </Button>
       )}
@@ -92,25 +92,25 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
         disabled={busy !== null}
         onClick={() => patch({ resetPasswordRequired: true }, "Accès réinitialisé")}
       >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <KeyRound className="h-4 w-4" aria-hidden="true" />}
         Reset password
       </Button>
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button variant="destructive" className="gap-2" disabled={busy !== null}>
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
             Supprimer
           </Button>
         </AlertDialogTrigger>
-        <AlertDialogContent className="bg-white">
+        <AlertDialogContent className="bg-white dark:bg-slate-900">
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer cet utilisateur ?</AlertDialogTitle>
             <AlertDialogDescription>
               Cette action est irréversible. Tapez le nom pour confirmer.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <input
-            className="w-full rounded border px-3 py-2 text-sm"
+          <Input
+            aria-label="Nom de l'utilisateur à confirmer"
             value={deleteConfirm}
             onChange={(e) => setDeleteConfirm(e.target.value)}
             placeholder={user.name || ""}

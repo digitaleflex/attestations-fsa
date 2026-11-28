@@ -126,8 +126,8 @@ function ResetPasswordForm() {
         : "text-red-500";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-rose-50 to-pink-50 p-4">
-      <Card className="bg-white rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-red-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
         <div className="flex flex-col items-center mb-8">
           <div className="w-20 h-20 bg-gradient-to-br from-brand to-brand-dark rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             {success ? (
@@ -138,7 +138,7 @@ function ResetPasswordForm() {
               <Lock className="w-10 h-10 text-white" />
             )}
           </div>
-          <h1 className="text-3xl font-bold text-slate-800">
+          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">
             {success
               ? "Mot de passe modifié !"
               : step === "otp"
@@ -175,7 +175,7 @@ function ResetPasswordForm() {
         ) : step === "email" ? (
           <form onSubmit={handleSendOTP} className="space-y-5">
             <div>
-              <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+              <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                 Adresse email
               </Label>
               <div className="relative mt-1.5">
@@ -212,7 +212,7 @@ function ResetPasswordForm() {
           <form onSubmit={handleResetPassword} className="space-y-5">
             {/* OTP Input */}
             <div>
-              <Label htmlFor="otp" className="text-sm font-medium text-gray-700">
+              <Label htmlFor="otp" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                 Code de vérification
               </Label>
               <div className="relative mt-1.5">
@@ -236,7 +236,7 @@ function ResetPasswordForm() {
 
             {/* New Password */}
             <div>
-              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+              <Label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                 Nouveau mot de passe
               </Label>
               <div className="relative mt-1.5">
@@ -288,7 +288,7 @@ function ResetPasswordForm() {
 
             {/* Confirm Password */}
             <div>
-              <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
+              <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                 Confirmer le mot de passe
               </Label>
               <div className="relative mt-1.5">
@@ -369,7 +369,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-rose-50 to-pink-50 p-4">
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
             <Loader2 className="w-10 h-10 text-red-600 animate-spin" />
         </div>
     }>

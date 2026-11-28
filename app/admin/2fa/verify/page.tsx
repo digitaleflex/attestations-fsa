@@ -142,13 +142,13 @@ export default function Admin2FAVerifyPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 p-4">
-      <Card className="bg-white rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-amber-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
         <div className="flex flex-col items-center mb-8">
           <div className="w-20 h-20 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             <Shield className="w-12 h-12 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-800">Vérification 2FA</h1>
+          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Vérification 2FA</h1>
           <p className="text-slate-500 text-sm mt-2">
             Entrez le code de vérification en deux étapes
           </p>
@@ -182,7 +182,7 @@ export default function Admin2FAVerifyPage() {
           <TabsContent value="totp">
             <div className="space-y-4">
               <div>
-                <Label htmlFor="totp" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="totp" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                   Code de l'application d'authentification
                 </Label>
                 <Input
@@ -239,7 +239,7 @@ export default function Admin2FAVerifyPage() {
               ) : (
                 <>
                   <div>
-                    <Label htmlFor="email-code" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="email-code" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                       Code reçu par email
                     </Label>
                     <Input
@@ -287,7 +287,7 @@ export default function Admin2FAVerifyPage() {
           <TabsContent value="backup">
             <div className="space-y-4">
               <div>
-                <Label htmlFor="backup" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="backup" className="text-sm font-medium text-gray-700 dark:text-slate-300">
                   Code de secours
                 </Label>
                 <Input

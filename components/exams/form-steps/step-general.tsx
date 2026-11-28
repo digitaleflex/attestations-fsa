@@ -8,6 +8,7 @@ import { ExamFormData } from "../types";
 import React, { useEffect, useState } from "react";
 import { Calendar, FileText, BookOpen, Info, Target, Shuffle, Eye, Sunrise } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { apiFetch } from "@/lib/api-client";
 import {
   APP_TIMEZONE_LABEL,
   APP_TIMEZONE_SHORT,
@@ -27,12 +28,11 @@ export function StepGeneral({ formData, updateFormData }: Props) {
   );
 
   useEffect(() => {
-    fetch("/api/formations")
-      .then((res) => res.json())
+    apiFetch<{ id?: string; name: string }[]>("/api/formations", {}, false)
       .then((data) => {
         if (Array.isArray(data)) {
           setFormations(
-            data.map((f: { id?: string; name: string }) => ({ id: f.id || f.name, name: f.name })),
+            data.map((f) => ({ id: f.id || f.name, name: f.name })),
           );
         }
       })
@@ -94,10 +94,10 @@ export function StepGeneral({ formData, updateFormData }: Props) {
   return (
     <div className="space-y-6">
       <div className="border-l-4 border-primary pl-4 mb-4">
-        <h2 className="text-xl font-bold text-slate-800">
+        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
           Informations Générales
         </h2>
-        <p className="text-slate-500 text-sm">
+        <p className="text-slate-500 dark:text-slate-400 text-sm">
           Définissez le titre, la date de programmation et le statut de publication.
         </p>
       </div>
@@ -123,14 +123,14 @@ export function StepGeneral({ formData, updateFormData }: Props) {
           </Label>
           <select
             id="examType"
-            className="w-full h-11 px-3 border border-slate-200 rounded-md focus:ring-2 focus:ring-primary/20 outline-none bg-white font-bold"
+            className="w-full h-11 px-3 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-primary/20 outline-none bg-white dark:bg-slate-900 font-bold"
             value={formData.type || "OFFICIAL"}
             onChange={(e) => updateFormData({ type: e.target.value as "OFFICIAL" | "MOCK" })}
           >
             <option value="OFFICIAL">🎓 Examen Officiel (Génère une attestation)</option>
             <option value="MOCK">📝 Examen Blanc (Entraînement uniquement)</option>
           </select>
-          <p className="text-[10px] text-slate-400 font-medium">
+          <p className="text-xs text-slate-400 font-medium">
             Les examens blancs ne génèrent pas d&apos;attestation, même en cas de réussite.
           </p>
         </div>
@@ -142,7 +142,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
           </Label>
           <select
             id="formationId"
-            className="w-full h-11 px-3 border border-slate-200 rounded-md focus:ring-2 focus:ring-primary/20 outline-none bg-white"
+            className="w-full h-11 px-3 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-primary/20 outline-none bg-white dark:bg-slate-900"
             value={formData.formationId || ""}
             onChange={(e) =>
               updateFormData({ formationId: e.target.value })
@@ -171,22 +171,22 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         </div>
 
         {/* ✅ PROGRAMMATION & STATUT */}
-        <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-5">
+        <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
             <Calendar className="w-5 h-5 text-brand" />
-            <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm">Programmation &amp; Statut</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Programmation &amp; Statut</h3>
           </div>
 
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Toutes les heures de ce formulaire sont saisies en{" "}
-            <strong className="font-bold text-slate-700">{APP_TIMEZONE_LABEL}</strong>,
+            <strong className="font-bold text-slate-700 dark:text-slate-200">{APP_TIMEZONE_LABEL}</strong>,
             quel que soit le fuseau de votre ordinateur. Les candidats voient
             la même chose.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="exam-date" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="exam-date" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Date de l&apos;Examen (JJ/MM/AAAA)
               </Label>
               <DateInput
@@ -212,7 +212,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="exam-time" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="exam-time" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Heure (Format 24h)
               </Label>
               <Input
@@ -231,7 +231,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="exam-opens-on" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="exam-opens-on" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Jour d&apos;ouverture au public
               </Label>
               <DateInput
@@ -242,7 +242,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                 aria-label="Jour d'ouverture au public (jour, mois, année)"
                 aria-describedby="exam-opens-on-help"
               />
-              <p id="exam-opens-on-help" className="text-[10px] font-medium leading-relaxed text-slate-400">
+              <p id="exam-opens-on-help" className="text-xs font-medium leading-relaxed text-slate-400">
                 À minuit ce jour-là, l&apos;épreuve devient visible : les
                 candidats voient son titre et ses horaires, mais ni le contenu,
                 ni le barème, ni la durée. Avant l&apos;heure prévue ci-dessus, le
@@ -254,19 +254,19 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                 qui sera stocké, donc il peut vérifier ce que la base recevra. */}
             <p
               id="exam-schedule-preview"
-              className="whitespace-pre-line md:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-600"
+              className="whitespace-pre-line md:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs leading-relaxed text-slate-600 dark:text-slate-300"
             >
               {schedulePreview || "Renseignez une date pour voir l'instant stocké."}
             </p>
 
             <div className="md:col-span-2">
               <div className="space-y-2">
-                <Label htmlFor="status" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="status" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   Statut de publication
                 </Label>
                 <select
                   id="status"
-                  className="w-full h-11 px-3 border border-slate-200 rounded-md focus:ring-2 focus:ring-primary/20 outline-none bg-white"
+                  className="w-full h-11 px-3 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-primary/20 outline-none bg-white dark:bg-slate-900"
                   value={formData.status}
                   onChange={(e) => handleStatusChange(e.target.value)}
                 >
@@ -279,7 +279,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             </div>
 
             {formData.status === "SCHEDULED" && !formData.scheduledAt && (
-              <div className="md:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
+              <div className="md:col-span-2 rounded-lg border border-rose-200 bg-rose-50 dark:bg-rose-950 px-3 py-2">
                 <p className="text-sm font-bold text-rose-600">
                   La date et l&apos;heure de programmation sont requises pour un
                   examen au statut « Programmé ».
@@ -288,7 +288,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             )}
 
             {publishedButLocked && (
-              <div className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+              <div className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950 px-3 py-2">
                 <p className="flex items-start gap-2 text-sm font-medium text-amber-900">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -307,21 +307,21 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         </div>
 
         {/* ⚙️ PARAMÈTRES DE SESSION ET DURÉE */}
-        <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-5">
+        <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
-            <Info className="w-5 h-5 text-slate-600" />
-            <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm">Détails de l&apos;épreuve</h3>
+            <Info className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Détails de l&apos;épreuve</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="exam-session-month" className="text-sm font-semibold text-slate-700">
+              <Label htmlFor="exam-session-month" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Session de l&apos;Examen
               </Label>
               <div className="flex gap-2">
                 <select
                   id="exam-session-month"
-                  className="flex-1 h-12 px-3 border border-slate-200 rounded-md focus:ring-2 focus:ring-slate-400/20 outline-none bg-white font-bold"
+                  className="flex-1 h-12 px-3 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-slate-400/20 outline-none bg-white dark:bg-slate-900 font-bold"
                   value={formData.session?.split(" ")[0] || ""}
                   onChange={(e) => {
                     const month = e.target.value;
@@ -350,7 +350,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             </div>
 
             <fieldset className="space-y-2 md:col-span-2">
-              <legend className="text-sm font-semibold text-slate-700">Durée Totale (HH:MM:SS)</legend>
+              <legend className="text-sm font-semibold text-slate-700 dark:text-slate-200">Durée Totale (HH:MM:SS)</legend>
               <div className="flex items-center gap-2">
                 <div className="flex-1">
                   <Input
@@ -367,9 +367,9 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                       const s = current % 60;
                       updateFormData({ duration: h * 3600 + m * 60 + s });
                     }}
-                    className="text-center font-black"
+                    className="text-center font-bold"
                   />
-                  <p className="text-[9px] text-center text-slate-400 mt-1 font-bold">HEURES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">HEURES</p>
                 </div>
                 <span className="text-xl font-bold text-slate-300 mb-4">:</span>
                 <div className="flex-1">
@@ -388,9 +388,9 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                       const s = current % 60;
                       updateFormData({ duration: h * 3600 + m * 60 + s });
                     }}
-                    className="text-center font-black"
+                    className="text-center font-bold"
                   />
-                  <p className="text-[9px] text-center text-slate-400 mt-1 font-bold">MINUTES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">MINUTES</p>
                 </div>
                 <span className="text-xl font-bold text-slate-300 mb-4">:</span>
                 <div className="flex-1">
@@ -409,9 +409,9 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                       const m = Math.floor((current % 3600) / 60);
                       updateFormData({ duration: h * 3600 + m * 60 + s });
                     }}
-                    className="text-center font-black"
+                    className="text-center font-bold"
                   />
-                  <p className="text-[9px] text-center text-slate-400 mt-1 font-bold">SECONDES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">SECONDES</p>
                 </div>
               </div>
             </fieldset>
@@ -419,10 +419,10 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         </div>
 
         {/* 🏆 CONFIGURATION DE RÉUSSITE & OPTIONS */}
-        <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl space-y-6">
+        <div className="p-6 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-6">
           <div className="flex items-center gap-2 mb-2">
             <Target className="w-5 h-5 text-brand" />
-            <h3 className="font-black text-slate-800 uppercase tracking-tight text-sm">Paramètres de l&apos;Épreuve</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Paramètres de l&apos;Épreuve</h3>
           </div>
 
           <div className="space-y-6">
@@ -430,8 +430,8 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <Label className="text-sm font-bold text-slate-700">Seuil de Réussite</Label>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-tight">Note minimum sur 20 requise</p>
+                  <Label className="text-sm font-bold text-slate-700 dark:text-slate-200">Seuil de Réussite</Label>
+                  <p className="text-xs text-slate-400 font-bold uppercase tracking-widest leading-tight">Note minimum sur 20 requise</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="relative w-24">
@@ -446,14 +446,14 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                         const noteSur20 = parseFloat(e.target.value) || 0;
                         updateFormData({ passingScore: (noteSur20 * 100) / 20 });
                       }}
-                      className="h-10 pr-8 font-black text-brand-dark text-center"
+                      className="h-10 pr-8 font-bold text-brand-dark text-center"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">/20</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">/20</span>
                   </div>
 
                   <div className="flex items-center gap-1 bg-brand/10 px-3 py-1 rounded-lg border border-brand/20 shadow-sm">
                     <span className="text-xs font-bold text-brand">Soit</span>
-                    <span className="text-sm font-black text-brand-dark">{Math.round(formData.passingScore || 65)}%</span>
+                    <span className="text-sm font-bold text-brand-dark">{Math.round(formData.passingScore || 65)}%</span>
                   </div>
                 </div>
               </div>
@@ -463,13 +463,13 @@ export function StepGeneral({ formData, updateFormData }: Props) {
 
             {/* TOGGLES */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 shadow-sm hover:border-brand/30 transition-colors">
+              <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:border-brand/30 transition-colors">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Shuffle className="w-4 h-4 text-brand" />
-                    <Label className="font-bold text-slate-800 cursor-pointer">Aléatoire</Label>
+                    <Label className="font-bold text-slate-800 dark:text-slate-100 cursor-pointer">Aléatoire</Label>
                   </div>
-                  <p className="text-[10px] text-slate-400 font-medium">Mélanger les questions</p>
+                  <p className="text-xs text-slate-400 font-medium">Mélanger les questions</p>
                 </div>
                 <Switch
                   checked={formData.randomizeQuestions || false}
@@ -477,13 +477,13 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 shadow-sm hover:border-brand/30 transition-colors">
+              <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:border-brand/30 transition-colors">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Eye className="w-4 h-4 text-brand" />
-                    <Label className="font-bold text-slate-800 cursor-pointer">Résultats</Label>
+                    <Label className="font-bold text-slate-800 dark:text-slate-100 cursor-pointer">Résultats</Label>
                   </div>
-                  <p className="text-[10px] text-slate-400 font-medium">Affichage immédiat du score</p>
+                  <p className="text-xs text-slate-400 font-medium">Affichage immédiat du score</p>
                 </div>
                 <Switch
                   checked={formData.showResults || false}

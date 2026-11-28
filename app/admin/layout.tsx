@@ -19,7 +19,7 @@ import { AdminNotificationsListener } from "@/components/admin/AdminNotification
 
 /**
  * Layout Admin optimisé (Server Component)
- * La sécurité (redirection) est gérée par le middleware.ts pour éviter les boucles.
+ * La sécurité (redirection) est gérée par proxy.ts pour éviter les boucles.
  */
 export default async function AdminLayout({
   children,
@@ -29,7 +29,7 @@ export default async function AdminLayout({
   const headerList = await headers();
   const pathname = headerList.get("x-pathname") || "";
 
-  // Récupération de la session (le middleware a optimisé la latence, c'est ici qu'on valide le rôle)
+  // Récupération de la session (le proxy a optimisé la latence, c'est ici qu'on valide le rôle)
   const session = await auth.api.getSession({
     headers: headerList,
   });

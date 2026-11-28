@@ -32,6 +32,8 @@ import {
   Mail,
   User,
   BarChart3,
+  Briefcase,
+  Inbox,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -58,10 +60,12 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Formation",
     links: [
-      { href: "/admin/users", label: "Apprenants", icon: Users },
-      { href: "/admin/formations", label: "Catalogue Pédagogique", icon: BookOpen },
+      { href: "/admin/users", label: "Candidats", icon: Users },
+      { href: "/admin/formations", label: "Formations", icon: BookOpen },
       { href: "/admin/exams", label: "Examens", icon: ClipboardCheck },
       { href: "/admin/corrections", label: "Corrections", icon: FileCheck },
+      { href: "/admin/submissions", label: "Soumissions", icon: Inbox },
+      { href: "/admin/internships", label: "Stages", icon: Briefcase },
     ],
   },
   {
@@ -113,7 +117,7 @@ function NavItem({ item, pathname }: { item: NavLink; pathname: string | null })
   );
 }
 
-export function AdminSidebar({ admin }: { admin: any }) {
+export function AdminSidebar({ admin }: { admin: { name?: string | null; email?: string | null } | null | undefined }) {
   const pathname = usePathname();
   const router = useRouter();
   const { state } = useSidebar();
@@ -124,7 +128,10 @@ export function AdminSidebar({ admin }: { admin: any }) {
         await fetch("/api/auth/logout", { method: "POST" });
         router.push("/admin/login");
         router.refresh();
-    } catch (error) {
+    } catch {
+        // Repli : si la déconnexion échoue en cours de route, un rechargement
+        // complet repart d'un état client propre (cache React Query, session
+        // Better Auth en mémoire) que router.push ne réinitialise pas.
         window.location.href = "/admin/login";
     }
   };
@@ -138,7 +145,7 @@ export function AdminSidebar({ admin }: { admin: any }) {
       <SidebarContent className="flex-1 px-2 py-6 overflow-x-hidden">
         {NAV_SECTIONS.map((section) => (
           <SidebarGroup key={section.title} className="p-0 pb-4">
-            <SidebarGroupLabel className="px-3 pb-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">
+            <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-black uppercase tracking-[0.15em] text-slate-400">
               {section.title}
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -156,7 +163,7 @@ export function AdminSidebar({ admin }: { admin: any }) {
 
       <SidebarFooter className="p-4 space-y-4">
         <SidebarMenu className="space-y-1">
-          <SidebarGroupLabel className="px-3 pb-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">
+          <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-black uppercase tracking-[0.15em] text-slate-400">
             Système
           </SidebarGroupLabel>
           {SYSTEM_LINKS.map((item) => (
@@ -176,7 +183,7 @@ export function AdminSidebar({ admin }: { admin: any }) {
 
         {admin && state === "expanded" && (
           <div className="mt-2 rounded-xl bg-slate-50 p-3 animate-in fade-in slide-in-from-bottom-2 duration-500 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">
+            <p className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
               Session active
             </p>
             <p className="font-medium text-slate-700 truncate text-xs dark:text-slate-200">
@@ -202,7 +209,7 @@ function SidebarHeaderContent({ state }: { state: string }) {
           <span className="text-sm font-bold text-slate-800 truncate leading-none mb-1 dark:text-slate-100">
             Admin FSA
           </span>
-          <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold truncate leading-none dark:text-slate-500">
+          <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold truncate leading-none dark:text-slate-500">
             Gestion Centrale
           </span>
         </div>

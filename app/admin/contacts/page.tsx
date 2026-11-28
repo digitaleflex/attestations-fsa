@@ -51,6 +51,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { apiFetch } from "@/lib/api-client";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { formatDateTime } from "@/lib/admin/format";
+import { STATUS_TONE_CLASSES, type StatusTone } from "@/lib/admin/status";
 
 interface Contact {
   id: string;
@@ -93,23 +97,23 @@ const STATUS_OPTIONS = [
 const CATEGORY_META: Record<string, { label: string; className: string }> = {
   FORMATION_INSCRIPTION: {
     label: "Inscription formation",
-    className: "bg-indigo-50 text-indigo-700 border-indigo-100",
+    className: "bg-indigo-50 text-indigo-700 border-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-900",
   },
   CONTACT: {
     label: "Contact",
-    className: "bg-slate-100 text-slate-700 border-slate-200",
+    className: "bg-slate-100 text-slate-700 dark:text-slate-200 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
   },
   RDV: {
     label: "Rendez-vous",
-    className: "bg-amber-50 text-amber-700 border-amber-100",
+    className: "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900",
   },
   SUPPORT: {
     label: "Support",
-    className: "bg-sky-50 text-sky-700 border-sky-100",
+    className: "bg-sky-50 text-sky-700 border-sky-100 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-900",
   },
   SIGNALEMENT: {
     label: "Signalement",
-    className: "bg-rose-50 text-rose-700 border-rose-100",
+    className: "bg-rose-50 text-rose-700 border-rose-100 dark:bg-rose-950 dark:text-rose-300 dark:text-rose-700 dark:border-rose-900",
   },
 };
 
@@ -117,49 +121,28 @@ function getCategoryMeta(category: string) {
   return (
     CATEGORY_META[category] ?? {
       label: category.replace(/_/g, " ").toLowerCase(),
-      className: "bg-slate-100 text-slate-600 border-slate-200",
+      className: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
     }
   );
 }
 
+// Pas de domaine « contact » dans lib/admin/status.ts : tons partagés, libellés locaux.
+const CONTACT_STATUS: Record<string, { label: string; tone: StatusTone; dot: string }> = {
+  READ: { label: "Lu", tone: "success", dot: "bg-emerald-500" },
+  UNREAD: { label: "Non lu", tone: "danger", dot: "bg-rose-500" },
+  NOUVEAU: { label: "Nouveau", tone: "warning", dot: "bg-amber-500" },
+};
+
 function getStatusMeta(status: string) {
-  if (status === "READ") {
-    return {
-      label: "Lu",
-      className: "bg-emerald-50 text-emerald-700 border-emerald-100",
-      dot: "bg-emerald-500",
-    };
-  }
-  if (status === "UNREAD") {
-    return {
-      label: "Non lu",
-      className: "bg-rose-50 text-rose-700 border-rose-100",
-      dot: "bg-rose-500",
-    };
-  }
-  if (status === "NOUVEAU") {
-    return {
-      label: "Nouveau",
-      className: "bg-amber-50 text-amber-700 border-amber-100",
-      dot: "bg-amber-500",
-    };
-  }
-  return {
+  const meta = CONTACT_STATUS[status] ?? {
     label: status.replace(/_/g, " ").toLowerCase(),
-    className: "bg-slate-100 text-slate-600 border-slate-200",
+    tone: "neutral" as StatusTone,
     dot: "bg-slate-400",
   };
+  return { label: meta.label, className: STATUS_TONE_CLASSES[meta.tone], dot: meta.dot };
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+const formatDate = (value: string) => formatDateTime(value);
 
 function getDisplayName(contact: Contact): string {
   if (contact.name) return contact.name;
@@ -189,11 +172,11 @@ export default function AdminContactsPage() {
         if (categoryFilter !== "ALL") params.set("category", categoryFilter);
         if (statusFilter !== "ALL") params.set("status", statusFilter);
 
-        const res = await fetch(`/api/admin/contacts?${params.toString()}`);
-        if (!res.ok) {
-          throw new Error("Impossible de charger les demandes.");
-        }
-        return (await res.json()) as ContactsResponse;
+        return apiFetch<ContactsResponse>(
+          `/api/admin/contacts?${params.toString()}`,
+          {},
+          false,
+        );
       },
     });
 
@@ -205,15 +188,11 @@ export default function AdminContactsPage() {
       id: string;
       status: ContactStatus;
     }) => {
-      const res = await fetch("/api/admin/contacts", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-      if (!res.ok) {
-        throw new Error("La mise à jour du statut a échoué.");
-      }
-      return (await res.json()) as Contact;
+      return apiFetch<Contact>(
+        "/api/admin/contacts",
+        { method: "PATCH", body: JSON.stringify({ id, status }) },
+        false,
+      );
     },
     onSuccess: (_updated, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin-contacts"] });
@@ -235,14 +214,11 @@ export default function AdminContactsPage() {
 
   const deleteContact = useMutation({
     mutationFn: async (id: string) => {
-      const res = await fetch(
+      return apiFetch<{ success: boolean }>(
         `/api/admin/contacts?id=${encodeURIComponent(id)}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
+        false,
       );
-      if (!res.ok) {
-        throw new Error("La suppression a échoué.");
-      }
-      return res.json() as Promise<{ success: boolean }>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-contacts"] });
@@ -284,43 +260,29 @@ export default function AdminContactsPage() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
-      <header className="space-y-2">
-        <Badge className="bg-slate-900 text-white border-none px-3 py-1 text-[10px] font-bold uppercase tracking-widest">
-          Messagerie
-        </Badge>
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center shadow-lg">
-            <Inbox className="w-6 h-6 text-brand" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-              Messages et demandes
-            </h1>
-            <p className="text-slate-500 font-medium">
-              Consultez les inscriptions aux formations, messages et signalements reçus.
-            </p>
-          </div>
-        </div>
-      </header>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Messages et demandes"
+        description="Consultez les inscriptions aux formations, messages et signalements reçus."
+      />
 
-      <Card className="p-4 md:p-5 border-slate-100 shadow-sm rounded-2xl">
+      <Card className="p-4 md:p-5 border-slate-100 dark:border-slate-800 shadow-sm rounded-2xl">
         <div className="grid gap-4 md:grid-cols-[1fr_220px_200px] md:items-center">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-400" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Rechercher une demande"
               placeholder="Rechercher par nom, email, sujet, motif, code..."
-              className="pl-9 h-11 rounded-xl border-slate-200 bg-slate-50/50 focus-visible:ring-slate-900"
+              className="pl-9 h-11 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300"
             />
           </div>
 
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger
               aria-label="Filtrer par type de demande"
-              className="h-11 rounded-xl border-slate-200 bg-slate-50/50"
+              className="h-11 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50"
             >
               <SelectValue placeholder="Type de demande" />
             </SelectTrigger>
@@ -336,7 +298,7 @@ export default function AdminContactsPage() {
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger
               aria-label="Filtrer par statut"
-              className="h-11 rounded-xl border-slate-200 bg-slate-50/50"
+              className="h-11 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50"
             >
               <SelectValue placeholder="Statut" />
             </SelectTrigger>
@@ -351,13 +313,13 @@ export default function AdminContactsPage() {
         </div>
 
         <div className="flex items-center justify-between mt-4 px-1">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {filtered.length} demande{filtered.length > 1 ? "s" : ""} affichée
             {filtered.length > 1 ? "s" : ""}
             {isFetching && !isLoading ? " · actualisation..." : ""}
           </p>
           {unreadCount > 0 && (
-            <p className="text-xs font-bold text-rose-600 uppercase tracking-wide">
+            <p className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wide">
               {unreadCount} non lue{unreadCount > 1 ? "s" : ""}
             </p>
           )}
@@ -369,7 +331,7 @@ export default function AdminContactsPage() {
           {Array.from({ length: 4 }).map((_, index) => (
             <Card
               key={index}
-              className="p-6 rounded-2xl border-slate-100 shadow-sm"
+              className="p-6 rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-3 flex-1">
@@ -384,12 +346,12 @@ export default function AdminContactsPage() {
           ))}
         </div>
       ) : isError ? (
-        <Card className="p-16 text-center border-dashed border-2 bg-rose-50/40 rounded-2xl">
-          <AlertCircle className="w-12 h-12 text-rose-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-700">
+        <Card className="p-16 text-center border-dashed border-2 bg-rose-50/40 dark:bg-rose-950/30 rounded-2xl">
+          <AlertCircle className="w-12 h-12 text-rose-300 dark:text-rose-700 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">
             Une erreur est survenue
           </h3>
-          <p className="text-sm text-slate-500 mt-1 mb-6">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">
             Les demandes n&apos;ont pas pu être chargées.
           </p>
           <Button
@@ -402,12 +364,12 @@ export default function AdminContactsPage() {
           </Button>
         </Card>
       ) : filtered.length === 0 ? (
-        <Card className="p-20 text-center border-dashed border-2 bg-slate-50/50 rounded-2xl">
-          <Inbox className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-slate-400">
+        <Card className="p-20 text-center border-dashed border-2 bg-slate-50/50 dark:bg-slate-900/50 rounded-2xl">
+          <Inbox className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-slate-500 dark:text-slate-400">
             Aucune demande à afficher
           </h3>
-          <p className="text-sm text-slate-400 mt-2">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
             Modifiez les filtres ou la recherche pour élargir les résultats.
           </p>
         </Card>
@@ -424,8 +386,8 @@ export default function AdminContactsPage() {
               <Card
                 key={contact.id}
                 className={cn(
-                  "p-6 rounded-2xl border-slate-100 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden",
-                  isUnread ? "bg-white" : "bg-slate-50/60"
+                  "p-6 rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden",
+                  isUnread ? "bg-white dark:bg-slate-900" : "bg-slate-50/60 dark:bg-slate-900/50"
                 )}
               >
                 <span
@@ -441,10 +403,10 @@ export default function AdminContactsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3
                           className={cn(
-                            "text-lg tracking-tight truncate",
+                            "text-lg  truncate",
                             isUnread
-                              ? "font-black text-slate-900"
-                              : "font-bold text-slate-700"
+                              ? "font-bold text-slate-900 dark:text-slate-100"
+                              : "font-bold text-slate-700 dark:text-slate-200"
                           )}
                         >
                           {getDisplayName(contact)}
@@ -452,29 +414,29 @@ export default function AdminContactsPage() {
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-[10px] font-bold uppercase tracking-wide px-2 py-0.5",
+                            "text-xs font-bold uppercase tracking-wide px-2 py-0.5",
                             categoryMeta.className
                           )}
                         >
                           {categoryMeta.label}
                         </Badge>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <span className="inline-flex items-center gap-1.5">
-                          <Mail className="w-3.5 h-3.5 text-slate-400" />
+                          <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" />
                           <a
                             href={contact.email ? `mailto:${contact.email}` : "#"}
-                            className="hover:text-slate-900 hover:underline"
+                            className="hover:text-slate-900 dark:text-slate-100 hover:underline"
                           >
                             {getDisplayEmail(contact)}
                           </a>
                         </span>
                         {contact.phone && (
                           <span className="inline-flex items-center gap-1.5">
-                            <Phone className="w-3.5 h-3.5 text-slate-400" />
+                            <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" />
                             <a
                               href={`tel:${contact.phone}`}
-                              className="hover:text-slate-900 hover:underline"
+                              className="hover:text-slate-900 dark:text-slate-100 hover:underline"
                             >
                               {contact.phone}
                             </a>
@@ -486,7 +448,7 @@ export default function AdminContactsPage() {
                     <Badge
                       variant="outline"
                       className={cn(
-                        "text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 shrink-0 inline-flex items-center gap-1.5",
+                        "text-xs font-bold uppercase tracking-wide px-2.5 py-1 shrink-0 inline-flex items-center gap-1.5",
                         statusMeta.className
                       )}
                     >
@@ -501,29 +463,29 @@ export default function AdminContactsPage() {
                   </div>
 
                   {contact.subject && (
-                    <p className="text-sm font-semibold text-slate-700">
+                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                       {contact.subject}
                     </p>
                   )}
 
                   {contact.motif && (
-                    <p className="text-sm font-medium text-rose-700">
+                    <p className="text-sm font-medium text-rose-700 dark:text-rose-300">
                       Motif : {contact.motif}
                     </p>
                   )}
 
                   {contact.codeAttestation && (
-                    <p className="text-sm font-mono text-sky-700">
+                    <p className="text-sm font-mono text-sky-700 dark:text-sky-300">
                       Code : {contact.codeAttestation}
                     </p>
                   )}
 
-                  <p className="text-sm text-slate-500 leading-relaxed line-clamp-2">
+                  <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
                     {contact.message}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                       <Clock className="w-3.5 h-3.5" />
                       Reçu le {formatDate(contact.createdAt)}
                     </span>
@@ -533,7 +495,7 @@ export default function AdminContactsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setDetailContact(contact)}
-                        className="rounded-lg font-semibold text-slate-600 hover:text-slate-900"
+                        className="rounded-lg font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 dark:text-slate-100"
                       >
                         <Eye className="w-4 h-4" />
                         Voir le message
@@ -543,7 +505,7 @@ export default function AdminContactsPage() {
                         size="sm"
                         onClick={() => handleToggleStatus(contact)}
                         disabled={isUpdating}
-                        className="rounded-lg font-semibold text-slate-600 hover:text-slate-900"
+                        className="rounded-lg font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 dark:text-slate-100"
                       >
                         {isUpdating ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -558,7 +520,7 @@ export default function AdminContactsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeleteTarget(contact)}
-                        className="rounded-lg font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                        className="rounded-lg font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
                       >
                         <Trash2 className="w-4 h-4" />
                         Supprimer
@@ -586,7 +548,7 @@ export default function AdminContactsPage() {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[10px] font-bold uppercase tracking-wide px-2 py-0.5",
+                      "text-xs font-bold uppercase tracking-wide px-2 py-0.5",
                       getCategoryMeta(detailContact.category).className
                     )}
                   >
@@ -595,14 +557,14 @@ export default function AdminContactsPage() {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[10px] font-bold uppercase tracking-wide px-2.5 py-1",
+                      "text-xs font-bold uppercase tracking-wide px-2.5 py-1",
                       getStatusMeta(detailContact.status).className
                     )}
                   >
                     {getStatusMeta(detailContact.status).label}
                   </Badge>
                 </div>
-                <DialogTitle className="text-xl font-black text-slate-900 text-left">
+                <DialogTitle className="text-xl font-bold text-slate-900 dark:text-slate-100 text-left">
                   {detailContact.subject || "Demande sans sujet"}
                 </DialogTitle>
                 <DialogDescription className="text-left">
@@ -610,13 +572,13 @@ export default function AdminContactsPage() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="grid gap-3 rounded-xl bg-slate-50 p-4 border border-slate-100">
-                <div className="flex items-center gap-2 text-sm text-slate-700">
-                  <UserIcon className="w-4 h-4 text-slate-400 shrink-0" />
+              <div className="grid gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-700">
+                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                  <UserIcon className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
                   <span className="font-semibold">{getDisplayName(detailContact)}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-slate-700">
-                  <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                  <Mail className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
                   <a
                     href={detailContact.email ? `mailto:${detailContact.email}` : "#"}
                     className="hover:underline"
@@ -625,8 +587,8 @@ export default function AdminContactsPage() {
                   </a>
                 </div>
                 {detailContact.phone && (
-                  <div className="flex items-center gap-2 text-sm text-slate-700">
-                    <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                    <Phone className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
                     <a
                       href={`tel:${detailContact.phone}`}
                       className="hover:underline"
@@ -636,32 +598,32 @@ export default function AdminContactsPage() {
                   </div>
                 )}
                 {detailContact.motif && (
-                  <div className="flex items-center gap-2 text-sm text-slate-700">
+                  <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                     <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                    <span className="font-medium text-rose-700">
+                    <span className="font-medium text-rose-700 dark:text-rose-300">
                       Motif : {detailContact.motif}
                     </span>
                   </div>
                 )}
                 {detailContact.codeAttestation && (
-                  <div className="flex items-center gap-2 text-sm text-slate-700">
+                  <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                     <Calendar className="w-4 h-4 text-sky-500 shrink-0" />
-                    <span className="font-mono text-sky-700">
+                    <span className="font-mono text-sky-700 dark:text-sky-300">
                       Code attestation : {detailContact.codeAttestation}
                     </span>
                   </div>
                 )}
-                <div className="flex items-center gap-2 text-sm text-slate-700">
-                  <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                  <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
                   {formatDate(detailContact.createdAt)}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Message
                 </p>
-                <div className="max-h-[40vh] overflow-y-auto rounded-xl bg-slate-900 text-slate-100 p-5 text-sm leading-relaxed whitespace-pre-wrap">
+                <div className="max-h-[40vh] overflow-y-auto rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 p-5 text-sm leading-relaxed whitespace-pre-wrap">
                   {detailContact.message}
                 </div>
               </div>
@@ -688,7 +650,7 @@ export default function AdminContactsPage() {
                 <Button
                   variant="outline"
                   onClick={() => setDeleteTarget(detailContact)}
-                  className="rounded-xl font-semibold border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                  className="rounded-xl font-semibold border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 hover:text-rose-700 dark:text-rose-300"
                 >
                   <Trash2 className="w-4 h-4" />
                   Supprimer
@@ -712,7 +674,7 @@ export default function AdminContactsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               La demande de{" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {deleteTarget ? getDisplayName(deleteTarget) : "cette personne"}
               </span>{" "}
               sera définitivement supprimée. Cette action est irréversible.

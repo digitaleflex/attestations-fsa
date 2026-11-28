@@ -53,15 +53,15 @@ export default function AdminError({
 
       <section
         role="alert"
-        className="relative w-full max-w-2xl overflow-hidden rounded-[2.5rem] border border-white bg-white/80 p-8 text-center shadow-[0_30px_80px_rgba(15,23,42,0.10)] backdrop-blur-xl md:p-12 animate-fade-in-up"
+        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white bg-white/80 p-8 text-center shadow-[0_30px_80px_rgba(15,23,42,0.10)] backdrop-blur-xl md:p-12 animate-fade-in-up"
       >
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-400 via-rose-500 to-amber-400" />
-        <div className="mx-auto mb-7 flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+        <div className="mx-auto mb-7 flex h-20 w-20 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
           <AlertCircle aria-hidden="true" className="h-10 w-10" />
         </div>
 
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-rose-700">
+          <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-rose-700">
             <LifeBuoy aria-hidden="true" className="h-3.5 w-3.5" />
             Incident temporaire
           </div>

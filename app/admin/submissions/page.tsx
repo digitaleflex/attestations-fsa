@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -26,10 +25,14 @@ import {
   RefreshCw,
   Search,
   Eye,
-  ClipboardList,
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api-client";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { formatDate } from "@/lib/admin/format";
+import { STATUS_TONE_CLASSES, type StatusMeta } from "@/lib/admin/status";
+import { cn } from "@/lib/utils";
 
 interface ExamOption {
   id: string;
@@ -69,36 +72,24 @@ const STATUS_FILTERS = [
   { value: "PENDING", label: "En attente" },
 ] as const;
 
-function formatDate(value: string | null): string {
-  if (!value) return "--";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "--";
-  return date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+// Pas de domaine « copie » dans lib/admin/status.ts : tons partagés, libellés locaux.
+function submissionMeta(sub: SubmissionRow): StatusMeta {
+  if (sub.completed) return { label: "Corrigée", tone: "success" };
+  if (sub.pendingReview) return { label: "À corriger", tone: "warning" };
+  return { label: sub.status, tone: "neutral" };
 }
 
 function statusBadge(sub: SubmissionRow) {
-  if (sub.completed) {
-    return (
-      <Badge className="border-none bg-emerald-100 text-emerald-700 font-bold">
-        Corrigé
-      </Badge>
-    );
-  }
-  if (sub.pendingReview) {
-    return (
-      <Badge className="border-none bg-amber-100 text-amber-700 font-bold">
-        À corriger
-      </Badge>
-    );
-  }
+  const meta = submissionMeta(sub);
   return (
-    <Badge className="border-none bg-slate-100 text-slate-600 font-bold">
-      {sub.status}
-    </Badge>
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold",
+        STATUS_TONE_CLASSES[meta.tone],
+      )}
+    >
+      {meta.label}
+    </span>
   );
 }
 
@@ -106,19 +97,24 @@ export default function AdminSubmissionsPage() {
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
   const [exams, setExams] = useState<ExamOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [examFilter, setExamFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
 
   const fetchSubmissions = React.useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await fetch("/api/admin/submissions");
-      if (!res.ok) throw new Error("Erreur de chargement");
-      const data = (await res.json()) as { submissions?: SubmissionRow[] };
+      const data = await apiFetch<{ submissions?: SubmissionRow[] }>(
+        "/api/admin/submissions",
+        {},
+        false,
+      );
       setSubmissions(Array.isArray(data.submissions) ? data.submissions : []);
     } catch {
       toast.error("Impossible de charger les copies");
+      setError("Impossible de charger les copies.");
       setSubmissions([]);
     } finally {
       setLoading(false);
@@ -132,9 +128,7 @@ export default function AdminSubmissionsPage() {
   useEffect(() => {
     const fetchExams = async () => {
       try {
-        const res = await fetch("/api/admin/exams");
-        if (!res.ok) return;
-        const data = (await res.json()) as ExamOption[];
+        const data = await apiFetch<ExamOption[]>("/api/admin/exams", {}, false);
         setExams(Array.isArray(data) ? data : []);
       } catch {
         // Les filtres restent utilisables sans la liste des examens.
@@ -158,42 +152,37 @@ export default function AdminSubmissionsPage() {
   }, [submissions, examFilter, statusFilter, search]);
 
   return (
-    <div className="p-6 lg:p-10 space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <ClipboardList className="w-7 h-7 text-brand" />
-            Copies à corriger
-          </h1>
-          <p className="text-slate-500 font-medium">
-            Consultez les soumissions et procédez à la correction manuelle.
-          </p>
-        </div>
-        <Button
-          onClick={fetchSubmissions}
-          variant="outline"
-          className="h-11 rounded-xl font-bold border-slate-200"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Actualiser
-        </Button>
-      </div>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Copies à corriger"
+        description="Consultez les soumissions et procédez à la correction manuelle."
+        action={
+          <Button
+            onClick={fetchSubmissions}
+            variant="outline"
+            className="h-11 rounded-xl font-bold"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Actualiser
+          </Button>
+        }
+      />
 
       {/* Filtres */}
-      <Card className="p-4 border-slate-100 shadow-sm">
+      <Card className="p-4 border-slate-100 dark:border-slate-800 shadow-sm">
         <div className="flex flex-col lg:flex-row gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher un candidat (nom, email)..."
-              className="pl-10 h-11 rounded-xl bg-white border-slate-200"
+              className="pl-10 h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
             />
           </div>
           <div className="w-full lg:w-72">
             <Select value={examFilter} onValueChange={setExamFilter}>
-              <SelectTrigger className="h-11 rounded-xl bg-white border-slate-200">
+              <SelectTrigger className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
                 <SelectValue placeholder="Tous les examens" />
               </SelectTrigger>
               <SelectContent>
@@ -208,7 +197,7 @@ export default function AdminSubmissionsPage() {
           </div>
           <div className="w-full lg:w-56">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-11 rounded-xl bg-white border-slate-200">
+              <SelectTrigger className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
                 <SelectValue placeholder="Tous les statuts" />
               </SelectTrigger>
               <SelectContent>
@@ -224,65 +213,71 @@ export default function AdminSubmissionsPage() {
       </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-20 text-slate-400">
+        <div className="flex flex-col items-center justify-center p-20 text-slate-500 dark:text-slate-400">
           <Loader2 className="w-10 h-10 animate-spin mb-4" />
           <p className="font-bold">Chargement des copies...</p>
         </div>
+      ) : error ? (
+        <Card role="alert" className="p-12 text-center border-dashed border-2 border-rose-200 dark:border-rose-900">
+          <AlertCircle className="w-12 h-12 text-rose-400 mx-auto mb-4" />
+          <p className="text-rose-600 dark:text-rose-300 font-bold mb-4">{error}</p>
+          <Button variant="outline" onClick={fetchSubmissions}>Réessayer</Button>
+        </Card>
       ) : filtered.length === 0 ? (
-        <Card className="p-20 text-center border-dashed border-2 border-slate-200 bg-slate-50">
-          <AlertCircle className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <p className="text-slate-500 font-bold">Aucune copie trouvée.</p>
+        <Card className="p-20 text-center border-dashed border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+          <AlertCircle className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
+          <p className="text-slate-500 dark:text-slate-400 font-bold">Aucune copie trouvée.</p>
         </Card>
       ) : (
-        <Card className="border-slate-100 shadow-sm overflow-hidden">
+        <Card className="border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
           {/* Vue Bureau (Tableau) */}
           <div className="hidden lg:block overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                <TableRow className="bg-slate-50/80 hover:bg-slate-50/80 dark:bg-slate-800/60 dark:hover:bg-slate-800/60">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Candidat
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Examen
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Soumis le
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Score
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Moyenne
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Statut
                   </TableHead>
-                  <TableHead className="text-right font-bold text-slate-500 uppercase text-[11px] tracking-wider">
+                  <TableHead className="text-right font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
                     Action
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((sub) => (
-                  <TableRow key={sub.id} className="hover:bg-slate-50/60">
+                  <TableRow key={sub.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                     <TableCell>
-                      <p className="font-bold text-slate-900">
+                      <p className="font-bold text-slate-900 dark:text-slate-100">
                         {sub.candidate.name || "Candidat"}
                       </p>
-                      <p className="text-xs text-slate-400">{sub.candidate.email}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{sub.candidate.email}</p>
                     </TableCell>
-                    <TableCell className="font-medium text-slate-700">
+                    <TableCell className="font-medium text-slate-700 dark:text-slate-200">
                       {sub.exam.name || sub.exam.title || "Examen"}
                     </TableCell>
-                    <TableCell className="text-slate-500">
-                      {formatDate(sub.submittedAt || sub.startedAt)}
+                    <TableCell className="text-slate-500 dark:text-slate-400">
+                      {formatDate(sub.submittedAt || sub.startedAt, "--")}
                     </TableCell>
-                    <TableCell className="font-bold text-slate-700">
+                    <TableCell className="font-bold text-slate-700 dark:text-slate-200">
                       {Math.round(sub.totalScore * 100) / 100}
-                      <span className="text-slate-400">/{sub.maxScore}</span>
+                      <span className="text-slate-500 dark:text-slate-400">/{sub.maxScore}</span>
                     </TableCell>
-                    <TableCell className="font-bold text-slate-700">
+                    <TableCell className="font-bold text-slate-700 dark:text-slate-200">
                       {sub.completed
                         ? `${(Math.round(sub.finalScore * 100) / 100).toFixed(2)}%`
                         : "--"}
@@ -303,32 +298,32 @@ export default function AdminSubmissionsPage() {
           </div>
 
           {/* Vue Mobile (Cartes) */}
-          <div className="divide-y divide-slate-100 lg:hidden">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
             {filtered.map((sub) => (
-              <div key={sub.id} className="p-4 space-y-3 bg-white hover:bg-slate-50 transition-colors">
+              <div key={sub.id} className="p-4 space-y-3 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold text-slate-900 truncate">
+                    <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
                       {sub.candidate.name || "Candidat"}
                     </p>
-                    <p className="text-xs text-slate-400 truncate">{sub.candidate.email}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{sub.candidate.email}</p>
                   </div>
                   {statusBadge(sub)}
                 </div>
-                <div className="text-sm font-medium text-slate-700 truncate">
+                <div className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
                   {sub.exam.name || sub.exam.title || "Examen"}
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Soumis le {formatDate(sub.submittedAt || sub.startedAt)}</span>
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>Soumis le {formatDate(sub.submittedAt || sub.startedAt, "--")}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="text-sm">
-                    <span className="font-bold text-slate-700">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">
                       {Math.round(sub.totalScore * 100) / 100}
                     </span>
-                    <span className="text-slate-400">/{sub.maxScore}</span>
-                    <span className="mx-2 text-slate-200">|</span>
-                    <span className="font-bold text-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400">/{sub.maxScore}</span>
+                    <span className="mx-2 text-slate-300 dark:text-slate-700">|</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200">
                       {sub.completed
                         ? `${(Math.round(sub.finalScore * 100) / 100).toFixed(2)}%`
                         : "--"}

@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Admin",
   dashboard: "Vue d'ensemble",
-  users: "Apprenants",
-  formations: "Catalogue",
+  users: "Candidats",
+  formations: "Formations",
   exams: "Examens",
   corrections: "Corrections",
   notifications: "Notifications",

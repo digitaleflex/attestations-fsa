@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRouter } from "next/navigation";
 
@@ -10,83 +10,14 @@ import { User, UserStatus } from "@/types";
 import { StatusBadge, RoleBadge, VerifiedBadge } from "./UserBadges";
 import { UserActionsMenu } from "./UserActionsMenu";
 import { Eye } from "lucide-react";
-
-type SortField = "name" | "email" | "createdAt" | "updatedAt";
-type SortDirection = "asc" | "desc";
-
-function initialsOf(u: User): string {
-  const base = (u.name || u.email || "?").trim();
-  const parts = base.split(/\s+/).filter(Boolean);
-  if (parts.length > 1) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }
-  return base.slice(0, 2).toUpperCase();
-}
-
-function formatDate(value: Date | string | null | undefined): string {
-  if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleDateString("fr-FR");
-}
-
-function RowCheckbox({
-  checked,
-  indeterminate,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  indeterminate?: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = Boolean(indeterminate);
-  }, [indeterminate]);
-  return (
-    <span className="flex h-11 w-11 items-center justify-center">
-      <input
-        ref={ref}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        aria-label={label}
-        className="h-5 w-5 shrink-0 cursor-pointer rounded accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      />
-    </span>
-  );
-}
-
-function SortButton({
-  field,
-  label,
-  sort,
-  direction,
-  onToggle,
-}: {
-  field: SortField;
-  label: string;
-  sort: SortField;
-  direction: SortDirection;
-  onToggle: (field: SortField) => void;
-}) {
-  const active = sort === field;
-  return (
-    <button
-      type="button"
-      onClick={() => onToggle(field)}
-      aria-label={`Trier par ${label}`}
-      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-left font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-    >
-      {label}
-      <span aria-hidden="true" className={active ? "text-brand" : "text-slate-400"}>
-        {active ? (direction === "asc" ? "↑" : "↓") : "↕"}
-      </span>
-    </button>
-  );
-}
+import { formatDate, formatDateTime } from "@/lib/admin/format";
+import {
+  RowCheckbox,
+  SortButton,
+  initialsOf,
+  type SortDirection,
+  type SortField,
+} from "./users-table-parts";
 
 export interface VirtualUserTableProps {
   users: User[];
@@ -139,10 +70,10 @@ export function VirtualUserTable({
   };
 
   return (
-    <Card className="bg-white hidden lg:block overflow-hidden">
+    <Card className="bg-white dark:bg-slate-900 hidden lg:block overflow-hidden">
       <div className="overflow-x-auto">
         <div className="min-w-[1080px]">
-          <div className="flex items-center border-b bg-slate-50 px-2 py-2 text-xs font-bold uppercase text-slate-500">
+          <div className="flex items-center border-b bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
             <div className="w-14">
               <RowCheckbox
                 checked={allVisibleSelected}
@@ -177,7 +108,7 @@ export function VirtualUserTable({
                       width: "100%",
                       transform: `translateY(${vi.start}px)`,
                     }}
-                    className="flex items-center border-b px-2 py-2 hover:bg-slate-50/60"
+                    className="flex items-center border-b px-2 py-2 hover:bg-slate-50/60 dark:hover:bg-slate-800/60"
                     data-selected={selectedIds.includes(u.id) || undefined}
                   >
                     <div className="w-14">
@@ -202,8 +133,8 @@ export function VirtualUserTable({
                     <div className="w-24 whitespace-nowrap"><StatusBadge status={u.status} /></div>
                     <div className="w-24 whitespace-nowrap"><RoleBadge role={u.role} /></div>
                     <div className="w-24 whitespace-nowrap"><VerifiedBadge verified={Boolean(u.emailVerified)} /></div>
-                    <div className="w-28 text-sm text-slate-500">{formatDate(u.createdAt)}</div>
-                    <div className="hidden xl:block w-28 text-sm text-slate-500" title={formatDate(u.updatedAt)}>{formatDate(u.updatedAt)}</div>
+                    <div className="w-28 text-sm text-slate-500">{formatDate(u.createdAt, "-")}</div>
+                    <div className="hidden xl:block w-28 text-sm text-slate-500" title={formatDateTime(u.updatedAt, "-")}>{formatDate(u.updatedAt, "-")}</div>
                     <div className="w-32 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button

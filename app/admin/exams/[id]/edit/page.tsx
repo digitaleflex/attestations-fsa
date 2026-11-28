@@ -2,20 +2,53 @@
 
 import { useEffect, useState } from "react";
 import { ExamForm } from "@/components/exams/exam-form";
-import { ChevronLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { PageHeader } from "@/components/admin/PageHeader";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { ExamFormData, Part, Question } from "@/components/exams/types";
 import { appDayKey, toAppWallClock } from "@/lib/exams/schedule-ui";
+
+type ApiOption = { text: string; isCorrect: boolean; feedback?: string | null };
+type ApiQuestion = {
+  text: string;
+  type: Question["type"];
+  points: number;
+  order: number;
+  options?: ApiOption[];
+};
+type ApiPart = {
+  id?: string;
+  title: string;
+  type: Part["type"];
+  duration?: number | null;
+  points: number;
+  order: number;
+  scenario?: string | null;
+  subject?: string | null;
+  mode?: Part["mode"];
+  questions?: ApiQuestion[];
+};
+type EditInitialData = Partial<ExamFormData> & { id?: string } & Record<string, unknown>;
+
+type ApiExam = Partial<ExamFormData> & {
+  id?: string;
+  scheduledAt?: string | null;
+  opensOn?: string | null;
+  parts?: ApiPart[];
+  part3Mode?: Part["mode"];
+  [key: string]: unknown;
+};
 
 export default function EditExamPage() {
   const params = useParams();
-  const [exam, setExam] = useState<any>(null);
+  const [exam, setExam] = useState<EditInitialData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch(`/api/admin/exams/${params?.id}`)
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: ApiExam) => {
         if (data.id) {
           // Transform API response to form data format (preserve every editable field)
           const scheduledAt = (() => {
@@ -33,7 +66,7 @@ export default function EditExamPage() {
             return data.scheduledAt ? appDayKey(data.scheduledAt) ?? "" : "";
           })();
 
-          const formData = {
+          const formData: EditInitialData = {
             id: data.id,
             title: data.title || data.name || "",
             description: data.description || "",
@@ -58,7 +91,7 @@ export default function EditExamPage() {
             part3Points: data.part3Points ?? 0,
             part3Subject: data.part3Subject || "",
             parts:
-              data.parts?.map((p: any) => ({
+              data.parts?.map((p: ApiPart) => ({
                 id: p.id,
                 title: p.title,
                 type: p.type,
@@ -66,19 +99,19 @@ export default function EditExamPage() {
                 points: p.points,
                 order: p.order,
                 enabled: true,
-                scenario: p.scenario || p.subject,
+                scenario: p.scenario || p.subject || undefined,
                 // ExamPart has no `mode` column: the case-study mode lives on Exam.part3Mode
                 mode:
                   p.type === "CASE_STUDY"
                     ? data.part3Mode || "digital"
                     : p.mode || "digital",
                 questions:
-                  p.questions?.map((q: any) => ({
+                  p.questions?.map((q: ApiQuestion) => ({
                     text: q.text,
                     type: q.type,
                     points: q.points,
                     order: q.order,
-                    options: q.options?.map((o: any) => ({
+                    options: q.options?.map((o: ApiOption) => ({
                       text: o.text,
                       isCorrect: o.isCorrect,
                       feedback: o.feedback || "",
@@ -97,7 +130,7 @@ export default function EditExamPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-slate-500 font-medium">Chargement de l'examen...</p>
+        <p className="text-slate-500 dark:text-slate-400 font-medium">Chargement de l&apos;examen...</p>
       </div>
     );
   }
@@ -114,25 +147,17 @@ export default function EditExamPage() {
   }
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between max-w-4xl mx-auto">
-        <div className="flex flex-col gap-1">
-          <Link
-            href="/admin/exams"
-            className="text-slate-400 hover:text-primary transition-colors flex items-center gap-1 text-sm font-medium"
-          >
-            <ChevronLeft className="w-4 h-4" /> Retour aux examens
-          </Link>
-          <h1 className="text-3xl font-bold text-slate-800">
-            Modification de l'Examen
-          </h1>
-          <p className="text-slate-500 font-medium">
-            Optimisez ou mettez à jour votre examen.
-          </p>
-        </div>
-      </div>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Modification de l'examen"
+        description="Optimisez ou mettez à jour votre examen."
+        breadcrumb={[
+          { label: "Examens", href: "/admin/exams" },
+          { label: "Modifier" },
+        ]}
+      />
 
       <ExamForm initialData={exam} />
     </div>
-  );
+);
 }

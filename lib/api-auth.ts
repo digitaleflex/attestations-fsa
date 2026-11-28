@@ -10,7 +10,7 @@
 //     ...
 //   }
 //
-// Le middleware Edge (middleware.ts) ne fait qu'un pré-filtre optimiste
+// Le proxy Edge (proxy.ts) ne fait qu'un pré-filtre optimiste
 // (présence + plausibilité du cookie). La vérification réelle DB
 // se fait ici et dans les layouts serveur.
 

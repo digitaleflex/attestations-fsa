@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/admin/PageHeader";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -225,7 +226,7 @@ export default function NewAttestationPage() {
         body: JSON.stringify(submitData),
       });
       setSuccess(true);
-      toast.success("✅ Attestation créée avec succès !");
+      toast.success("Attestation créée avec succès !");
       // ✅ Supprimer le brouillon après succès
       if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
         localStorage.removeItem(STORAGE_KEY);
@@ -267,49 +268,43 @@ export default function NewAttestationPage() {
   };
 
   return (
-    <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center shadow-lg">
-              <span className="text-2xl">📝</span>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+      <div>
+        <PageHeader
+          title="Nouvelle attestation"
+          description="Créez une attestation de formation, stage ou certification"
+          breadcrumb={[
+            { label: "Attestations", href: "/admin/attestations" },
+            { label: "Nouvelle" },
+          ]}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Indicateur de sauvegarde auto */}
+              <Badge variant="outline" className="gap-1.5" role="status">
+                {isSaving ? (
+                  <>
+                    <CloudOff className="w-3 h-3 animate-pulse" aria-hidden="true" />
+                    Sauvegarde...
+                  </>
+                ) : (
+                  <>
+                    <Cloud className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                    Brouillon auto-sauvegardé
+                  </>
+                )}
+              </Badge>
+              <Button variant="outline" asChild>
+                <Link href="/admin/attestations">← Retour</Link>
+              </Button>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800">
-                Nouvelle Attestation
-              </h1>
-              <p className="text-sm text-slate-500">
-                Créez une attestation de formation, stage ou certification
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Indicateur de sauvegarde auto */}
-            <Badge variant="outline" className="gap-1.5">
-              {isSaving ? (
-                <>
-                  <CloudOff className="w-3 h-3 animate-pulse" />
-                  Sauvegarde...
-                </>
-              ) : (
-                <>
-                  <Cloud className="w-3 h-3 text-emerald-600" />
-                  Brouillon auto-sauvegardé
-                </>
-              )}
-            </Badge>
-            <Link href="/admin/attestations">
-              <Button variant="outline">← Retour</Button>
-            </Link>
-          </div>
-        </div>
+          }
+        />
 
         {/* Barre de progression */}
-        <Card className="mb-6 p-4 bg-white shadow-sm">
+        <Card className="mb-6 p-4 bg-white dark:bg-slate-900 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-700">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Progression du formulaire
               </span>
             </div>
@@ -321,15 +316,15 @@ export default function NewAttestationPage() {
         </Card>
 
         {/* Raccourcis */}
-        <Card className="mb-6 p-3 bg-white shadow-sm">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+        <Card className="mb-6 p-3 bg-white dark:bg-slate-900 shadow-sm">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Keyboard className="w-4 h-4" />
             <span>Raccourcis :</span>
-            <span className="font-mono bg-slate-100 px-2 py-1 rounded">
+            <span className="font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg">
               Ctrl+S
             </span>
             <span>Sauvegarder le brouillon</span>
-            <span className="font-mono bg-slate-100 px-2 py-1 rounded">
+            <span className="font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg">
               Ctrl+R
             </span>
             <span>Réinitialiser</span>
@@ -337,7 +332,7 @@ export default function NewAttestationPage() {
         </Card>
 
         {/* Formulaire */}
-        <Card className="p-8 bg-white shadow-lg" suppressHydrationWarning>
+        <Card className="p-8 bg-white dark:bg-slate-900 shadow-lg" suppressHydrationWarning>
           {error && (
             <Alert variant="destructive" className="mb-6">
               <AlertTitle>Erreur</AlertTitle>
@@ -348,7 +343,7 @@ export default function NewAttestationPage() {
             <Alert className="mb-6">
               <AlertTitle>Succès</AlertTitle>
               <AlertDescription>
-                ✅ Attestation créée avec succès !
+                Attestation créée avec succès !
               </AlertDescription>
             </Alert>
           )}
@@ -358,7 +353,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="fullName"
-                className={cn(fieldErrors.fullName && "text-red-500")}
+                className={cn(fieldErrors.fullName && "text-red-600 dark:text-red-400")}
               >
                 👤 Nom complet *
               </Label>
@@ -374,7 +369,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.fullName && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.fullName}
                 </p>
               )}
@@ -384,7 +379,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="email"
-                className={cn(fieldErrors.email && "text-red-500")}
+                className={cn(fieldErrors.email && "text-red-600 dark:text-red-400")}
               >
                 📧 Adresse e-mail (facultative)
               </Label>
@@ -401,7 +396,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.email && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.email}
                 </p>
               )}
@@ -411,7 +406,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="gender"
-                className={cn(fieldErrors.gender && "text-red-500")}
+                className={cn(fieldErrors.gender && "text-red-600 dark:text-red-400")}
               >
                 ⚥ Sexe *
               </Label>
@@ -436,7 +431,7 @@ export default function NewAttestationPage() {
                 </SelectContent>
               </Select>
               {fieldErrors.gender && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.gender}
                 </p>
               )}
@@ -446,7 +441,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="birthDate"
-                className={cn(fieldErrors.birthDate && "text-red-500")}
+                className={cn(fieldErrors.birthDate && "text-red-600 dark:text-red-400")}
               >
                 🎂 Date de naissance *
               </Label>
@@ -461,7 +456,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.birthDate && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.birthDate}
                 </p>
               )}
@@ -471,7 +466,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="birthPlace"
-                className={cn(fieldErrors.birthPlace && "text-red-500")}
+                className={cn(fieldErrors.birthPlace && "text-red-600 dark:text-red-400")}
               >
                 📍 Lieu de naissance *
               </Label>
@@ -487,7 +482,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.birthPlace && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.birthPlace}
                 </p>
               )}
@@ -497,7 +492,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="type"
-                className={cn(fieldErrors.type && "text-red-500")}
+                className={cn(fieldErrors.type && "text-red-600 dark:text-red-400")}
               >
                 📑 Type d&apos;attestation
               </Label>
@@ -522,7 +517,7 @@ export default function NewAttestationPage() {
                 </SelectContent>
               </Select>
               {fieldErrors.type && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.type}
                 </p>
               )}
@@ -532,7 +527,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="formation"
-                className={cn(fieldErrors.formation && "text-red-500")}
+                className={cn(fieldErrors.formation && "text-red-600 dark:text-red-400")}
               >
                 🎓 Formation *
               </Label>
@@ -554,7 +549,7 @@ export default function NewAttestationPage() {
                 ))}
               </datalist>
               {fieldErrors.formation && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.formation}
                 </p>
               )}
@@ -564,7 +559,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="startDate"
-                className={cn(fieldErrors.startDate && "text-red-500")}
+                className={cn(fieldErrors.startDate && "text-red-600 dark:text-red-400")}
               >
                 📅 Date de début *
               </Label>
@@ -579,7 +574,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.startDate && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.startDate}
                 </p>
               )}
@@ -588,7 +583,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="endDate"
-                className={cn(fieldErrors.endDate && "text-red-500")}
+                className={cn(fieldErrors.endDate && "text-red-600 dark:text-red-400")}
               >
                 📅 Date de fin *
               </Label>
@@ -603,7 +598,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.endDate && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.endDate}
                 </p>
               )}
@@ -613,7 +608,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="location"
-                className={cn(fieldErrors.location && "text-red-500")}
+                className={cn(fieldErrors.location && "text-red-600 dark:text-red-400")}
               >
                 📍 Lieu *
               </Label>
@@ -629,7 +624,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.location && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.location}
                 </p>
               )}
@@ -639,7 +634,7 @@ export default function NewAttestationPage() {
             <div>
               <Label
                 htmlFor="instructor"
-                className={cn(fieldErrors.instructor && "text-red-500")}
+                className={cn(fieldErrors.instructor && "text-red-600 dark:text-red-400")}
               >
                 👨‍🏫 Formateur *
               </Label>
@@ -655,7 +650,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.instructor && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.instructor}
                 </p>
               )}
@@ -665,9 +660,9 @@ export default function NewAttestationPage() {
             <div className="md:col-span-2">
               <Label
                 htmlFor="issuingCompany"
-                className={cn(fieldErrors.issuingCompany && "text-red-500")}
+                className={cn(fieldErrors.issuingCompany && "text-red-600 dark:text-red-400")}
               >
-                🏢 Société émettrice
+                Société émettrice
               </Label>
               <Input
                 id="issuingCompany"
@@ -680,7 +675,7 @@ export default function NewAttestationPage() {
                 )}
               />
               {fieldErrors.issuingCompany && (
-                <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                   → {fieldErrors.issuingCompany}
                 </p>
               )}
@@ -691,15 +686,15 @@ export default function NewAttestationPage() {
               <>
                 <div className="md:col-span-2 mt-4 border-t pt-4">
                   <h3 className="text-lg font-bold text-slate-800 mb-4">
-                    📋 Informations de Stage
+                    Informations de Stage
                   </h3>
                 </div>
                 <div>
                   <Label
                     htmlFor="stageHours"
-                    className={cn(fieldErrors.stageHours && "text-red-500")}
+                    className={cn(fieldErrors.stageHours && "text-red-600 dark:text-red-400")}
                   >
-                    ⏱️ Heures de stage
+                    Heures de stage
                   </Label>
                   <Input
                     id="stageHours"
@@ -716,7 +711,7 @@ export default function NewAttestationPage() {
                     )}
                   />
                   {fieldErrors.stageHours && (
-                    <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                       → {fieldErrors.stageHours}
                     </p>
                   )}
@@ -724,7 +719,7 @@ export default function NewAttestationPage() {
                 <div>
                   <Label
                     htmlFor="stageScore"
-                    className={cn(fieldErrors.stageScore && "text-red-500")}
+                    className={cn(fieldErrors.stageScore && "text-red-600 dark:text-red-400")}
                   >
                     📊 Score du stage (0-100)
                   </Label>
@@ -745,7 +740,7 @@ export default function NewAttestationPage() {
                     )}
                   />
                   {fieldErrors.stageScore && (
-                    <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                       → {fieldErrors.stageScore}
                     </p>
                   )}
@@ -765,10 +760,10 @@ export default function NewAttestationPage() {
                       }))
                     }
                     placeholder="Décrivez le déroulement du stage..."
-                    className="w-full min-h-[100px] px-4 py-3 rounded-2xl border-2 border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand resize-none mt-1.5"
+                    className="w-full min-h-[100px] px-4 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand resize-none mt-1.5"
                     maxLength={1000}
                   />
-                  <div className="text-right text-xs text-slate-500 mt-1">
+                  <div className="text-right text-xs text-slate-500 dark:text-slate-400 mt-1">
                     {form.stageObservations?.length || 0}/1000
                   </div>
                 </div>
@@ -787,10 +782,10 @@ export default function NewAttestationPage() {
                   <Label
                     htmlFor="certificationHours"
                     className={cn(
-                      fieldErrors.certificationHours && "text-red-500",
+                      fieldErrors.certificationHours && "text-red-600 dark:text-red-400",
                     )}
                   >
-                    ⏱️ Heures de formation
+                    Heures de formation
                   </Label>
                   <Input
                     id="certificationHours"
@@ -807,7 +802,7 @@ export default function NewAttestationPage() {
                     )}
                   />
                   {fieldErrors.certificationHours && (
-                    <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                       → {fieldErrors.certificationHours}
                     </p>
                   )}
@@ -816,7 +811,7 @@ export default function NewAttestationPage() {
                   <Label
                     htmlFor="certificationScore"
                     className={cn(
-                      fieldErrors.certificationScore && "text-red-500",
+                      fieldErrors.certificationScore && "text-red-600 dark:text-red-400",
                     )}
                   >
                     📊 Score (0-100)
@@ -838,7 +833,7 @@ export default function NewAttestationPage() {
                     )}
                   />
                   {fieldErrors.certificationScore && (
-                    <p className="text-[10px] text-red-500 mt-1 font-bold italic">
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-bold italic">
                       → {fieldErrors.certificationScore}
                     </p>
                   )}
@@ -858,7 +853,7 @@ export default function NewAttestationPage() {
                       }))
                     }
                     placeholder="Évaluez la prestation du candidat..."
-                    className="w-full min-h-[100px] px-4 py-3 rounded-md border border-amber-200 bg-amber-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none mt-1.5"
+                    className="w-full min-h-[100px] px-4 py-3 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none mt-1.5"
                     maxLength={1000}
                   />
                   <div className="text-right text-xs text-amber-400 mt-1">
@@ -870,7 +865,7 @@ export default function NewAttestationPage() {
           </div>
 
           {/* Footer avec actions */}
-          <div className="flex gap-3 mt-8 pt-6 border-t">
+          <div className="flex gap-3 mt-8 pt-6 border-t dark:border-slate-700">
             <Button
               type="button"
               variant="outline"

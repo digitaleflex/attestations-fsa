@@ -8,6 +8,8 @@ import {
   BookOpen,
   ClipboardCheck,
   FileCheck,
+  Inbox,
+  Briefcase,
   FileText,
   AlertCircle,
   Mail,
@@ -38,10 +40,12 @@ interface PaletteEntry {
 
 const NAV_ENTRIES: PaletteEntry[] = [
   { id: "nav-dashboard", group: "Navigation", label: "Vue d'ensemble", icon: LayoutDashboard, href: "/admin/dashboard" },
-  { id: "nav-users", group: "Navigation", label: "Apprenants", icon: Users, href: "/admin/users" },
-  { id: "nav-formations", group: "Navigation", label: "Catalogue pédagogique", icon: BookOpen, href: "/admin/formations" },
+  { id: "nav-users", group: "Navigation", label: "Candidats", icon: Users, href: "/admin/users" },
+  { id: "nav-formations", group: "Navigation", label: "Formations", icon: BookOpen, href: "/admin/formations" },
   { id: "nav-exams", group: "Navigation", label: "Examens", icon: ClipboardCheck, href: "/admin/exams" },
   { id: "nav-corrections", group: "Navigation", label: "Corrections", icon: FileCheck, href: "/admin/corrections" },
+  { id: "nav-submissions", group: "Navigation", label: "Soumissions", icon: Inbox, href: "/admin/submissions" },
+  { id: "nav-internships", group: "Navigation", label: "Stages", icon: Briefcase, href: "/admin/internships" },
   { id: "nav-attestations", group: "Navigation", label: "Attestations", icon: FileText, href: "/admin/attestations" },
   { id: "nav-reclamations", group: "Navigation", label: "Réclamations", icon: AlertCircle, href: "/admin/reclamations" },
   { id: "nav-contacts", group: "Navigation", label: "Messages", icon: Mail, href: "/admin/contacts" },
@@ -51,7 +55,7 @@ const NAV_ENTRIES: PaletteEntry[] = [
 ];
 
 const CREATE_ENTRIES: PaletteEntry[] = [
-  { id: "new-user", group: "Créer", label: "Nouvel apprenant", hint: "dialogue", icon: Plus, href: "/admin/users" },
+  { id: "new-user", group: "Créer", label: "Nouveau candidat", hint: "dialogue", icon: Plus, href: "/admin/users" },
   { id: "new-attestation", group: "Créer", label: "Nouvelle attestation", icon: Plus, href: "/admin/attestations/new" },
   { id: "new-exam", group: "Créer", label: "Nouvel examen", icon: Plus, href: "/admin/exams/new" },
   { id: "new-formation", group: "Créer", label: "Nouvelle formation", icon: Plus, href: "/admin/formations/new" },
@@ -85,7 +89,7 @@ function matches(entry: PaletteEntry, q: string): boolean {
  * Palette de commande admin (Cmd/Ctrl+K).
  * Sans dépendance externe : Dialog Radix + navigation clavier native
  * (flèches + Entrée + Échap), rôles listbox/option, recherche
- * apprenants en direct (debounce 300 ms).
+ * candidats en direct (debounce 300 ms).
  */
 export function AdminCommandPalette() {
   const router = useRouter();
@@ -123,7 +127,7 @@ export function AdminCommandPalette() {
     }
   }, [open ]);
 
-  // Recherche apprenants en direct
+  // Recherche candidats en direct
   React.useEffect(() => {
     const q = debouncedQuery.trim();
     if (!open || q.length < 2) {
@@ -159,7 +163,7 @@ export function AdminCommandPalette() {
     () =>
       found.map((u) => ({
         id: `user-${u.id}`,
-        group: "Apprenants",
+        group: "Candidats",
         label: u.name || u.email || "Sans nom",
         hint: u.email || undefined,
         icon: Users,
@@ -233,22 +237,22 @@ export function AdminCommandPalette() {
             aria-expanded="true"
             aria-controls="admin-palette-list"
             aria-activedescendant={activeId ?? undefined}
-            aria-label="Rechercher une page, une action ou un apprenant"
+            aria-label="Rechercher une page, une action ou un candidat"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Rechercher une page, une action ou un apprenant..."
+            placeholder="Rechercher une page, une action ou un candidat..."
             autoComplete="off"
             className="h-14 w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
           {searching && (
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               ...
             </span>
           )}
           <kbd
             aria-hidden="true"
-            className="hidden shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-black text-slate-500 sm:block"
+            className="hidden shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-black text-slate-500 sm:block"
           >
             ESC
           </kbd>
@@ -272,7 +276,7 @@ export function AdminCommandPalette() {
               <div key={group} className="mb-1">
                 <p
                   aria-hidden="true"
-                  className="px-3 pb-1 pt-2 text-[10px] font-black uppercase tracking-[0.15em] text-slate-400"
+                  className="px-3 pb-1 pt-2 text-xs font-black uppercase tracking-[0.15em] text-slate-400"
                 >
                   {group}
                 </p>
@@ -331,7 +335,7 @@ export function AdminCommandPalette() {
 
         <div
           aria-hidden="true"
-          className="hidden items-center gap-4 border-t border-slate-100 px-4 py-2.5 text-[11px] font-medium text-slate-400 sm:flex"
+          className="hidden items-center gap-4 border-t border-slate-100 px-4 py-2.5 text-xs font-medium text-slate-400 sm:flex"
         >
           <span className="flex items-center gap-1">
             <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-black">↑↓</kbd> naviguer
