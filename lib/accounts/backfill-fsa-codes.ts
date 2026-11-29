@@ -8,7 +8,7 @@ import { ensureUserFsaCode } from "@/lib/accounts/fsa-code";
  * ses rappels, par le cron `/api/internal/fsa-code-reminders` (qui traite les
  * codes « jamais envoyés ») : l'envoi reste donc un acte distinct et visible
  * (simulation possible avant). Même périmètre que les rappels : compte actif,
- * non administrateur, non banni, e-mail confirmé.
+ * non administrateur, non banni, e-mail confirmé, sans attestation déjà émise.
  */
 export const BACKFILL_BATCH = 500;
 
@@ -27,6 +27,9 @@ const ELIGIBLE = {
   status: "ACTIVE" as const,
   role: { not: "admin" },
   NOT: { banned: true },
+  // Un compte qui possède déjà une attestation garde son code officiel : un second
+  // code lui serait inutile et pourrait le troubler.
+  attestations: { none: {} },
 };
 
 export async function backfillUserFsaCodes(options: { apply?: boolean; limit?: number; now?: Date } = {}): Promise<BackfillReport> {

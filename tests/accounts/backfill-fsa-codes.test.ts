@@ -31,6 +31,13 @@ describe("backfillUserFsaCodes", () => {
     });
   });
 
+  it("exclut les comptes qui ont déjà une attestation (ils gardent leur code officiel)", async () => {
+    await backfillUserFsaCodes();
+    expect(db.count.mock.calls[0][0].where.attestations).toEqual({ none: {} });
+    await backfillUserFsaCodes({ apply: true });
+    expect(db.findMany.mock.calls[0][0].where.attestations).toEqual({ none: {} });
+  });
+
   it("applique : attribue un code à chaque compte éligible", async () => {
     const report = await backfillUserFsaCodes({ apply: true });
     expect(report).toEqual({ dryRun: false, eligible: 3, assigned: 3, failed: 0 });
