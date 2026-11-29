@@ -254,7 +254,7 @@ export default function UserResultsPage() {
                             </h3>
                             <Badge
                               className={cn(
-                                "rounded-full border-none text-xs font-bold uppercase tracking-wider",
+                                "rounded-full border-none text-xs font-bold",
                                 !isGraded
                                   ? "bg-amber-50 text-amber-700"
                                   : !gradesVisible

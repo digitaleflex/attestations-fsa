@@ -73,7 +73,7 @@ export function VirtualUserTable({
     <Card className="bg-white dark:bg-slate-900 hidden lg:block overflow-hidden">
       <div className="overflow-x-auto">
         <div className="min-w-[1080px]">
-          <div className="flex items-center border-b bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+          <div className="flex items-center border-b bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400">
             <div className="w-14">
               <RowCheckbox
                 checked={allVisibleSelected}

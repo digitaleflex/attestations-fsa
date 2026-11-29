@@ -136,7 +136,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveCategory(cat)}
-                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-2xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-2xl border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
                       isActive
                         ? "border-brand bg-brand text-white"
                         : "border-brand-line bg-white text-brand-muted hover:border-brand hover:text-brand-ink"

@@ -135,7 +135,7 @@ export default function NotificationBell() {
               {unreadCount > 0 && (
                 <button
                   onClick={() => markAllReadMutation.mutate()}
-                  className="text-xs font-bold uppercase text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   Tout marquer

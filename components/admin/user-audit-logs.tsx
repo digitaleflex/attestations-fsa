@@ -76,7 +76,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                   <MousePointer2 className="w-3 h-3" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white mb-0.5 uppercase tracking-wide group-hover:text-blue-400 transition-colors">
+                  <p className="text-xs font-bold text-white mb-0.5 group-hover:text-blue-400 transition-colors">
                     {log.action.replace(/_/g, ' ')}
                   </p>
                   <div className="flex items-center gap-3 text-xs text-slate-500 font-medium italic">
@@ -102,7 +102,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-4">
                   {log.oldValue && (
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-600 uppercase">Avant</p>
+                      <p className="text-xs font-bold text-slate-600">Avant</p>
                       <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-black/20 p-1 text-xs text-slate-500">
                         {JSON.stringify(log.oldValue, null, 2)}
                       </pre>
@@ -110,7 +110,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                   )}
                   {log.newValue && (
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-emerald-600 uppercase tracking-tighter">Après</p>
+                      <p className="text-xs font-bold text-emerald-600 tracking-tighter">Après</p>
                       <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-emerald-500/5 p-1 text-xs text-emerald-400">
                         {JSON.stringify(log.newValue, null, 2)}
                       </pre>

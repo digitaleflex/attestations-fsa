@@ -184,7 +184,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-bold text-slate-800 dark:text-slate-100">{title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                       Soumis le{" "}
                       {formatDate(s.submittedAt)}
                     </p>
@@ -211,7 +211,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                   }}
                 >
                   <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
-                    <p className="text-xs text-slate-400 font-bold uppercase">
+                    <p className="text-xs text-slate-400 font-bold">
                       Partie 1 (QCM)
                     </p>
                     {isGrading ? (
@@ -237,7 +237,7 @@ export function UserExamResults({ userId }: { userId: string }) {
 
                   {part2Enabled && (
                     <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
-                      <p className="text-xs text-slate-400 font-bold uppercase">
+                      <p className="text-xs text-slate-400 font-bold">
                         Partie 2 (Ouverte)
                       </p>
                       {isGrading ? (
@@ -264,7 +264,7 @@ export function UserExamResults({ userId }: { userId: string }) {
 
                   {part3Enabled && (
                     <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
-                      <p className="text-xs text-slate-400 font-bold uppercase">
+                      <p className="text-xs text-slate-400 font-bold">
                         Partie 3 (Cas)
                       </p>
                       {isGrading ? (

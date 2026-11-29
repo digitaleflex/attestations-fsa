@@ -41,7 +41,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
         config.pill,
         className,
       )}
@@ -78,7 +78,7 @@ export function RoleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider",
+        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold",
         config.pill,
         className,
       )}

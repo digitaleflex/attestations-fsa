@@ -174,7 +174,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
             <Calendar className="w-5 h-5 text-brand" />
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Programmation &amp; Statut</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-sm">Programmation &amp; Statut</h3>
           </div>
 
           <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
@@ -310,7 +310,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
             <Info className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Détails de l&apos;épreuve</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-sm">Détails de l&apos;épreuve</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -422,7 +422,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
         <div className="p-6 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-6">
           <div className="flex items-center gap-2 mb-2">
             <Target className="w-5 h-5 text-brand" />
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight text-sm">Paramètres de l&apos;Épreuve</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-sm">Paramètres de l&apos;Épreuve</h3>
           </div>
 
           <div className="space-y-6">

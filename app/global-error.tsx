@@ -60,7 +60,7 @@ export default function GlobalError({
             </div>
 
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-rose-700">
+              <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-black text-rose-700">
                 <LifeBuoy aria-hidden="true" className="h-3.5 w-3.5" />
                 Incident temporaire
               </div>
@@ -94,7 +94,7 @@ export default function GlobalError({
 
             {isDev && (error.message || error.digest) ? (
               <details className="mt-8 text-left">
-                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
+                <summary className="cursor-pointer text-xs font-bold text-slate-500">
                   Détail technique (développement)
                 </summary>
                 <div className="mt-3 space-y-2 rounded-2xl bg-slate-50 p-4 text-xs text-slate-700">

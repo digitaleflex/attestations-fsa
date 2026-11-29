@@ -46,7 +46,7 @@ function AccountTable({ caption, rows, max, mode }: { caption: string; rows: Acc
     <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
       <table className="w-full min-w-[34rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <thead className="bg-slate-50 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           <tr>
             <th scope="col" className="px-3 py-2">Candidat</th>
             <th scope="col" className="px-3 py-2">{mode === "code" ? "Code envoyé le" : "Inscrit le"}</th>
@@ -139,7 +139,7 @@ export default async function FsaCodesOverviewPage() {
               { label: "Rappels de confirmation d'e-mail", value: data.nextRun.verification },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
-                <dt className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">{item.label}</dt>
+                <dt className="text-xs font-bold text-slate-600 dark:text-slate-300">{item.label}</dt>
                 <dd className="mt-1 text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
               </div>
             ))}

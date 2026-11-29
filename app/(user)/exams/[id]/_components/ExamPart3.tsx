@@ -67,7 +67,7 @@ export function ExamPart3({
           {/* Sujet collapsible — natif HTML, fonctionne sur tous les mobiles */}
           <details open className="group rounded-xl border border-slate-200 overflow-hidden">
             <summary className="cursor-pointer flex items-center justify-between p-3 sm:p-4 bg-slate-50 select-none list-none">
-              <span className="flex items-center gap-2 font-bold text-slate-700 text-xs uppercase tracking-wider">
+              <span className="flex items-center gap-2 font-bold text-slate-700 text-xs">
                 <BookOpen className="w-4 h-4 text-amber-600" />
                 Énoncé du sujet
               </span>
@@ -79,7 +79,7 @@ export function ExamPart3({
               </p>
               {questions.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                  <p className="text-xs font-bold text-slate-500 flex items-center gap-1">
                     <FileText className="w-3 h-3" /> Questions
                   </p>
                   {questions.map((q, idx) => (

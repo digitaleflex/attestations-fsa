@@ -146,7 +146,7 @@ function Avatar({ initials, pending }: { initials: string; pending?: boolean }) 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand text-xs font-extrabold tracking-wide text-white ${pending ? "animate-pulse" : ""}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand text-xs font-extrabold text-white ${pending ? "animate-pulse" : ""}`}
     >
       {initials}
     </span>
@@ -251,7 +251,7 @@ export function AccountPanel({
             key={link.key}
             href={link.href}
             onClick={onNavigate}
-            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-bold tracking-wide text-slate-600 transition-colors hover:bg-white hover:text-brand-ink"
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-bold text-slate-600 transition-colors hover:bg-white hover:text-brand-ink"
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
             {link.label}
@@ -265,7 +265,7 @@ export function AccountPanel({
           onNavigate?.();
           void signOutNow();
         }}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-50 px-4 text-xs font-bold tracking-wide text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-50 px-4 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
         {busy ? "Déconnexion…" : "Se déconnecter"}

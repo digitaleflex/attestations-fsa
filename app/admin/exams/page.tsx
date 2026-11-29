@@ -262,7 +262,7 @@ export default function AdminExamsPage() {
                         {exam.session && (
                           <div className="flex items-center gap-1 mt-1">
                              <Badge variant="outline" className="bg-slate-900 text-white border-none rounded-md px-2 py-0 text-xs font-bold">{exam.session}</Badge>
-                             <Badge variant="outline" className={`${exam.type === 'MOCK' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-amber-100 text-amber-700 border-amber-200'} rounded-md px-2 py-0 text-xs font-bold uppercase`}>
+                             <Badge variant="outline" className={`${exam.type === 'MOCK' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-amber-100 text-amber-700 border-amber-200'} rounded-md px-2 py-0 text-xs font-bold`}>
                                {exam.type === 'MOCK' ? 'Blanc' : 'Officiel'}
                              </Badge>
                           </div>
@@ -333,7 +333,7 @@ export default function AdminExamsPage() {
                                </div>
                                <div>
                                   <p className="font-bold text-slate-900 dark:text-slate-100 leading-tight">{exam.title}</p>
-                                  <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider italic flex items-center gap-2">
+                                  <p className="text-xs font-bold text-slate-400 mt-1 italic flex items-center gap-2">
                                      <Users className="w-3 h-3" /> {exam._count.sessions} candidats {exam.session && `• SESSION ${exam.session}`}
                                      <Badge variant="outline" className={`${exam.type === 'MOCK' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-amber-50 text-amber-600 border-amber-100'} p-0 px-1.5 text-xs h-4 font-bold`}>
                                        {exam.type === 'MOCK' ? 'BLANC' : 'OFFICIEL'}

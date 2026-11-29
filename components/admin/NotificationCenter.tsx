@@ -135,7 +135,7 @@ export default function NotificationCenter() {
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold text-slate-900 mb-0.5">{notif.title}</p>
                                 <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{notif.message}</p>
-                                <p className="text-xs font-bold text-slate-400 uppercase mt-1.5 flex items-center gap-1.5">
+                                <p className="text-xs font-bold text-slate-400 mt-1.5 flex items-center gap-1.5">
                                     <ClockIcon className="w-2.5 h-2.5" />
                                     {formatDistanceToNow(notif.time, { addSuffix: true, locale: fr })}
                                 </p>

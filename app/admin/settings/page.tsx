@@ -174,7 +174,7 @@ export default function SettingsPage() {
             <Card className="relative p-6 sm:p-12 border-none shadow-md bg-slate-950 overflow-hidden rounded-2xl">
                 <div className="flex flex-col items-center">
                     <div className="w-full flex items-center justify-between mb-8 text-white/40 px-4">
-                        <span className="text-xs font-bold uppercase tracking-wider">Aperçu du certificat</span>
+                        <span className="text-xs font-bold">Aperçu du certificat</span>
                         <div className="flex items-center gap-2">
                             <div className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                             <span className="text-xs font-bold">Temps réel</span>
@@ -193,7 +193,7 @@ export default function SettingsPage() {
                             }}
                             data={{
                                 fullName: "CANDIDAT EXEMPLE (APERÇU)",
-                                formationName: "FORMATION EXPERTE EN AGRO-PISCICULTURE",
+                                formationName: "Formation experte en agro-pisciculture",
                                 code: "FSA-SIM-2026-X",
                                 issuedAt: new Date().toISOString(),
                                 startDate: new Date().toISOString(),
@@ -227,7 +227,7 @@ export default function SettingsPage() {
 
             <div className="space-y-6 relative z-10">
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
                         Dénomination de l'établissement
                         <HelpCircle className="w-3 h-3 text-slate-300" />
                     </Label>
@@ -241,7 +241,7 @@ export default function SettingsPage() {
 
                 <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-3">
-                        <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">Email Support</Label>
+                        <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Email Support</Label>
                         <div className="relative">
                             <Mail className="absolute left-4 top-4.5 w-5 h-5 text-slate-300" />
                             <Input
@@ -254,7 +254,7 @@ export default function SettingsPage() {
                         </div>
                     </div>
                     <div className="space-y-3">
-                        <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">Logo (Ratio 1:1 suggéré)</Label>
+                        <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Logo (Ratio 1:1 suggéré)</Label>
                         <div className="flex gap-4">
                             <Input
                             name="institutionLogo"
@@ -295,7 +295,7 @@ export default function SettingsPage() {
 
             <div className="space-y-6 relative z-10">
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">Nom du Responsable</Label>
+                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Nom du Responsable</Label>
                     <Input
                       name="instructorName"
                       value={formData.instructorName || ""}
@@ -305,7 +305,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">Titre Officiel</Label>
+                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Titre Officiel</Label>
                     <Input
                       name="instructorTitle"
                       value={formData.instructorTitle || ""}
@@ -315,7 +315,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-4 pt-2">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
                         Signature (PNG Transparent)
                         <PenLine className="w-3.5 h-3.5 text-brand" />
                     </Label>
@@ -353,7 +353,7 @@ export default function SettingsPage() {
                     </div>
                     <div>
                         <h3 className="font-bold text-white text-2xl tracking-tight">Objectifs mensuels</h3>
-                        <p className="text-white/30 text-xs font-bold uppercase tracking-wider mt-2">Indicateurs clés (KPI)</p>
+                        <p className="text-white/30 text-xs font-bold mt-2">Indicateurs clés (KPI)</p>
                     </div>
                 </div>
                 <Badge className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 font-mono px-6 h-10 rounded-full">Synchronisé</Badge>
@@ -361,7 +361,7 @@ export default function SettingsPage() {
 
             <div className="grid md:grid-cols-3 gap-12 relative z-10">
                 <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-white/70 block">Inscriptions</Label>
+                    <Label className="text-xs font-semibold text-white/70 block">Inscriptions</Label>
                     <div className="relative">
                         <Input
                             name="targetInscriptions"
@@ -375,7 +375,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-white/70 block">Attestations</Label>
+                    <Label className="text-xs font-semibold text-white/70 block">Attestations</Label>
                     <div className="relative">
                         <Input
                             name="targetAttestations"
@@ -389,7 +389,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold uppercase tracking-wide text-white/70 block">Validations</Label>
+                    <Label className="text-xs font-semibold text-white/70 block">Validations</Label>
                     <div className="relative">
                         <Input
                             name="targetValidations"
@@ -420,7 +420,7 @@ export default function SettingsPage() {
              <AlertDialogTitle className="text-3xl font-bold tracking-tight text-center">
                 Enregistrer les paramètres
              </AlertDialogTitle>
-             <p className="text-slate-400 text-xs font-bold uppercase tracking-wider mt-2">Confirmation</p>
+             <p className="text-slate-400 text-xs font-bold mt-2">Confirmation</p>
           </div>
 
           <div className="p-6 sm:p-12 space-y-8">

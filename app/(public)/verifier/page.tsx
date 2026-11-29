@@ -180,7 +180,7 @@ function VerifierContent() {
                         id="verification-code"
                         type="text"
                         placeholder="Ex: FSA-2026-M01-00042-f0f9a"
-                        className="w-full h-12 pl-12 pr-4 bg-transparent border-none rounded-lg text-base font-bold tracking-wide text-brand-ink placeholder:text-brand-muted placeholder:font-normal placeholder:tracking-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                        className="w-full h-12 pl-12 pr-4 bg-transparent border-none rounded-lg text-base font-bold text-brand-ink placeholder:text-brand-muted placeholder:font-normal placeholder:tracking-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                         autoComplete="off"
                         disabled={loading}
                         aria-invalid={Boolean(errors.code)}
@@ -190,7 +190,7 @@ function VerifierContent() {
                     <Button 
                       disabled={loading}
                       type="submit"
-                      className="h-11 px-6 rounded-xl bg-brand hover:bg-brand-dark text-white font-bold tracking-wide text-sm transition-all duration-300 shrink-0"
+                      className="h-11 px-6 rounded-xl bg-brand hover:bg-brand-dark text-white font-bold text-sm transition-all duration-300 shrink-0"
                     >
                       Vérifier
                     </Button>
@@ -219,7 +219,7 @@ function VerifierContent() {
                     L'exemple suit la forme réellement émise par
                     `lib/attestations/issue.ts` — `FSA-<année>-M<mois>-<séquence
                     sur 5 chiffres>-<5 caractères>` (REFERENCE_CODE_PATTERN). */}
-                <div className="mt-4 flex flex-col items-center gap-1.5 text-xs text-brand-muted font-medium tracking-wide">
+                <div className="mt-4 flex flex-col items-center gap-1.5 text-xs text-brand-muted font-medium">
                   <span className="flex items-center gap-1">
                     <Info className="w-3.5 h-3.5 text-brand" />
                     Format standard : FSA-2026-M01-00042-f0f9a
@@ -259,7 +259,7 @@ function VerifierContent() {
               aria-busy="true"
             >
               <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-brand" />
-              <p className="text-sm font-semibold text-brand-muted tracking-wide uppercase">Vérification en cours...</p>
+              <p className="text-sm font-semibold text-brand-muted">Vérification en cours...</p>
             </MotionDiv>
           )}
 
@@ -276,7 +276,7 @@ function VerifierContent() {
               <div className="flex justify-start">
                 <button
                   onClick={handleReset}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand-muted hover:text-brand-ink bg-white border border-brand-line rounded-xl shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
+                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-brand-muted hover:text-brand-ink bg-white border border-brand-line rounded-xl shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
                 >
                   ← Vérifier un autre code
                 </button>
@@ -339,7 +339,7 @@ function VerifierContent() {
               <div className="flex flex-col items-center gap-3 pt-2">
                 <button
                   onClick={handleReset}
-                  className="px-5 py-2.5 bg-brand hover:bg-brand-dark text-white rounded-xl font-semibold text-xs tracking-wider uppercase transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
+                  className="px-5 py-2.5 bg-brand hover:bg-brand-dark text-white rounded-xl font-semibold text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
                 >
                   Réessayer
                 </button>

@@ -136,7 +136,7 @@ export default function UserLayout({
                 <span className="font-bold text-slate-800 tracking-tight whitespace-nowrap text-xs">
                   Agro-piscicole
                 </span>
-                <span className="text-xs text-slate-600 font-medium uppercase tracking-wider">
+                <span className="text-xs text-slate-600 font-medium">
                   St Andre
                 </span>
               </div>
@@ -184,7 +184,7 @@ export default function UserLayout({
                     aria-hidden="true"
                   />
                   {isSidebarOpen && (
-                    <span className="font-medium whitespace-nowrap tracking-wide text-sm">
+                    <span className="font-medium whitespace-nowrap text-sm">
                       {item.name}
                     </span>
                   )}
