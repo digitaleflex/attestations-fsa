@@ -79,20 +79,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha,prefix=,suffix=,format=short
-            type=raw,value=latest,enable={{is_default_branch}}
-
       - name: Compute short image tag
         id: tag
         run: |
           SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
           echo "short=${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # Étiquette = commit RÉELLEMENT construit (head_sha du workflow_run).
+          # `type=sha` utilisait github.sha, qui est la tête de main au
+          # démarrage : si deux fusions se suivent, l'image était étiquetée
+          # avec un autre commit que celui que deploy-prod demande ensuite
+          # (incident du 2026-11-29 : « 078b676: not found »).
+          tags: |
+            type=raw,value=${{ steps.tag.outputs.short }}
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Docker image
         id: build-push
