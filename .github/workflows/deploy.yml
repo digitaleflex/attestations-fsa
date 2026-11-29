@@ -23,11 +23,6 @@ on:
         required: false
         default: "false"
         type: boolean
-      skip_staging:
-        description: "Skip staging deployment (emergency only)"
-        required: false
-        default: "false"
-        type: boolean
       docker_maintenance:
         description: "One-off: clean Docker storage on VPS (images/containers/build cache, volumes preserved) and try to restart Docker"
         required: false
@@ -128,159 +123,12 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ─────────────────────────────────────────────────────────────────────────
-  # 2. DEPLOY STAGING — Déploie sur staging + migrations Prisma
-  # ─────────────────────────────────────────────────────────────────────────
-  deploy-staging:
-    needs: build-and-push
-    # `skip_staging` est un input booléen : `gh -f` comme l'UI l'envoient en
-    # booléen, jamais en chaîne. Comparer à `'true'` seul ne matche donc
-    # jamais (bug constaté le 2026-10-29 : staging tournait malgré le skip).
-    if: >-
-      github.event_name == 'workflow_dispatch' && github.event.inputs.skip_staging != true && github.event.inputs.skip_staging != 'true' ||
-      github.event_name == 'workflow_run'
-    runs-on: ubuntu-latest
-    environment: staging
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      - name: Deploy to Staging (Docker)
-        uses: appleboy/ssh-action@v1
-        env:
-          STAGING_REDIS_PASSWORD: ${{ secrets.STAGING_REDIS_PASSWORD }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || '22' }}
-          # 40m : le pull/extraction de l'image migrator peut être lent sur le
-          # VPS (disque à 85 %, réseau), surtout après une purge d'images.
-          command_timeout: 40m
-          envs: STAGING_REDIS_PASSWORD,GHCR_TOKEN,GHCR_USER
-          script: |
-            set -e
-            umask 077
-
-            if [ "${{ github.event.inputs.docker_maintenance }}" = "true" ]; then
-              echo "==> 🧹 Docker maintenance (one-off)"
-              df -h || true
-              df -i || true
-              docker system df || true
-              # Ne supprime PAS les volumes nommés (Postgres/uploads intacts).
-              docker system prune -af || true
-              if sudo -n systemctl restart docker 2>/dev/null; then
-                echo "==> Docker redémarré"
-                for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
-              else
-                echo "==> Redémarrage Docker ignoré (sudo indisponible) ; prune effectué"
-              fi
-              sleep 5
-            fi
-
-            echo "==> 🐳 Starting Staging deployment..."
-            cd /home/audest/attestations-fsa
-
-            # GHCR : le prune peut supprimer l'image migrator (ou une image
-            # absente du cache) ; sans login, le pull échoue en « denied ».
-            # Le token est éphémère (GITHUB_TOKEN) et n'est jamais affiché.
-            if [ -z "${GHCR_TOKEN:-}" ]; then
-              echo "==> ERREUR: GHCR_TOKEN absent"; exit 1
-            fi
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github}" --password-stdin >/dev/null
-
-            echo "==> Pulling latest code..."
-            git pull origin $(git rev-parse --abbrev-ref HEAD)
-
-            # #384 — Redis : injecte/actualise le mot de passe depuis le secret
-            # GitHub sans jamais l'afficher. Le fichier .env.staging n'est pas
-            # versionné ; c'est le seul endroit où la valeur est écrite.
-            if [ -z "${STAGING_REDIS_PASSWORD:-}" ]; then
-              echo "==> ERREUR: secret STAGING_REDIS_PASSWORD absent"; exit 1
-            fi
-            grep -v '^STAGING_REDIS_PASSWORD=' .env.staging > .env.staging.tmp || true
-            printf 'STAGING_REDIS_PASSWORD=%s\n' "$STAGING_REDIS_PASSWORD" >> .env.staging.tmp
-            mv .env.staging.tmp .env.staging
-
-            # ── 0. Libérer de l'espace disque ──
-            echo "==> Espace disque AVANT nettoyage :"
-            df -h / | tail -1
-            echo "==> Purge des images inutilisées et du cache de build..."
-            # Ne supprime que les images inutilisées de plus de 30 jours :
-            # l'image migrator (récente) est conservée, ce qui évite de la
-            # re-télécharger à chaque déploiement.
-            docker image prune -af --filter "until=720h" || true
-            docker builder prune -af || true
-            echo "==> Espace disque APRÈS nettoyage :"
-            df -h / | tail -1
-
-            # ── 1. Démarrer la base staging ──
-            echo "==> Starting PostgreSQL (staging)..."
-            docker compose --env-file .env.staging -f compose.staging.yml up -d fsa-postgres-staging
-
-            echo "==> Waiting for PostgreSQL (staging) to be ready..."
-            for i in $(seq 1 30); do
-              if docker exec attestations-fsa-postgres-staging \
-                pg_isready -U attestation_fsa_staging_user -d attestation_fsa_staging >/dev/null 2>&1; then
-                break
-              fi
-              sleep 2
-            done
-
-            # ── 2. Migrations Prisma sur staging ──
-            echo "==> Applying Prisma migrations (staging)..."
-            docker compose --env-file .env.staging -f compose.staging.yml --profile tools run --rm prisma-staging
-
-            # ── 3. Déploiement de l'app staging ──
-            echo "==> Deploying staging app..."
-            if ! IMAGE_TAG="${{ needs.build-and-push.outputs.image_tag }}" \
-              docker compose --env-file .env.staging -f compose.staging.yml up -d --wait; then
-              # Diagnostic : sans ceci le log CI n'affiche que « unhealthy ».
-              echo "==> ❌ Staging non sain — diagnostic"
-              docker compose --env-file .env.staging -f compose.staging.yml ps || true
-              echo "--- /api/ready (corps de la réponse) ---"
-              docker exec attestations-fsa-staging wget -qO- --tries=1 \
-                "http://127.0.0.1:3000/api/ready" 2>&1 | head -c 2000 || true
-              echo
-              echo "--- logs fsa-app-staging (80 dernières lignes) ---"
-              docker compose --env-file .env.staging -f compose.staging.yml \
-                logs --no-color --tail=80 fsa-app-staging 2>&1 || true
-              exit 1
-            fi
-
-            echo "==> Container status:"
-            docker compose --env-file .env.staging -f compose.staging.yml ps
-
-            echo "==> HTTP smoke test (staging)..."
-            docker compose --env-file .env.staging -f compose.staging.yml \
-              exec -T fsa-app-staging wget --no-verbose --tries=1 --spider \
-              "http://127.0.0.1:3000/api/ready" >/dev/null
-
-            echo "==> ✅ Staging deployment complete!"
-
-  # ─────────────────────────────────────────────────────────────────────────
-  # 3. DEPLOY PROD — Déploie sur prod + migrations Prisma (si staging OK)
+  # 2. DEPLOY PROD — Déploie sur prod + migrations Prisma
   # ─────────────────────────────────────────────────────────────────────────
   deploy-prod:
-    needs: [build-and-push, deploy-staging]
-    # Même remarque qu'au job staging : l'input est booléen (`true`), la
-    # comparaison à la seule chaîne `'true'` ne matchait jamais en manuel.
-    # `always()` est en outre indispensable : GitHub saute tout job dont un
-    # `needs` est sauté, même avec un `if` vrai — sans lui, `skip_staging`
-    # condamnait `deploy-prod` dans tous les cas (constaté le 2026-10-29).
-    if: >-
-      always() && (
-        (github.event_name == 'workflow_dispatch' && (
-          github.event.inputs.skip_staging == true ||
-          github.event.inputs.skip_staging == 'true' ||
-          needs.deploy-staging.result == 'success'
-        )) ||
-        (github.event_name == 'workflow_run' && needs.deploy-staging.result == 'success')
-      )
+    # Pas d'environnement de staging : la production se déploie directement
+    # après le succès de la CI (workflow « Test ») et du build de l'image.
+    needs: build-and-push
     runs-on: ubuntu-latest
     environment: production
 
@@ -432,12 +280,12 @@ jobs:
             echo "==> ✅ Production deployment complete!"
 
   # ─────────────────────────────────────────────────────────────────────────
-  # 4. ROLLBACK — Si healthcheck prod échoue, revenir au tag précédent
+  # 3. ROLLBACK — Si healthcheck prod échoue, revenir au tag précédent
   # ─────────────────────────────────────────────────────────────────────────
   rollback:
     needs: deploy-prod
-    # Ne pas déclencher un rollback prod si c'est le staging qui a échoué :
-    # deploy-prod est alors `skipped`, pas `failure`.
+    # Uniquement si le déploiement prod a réellement échoué (`failure`) : un
+    # build raté laisse deploy-prod `skipped`, la prod n'a alors pas bougé.
     if: failure() && needs.deploy-prod.result == 'failure'
     runs-on: ubuntu-latest
     environment: production
