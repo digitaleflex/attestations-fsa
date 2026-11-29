@@ -174,7 +174,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2 uppercase tracking-tight">
+          <h3 className="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2 tracking-tight">
             <Plus className="w-3 h-3" /> Questions de la partie
           </h3>
           <Button onClick={addQuestion} variant="outline" size="sm" className="h-8 gap-2 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100">

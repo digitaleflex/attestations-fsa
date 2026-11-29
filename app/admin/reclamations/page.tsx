@@ -139,7 +139,7 @@ export default function AdminReclamationsPage() {
                 <div className="space-y-6">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
-                      <Badge variant="outline" className="border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold uppercase">
+                      <Badge variant="outline" className="border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold">
                         Sujet: {reclamation.subject}
                       </Badge>
                       <h3 className="text-xl font-bold text-slate-900  mt-2">{reclamation.submission?.exam?.title}</h3>
@@ -152,7 +152,7 @@ export default function AdminReclamationsPage() {
                       <UserIcon className="w-6 h-6 text-slate-400" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase">{reclamation.user?.name}</p>
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{reclamation.user?.name}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">{reclamation.user?.email}</p>
                     </div>
                   </div>
@@ -180,7 +180,7 @@ export default function AdminReclamationsPage() {
                     <div className="space-y-4 flex-1 flex flex-col justify-center text-center">
                        <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
                        <div>
-                          <p className="text-emerald-700 dark:text-emerald-300 font-bold uppercase text-sm">Réclamation traitée</p>
+                          <p className="text-emerald-700 dark:text-emerald-300 font-bold text-sm">Réclamation traitée</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">Réponse envoyée :</p>
                           <p className="text-slate-800 dark:text-slate-100 text-sm mt-4 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 font-medium italic">
                             "{reclamation.adminReply}"
@@ -189,7 +189,7 @@ export default function AdminReclamationsPage() {
                        <Button 
                          variant="ghost" 
                          size="sm" 
-                         className="mt-4 text-xs font-bold uppercase border"
+                         className="mt-4 text-xs font-bold border"
                          onClick={() => replyMutation.mutate({ id: reclamation.id, status: 'PENDING', adminReply: reclamation.adminReply })}
                        >
                          Rouvrir la réclamation

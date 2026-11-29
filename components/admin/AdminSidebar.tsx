@@ -269,7 +269,7 @@ function SidebarHeaderContent({ state }: { state: string }) {
           <span className="text-sm font-bold text-slate-800 truncate leading-none mb-1 dark:text-slate-100">
             Admin FSA
           </span>
-          <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold truncate leading-none dark:text-slate-500">
+          <span className="text-xs text-slate-400 font-semibold truncate leading-none dark:text-slate-500">
             Gestion Centrale
           </span>
         </div>

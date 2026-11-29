@@ -252,7 +252,7 @@ export default function ResultDetailPage() {
                 <Badge
                   variant="outline"
                   className={cn(
-                    "rounded-full p-0 px-3 text-xs font-bold uppercase tracking-wider",
+                    "rounded-full p-0 px-3 text-xs font-bold",
                     isMock
                       ? "bg-blue-50 text-blue-600 border-blue-100"
                       : "bg-amber-50 text-amber-600 border-amber-100",
@@ -262,7 +262,7 @@ export default function ResultDetailPage() {
                 </Badge>
                 <Badge
                   className={cn(
-                    "rounded-full border-none text-xs font-bold uppercase tracking-wider",
+                    "rounded-full border-none text-xs font-bold",
                     !isCorrected
                       ? "bg-slate-100 text-slate-600"
                       : !showResults

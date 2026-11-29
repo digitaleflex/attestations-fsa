@@ -319,7 +319,7 @@ export default function AdminContactsPage() {
             {isFetching && !isLoading ? " · actualisation..." : ""}
           </p>
           {unreadCount > 0 && (
-            <p className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wide">
+            <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
               {unreadCount} non lue{unreadCount > 1 ? "s" : ""}
             </p>
           )}
@@ -414,7 +414,7 @@ export default function AdminContactsPage() {
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-xs font-bold uppercase tracking-wide px-2 py-0.5",
+                            "text-xs font-bold px-2 py-0.5",
                             categoryMeta.className
                           )}
                         >
@@ -448,7 +448,7 @@ export default function AdminContactsPage() {
                     <Badge
                       variant="outline"
                       className={cn(
-                        "text-xs font-bold uppercase tracking-wide px-2.5 py-1 shrink-0 inline-flex items-center gap-1.5",
+                        "text-xs font-bold px-2.5 py-1 shrink-0 inline-flex items-center gap-1.5",
                         statusMeta.className
                       )}
                     >
@@ -548,7 +548,7 @@ export default function AdminContactsPage() {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-xs font-bold uppercase tracking-wide px-2 py-0.5",
+                      "text-xs font-bold px-2 py-0.5",
                       getCategoryMeta(detailContact.category).className
                     )}
                   >
@@ -557,7 +557,7 @@ export default function AdminContactsPage() {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-xs font-bold uppercase tracking-wide px-2.5 py-1",
+                      "text-xs font-bold px-2.5 py-1",
                       getStatusMeta(detailContact.status).className
                     )}
                   >

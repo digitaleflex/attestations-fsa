@@ -327,7 +327,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
                   )}
                 </div>
                 <span
-                  className={`text-xs uppercase tracking-wider font-bold hidden sm:block ${
+                  className={`text-xs font-bold hidden sm:block ${
                     isActive
                       ? "text-primary"
                       : isDone
@@ -363,7 +363,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </div>
-            <span className="text-xs font-bold text-emerald-700 uppercase tracking-tight flex items-center gap-1">
+            <span className="text-xs font-bold text-emerald-700 tracking-tight flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" />
               Sauvegarde auto active {lastSaved && `• ${lastSaved}`}
             </span>

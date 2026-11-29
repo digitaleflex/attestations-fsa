@@ -30,8 +30,9 @@ marque ne sert pas à signaler une erreur.
 - **Sobriété** : aplats, pas de dégradé, pas de forme floue décorative, pas de
   flou d'arrière-plan, pas d'emoji dans l'interface.
 - **Typographie** : texte courant ≥ 14 px (16 px sur mobile pour les champs),
-  rien sous 12 px ; graisses `semibold` / `bold`, pas de `black`. Les capitales
-  espacées sont réservées au lettrage du logo.
+  rien sous 12 px ; graisses `semibold` / `bold`, pas de `black`. Pas de texte en
+  capitales ni de lettres espacées dans l'interface (casse normale) ; seul le
+  logo garde son lettrage.
 - **Arrondis** : contrôles `rounded-xl`, cartes `rounded-2xl`, rien au-delà.
 - **Ombres** : `shadow-sm`, éventuellement `shadow-md` ; jamais d'ombre colorée.
 - **Interaction** : cibles ≥ 44 px ; rien d'accessible uniquement au survol ;
@@ -46,8 +47,7 @@ marque ne sert pas à signaler une erreur.
 Les attestations PDF sont générées sans couleur par le serveur et scellées : la
 charte ne les modifie pas. L'aperçu à l'écran (`OfficialDocument`) suit les jetons.
 
-## À faire
+## Images
 
-- Police avec plus de caractère, en accord avec le lettrage du logo (#421).
-- Logo vectoriel (SVG) à la place du PNG (#421).
-- Vraies photos de la ferme (#420).
+Le moins possible : la seule photo du site est celle de l'accueil. Le logo
+officiel est `public/logo-fsa.png`.

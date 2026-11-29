@@ -120,10 +120,10 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col gap-4 border-t border-brand-line pt-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <p className="text-xs font-medium uppercase leading-4 tracking-wide text-slate-500">
+          <p className="text-xs font-medium leading-4 text-slate-500">
             &copy; {new Date().getFullYear()} <span className="font-bold text-brand-ink">Ferme Agro-piscicole Saint André</span>. Tous droits réservés.
           </p>
-          <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-bold uppercase tracking-wider text-slate-500 sm:justify-end" aria-label="Liens juridiques">
+          <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-bold text-slate-500 sm:justify-end" aria-label="Liens juridiques">
             <Link href="/legal/confidentialite" className="transition-colors hover:text-brand">Confidentialité</Link>
             <Link href="/legal/cgu" className="transition-colors hover:text-brand">CGU</Link>
             <Link href="/legal/mentions-legales" className="transition-colors hover:text-brand">Mentions légales</Link>

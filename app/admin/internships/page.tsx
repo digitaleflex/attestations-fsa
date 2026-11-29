@@ -302,7 +302,7 @@ export default function AdminInternshipsPage() {
               <div className="p-4 sm:p-8 space-y-8 bg-white dark:bg-slate-900">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-4">
-                       <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Coordonnées</h4>
+                       <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400">Coordonnées</h4>
                        <div className="space-y-3">
                           <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
                              <Mail className="w-4 h-4 text-rose-500" /> {selected.email}
@@ -313,20 +313,20 @@ export default function AdminInternshipsPage() {
                        </div>
                     </div>
                     <div className="space-y-4">
-                       <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Cursus</h4>
+                       <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400">Cursus</h4>
                        <div className="space-y-3">
                           <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
                              <GraduationCap className="w-4 h-4 text-rose-500" /> {selected.university || 'Non précisé'}
                           </div>
                           <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-                             <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-bold text-xs uppercase">{selected.level}</span>
+                             <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-bold text-xs">{selected.level}</span>
                           </div>
                        </div>
                     </div>
                  </div>
 
                  <div className="space-y-4 p-6 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2">
                        Message de motivation
                     </h4>
                     <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed italic">

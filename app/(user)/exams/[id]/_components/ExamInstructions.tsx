@@ -98,8 +98,8 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
 
             <Alert className="bg-slate-50 border-slate-200">
               <ShieldCheck className="w-5 h-5 text-slate-600" />
-              <AlertTitle className="text-slate-800 font-bold uppercase tracking-wider">
-                CHARTE D&apos;INTÉGRITÉ ACADÉMIQUE - SESSION MOBILE
+              <AlertTitle className="text-slate-800 font-bold">
+                Charte d&apos;intégrité académique — session mobile
               </AlertTitle>
               <AlertDescription className="text-slate-700">
                 <div className="space-y-4 mt-3">
@@ -123,7 +123,7 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
                   </ul>
                   <div className="p-4 bg-white/60 rounded-2xl border border-slate-200 text-xs leading-relaxed">
                     <p className="mb-2">
-                      <strong>AVIS AUX CANDIDATS SUR MOBILE :</strong> Votre navigation est surveillée.
+                      <strong>Avis aux candidats sur mobile :</strong> Votre navigation est surveillée.
                       Un changement d&apos;onglet ou de fenêtre peut être détecté comme une tentative de fraude.
                     </p>
                     <p>Tout événement suspect est enregistré nominativement. Restez concentré jusqu&apos;à la fin.</p>

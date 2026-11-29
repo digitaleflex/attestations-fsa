@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-white px-6">
       <div className="text-center space-y-6 max-w-md">
-        <p className="text-xs font-black uppercase tracking-[0.25em] text-brand">
+        <p className="text-xs font-black text-brand">
           FSA — Ferme Agro-Piscicole St André
         </p>
         <div className="text-8xl font-black text-brand">404</div>

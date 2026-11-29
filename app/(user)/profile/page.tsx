@@ -462,7 +462,7 @@ export default function UserProfilePage() {
             personnel : ne le communiquez à personne.
           </p>
           <p
-            className="inline-block rounded-xl bg-slate-100 px-4 py-2 font-mono text-base font-semibold tracking-wide text-slate-800 select-all"
+            className="inline-block rounded-xl bg-slate-100 px-4 py-2 font-mono text-base font-semibold text-slate-800 select-all"
             aria-label="Votre code FSA personnel"
           >
             {user.fsaCode}

@@ -235,25 +235,25 @@ export default function AdminSubmissionsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50/80 hover:bg-slate-50/80 dark:bg-slate-800/60 dark:hover:bg-slate-800/60">
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Candidat
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Examen
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Soumis le
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Score
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Moyenne
                   </TableHead>
-                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Statut
                   </TableHead>
-                  <TableHead className="text-right font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
+                  <TableHead className="text-right font-bold text-slate-500 dark:text-slate-400 text-xs">
                     Action
                   </TableHead>
                 </TableRow>

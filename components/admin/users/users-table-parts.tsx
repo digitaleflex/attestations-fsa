@@ -76,7 +76,7 @@ export function SortButton({
       variant="ghost"
       onClick={() => onToggle(field)}
       aria-label={`Trier par ${label}, ordre ${next}`}
-      className="h-auto min-h-11 gap-1.5 rounded-lg px-1 text-left text-xs font-bold uppercase tracking-wider hover:bg-transparent"
+      className="h-auto min-h-11 gap-1.5 rounded-lg px-1 text-left text-xs font-bold hover:bg-transparent"
     >
       {label}
       <span aria-hidden="true" className={active ? "text-brand" : "text-slate-400"}>

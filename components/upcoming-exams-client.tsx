@@ -223,7 +223,7 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
               </Button>
             </div>
           ) : (
-            <div className="flex min-h-14 items-center justify-center rounded-2xl border border-brand-line bg-brand-line/40 px-4 text-center text-xs font-bold uppercase tracking-wide text-brand-muted">
+            <div className="flex min-h-14 items-center justify-center rounded-2xl border border-brand-line bg-brand-line/40 px-4 text-center text-xs font-bold text-brand-muted">
               {state === "UPCOMING" ? "Disponible à l’ouverture" : "Accès terminé"}
             </div>
           )}

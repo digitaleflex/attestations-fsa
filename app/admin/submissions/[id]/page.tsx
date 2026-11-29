@@ -251,14 +251,14 @@ export default function AdminSubmissionDetailPage() {
           <div className="flex flex-wrap items-center gap-4">
             {statusBadge(submission.status)}
             <Card className="px-5 py-3 border-slate-100 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Score total</p>
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Score total</p>
               <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 {Math.round(submission.totalScore * 100) / 100}
                 <span className="text-slate-500 dark:text-slate-400 text-base">/{maxScore}</span>
               </p>
             </Card>
             <Card className="px-5 py-3 border-slate-100 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Moyenne</p>
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Moyenne</p>
               <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 {submission.status === "GRADED" || submission.status === "COMPLETED"
                   ? `${submission.finalScore.toFixed(2)}%`
@@ -468,7 +468,7 @@ export default function AdminSubmissionDetailPage() {
                               {question.text}
                             </p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-                              <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                              <span className="font-bold text-slate-500 dark:text-slate-400">
                                 Réponse :
                               </span>
                               <span className="text-slate-800 dark:text-slate-100 font-medium">

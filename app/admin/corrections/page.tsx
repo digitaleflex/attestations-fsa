@@ -177,7 +177,7 @@ export default function AdminCorrectionsPage() {
               )}
 
               {c.attestation && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-bold uppercase">
+                <div className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-bold">
                   <FileText className="w-3 h-3" aria-hidden="true" />
                   Attestation: {c.attestation.code}
                 </div>

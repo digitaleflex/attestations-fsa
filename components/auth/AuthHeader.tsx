@@ -27,7 +27,7 @@ export function AuthHeader({
           {icon}
         </span>
       )}
-      <p className="text-xs font-bold uppercase tracking-widest text-brand">
+      <p className="text-xs font-bold text-brand">
         {kicker}
       </p>
       <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">

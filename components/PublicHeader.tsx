@@ -57,7 +57,7 @@ export function PublicHeader() {
             <Image src="/logo-fsa.png" alt="" fill sizes="40px" className="object-cover" priority />
           </div>
           <div className="flex flex-col">
-            <span className="text-xs font-bold uppercase leading-none tracking-[-0.02em] text-brand-ink">Ferme Agro-piscicole</span>
+            <span className="text-xs font-bold leading-none tracking-[-0.02em] text-brand-ink">Ferme Agro-piscicole</span>
             <span className="mt-1 text-xs font-bold leading-none text-brand">Saint André</span>
           </div>
         </Link>
@@ -85,7 +85,7 @@ export function PublicHeader() {
             <Image src="/logo-fsa.png" alt="" fill sizes="40px" className="object-cover" priority />
           </div>
           <div className="flex flex-col">
-            <span className="text-xs font-bold uppercase leading-none tracking-[-0.02em] text-brand-ink">Ferme Agro-piscicole</span>
+            <span className="text-xs font-bold leading-none tracking-[-0.02em] text-brand-ink">Ferme Agro-piscicole</span>
             <span className="mt-1 text-xs font-bold leading-none text-brand">Saint André</span>
           </div>
         </Link>
@@ -97,7 +97,7 @@ export function PublicHeader() {
             key={link.href}
             href={link.href}
             aria-current={isActive(link.href) ? "page" : undefined}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-center text-xs font-bold uppercase tracking-wider transition-colors ${isActive(link.href) ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-brand-ink"}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-center text-xs font-bold transition-colors ${isActive(link.href) ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-brand-ink"}`}
           >
             {link.label}
             {isActive(link.href) && <span className="ml-0.5 h-1 w-1 rounded-full bg-brand" aria-hidden="true" />}
@@ -159,7 +159,7 @@ export function PublicHeader() {
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-bold tracking-wide transition-colors ${isActive(link.href) ? "bg-brand/8 text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-brand-ink"}`}
+                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-bold transition-colors ${isActive(link.href) ? "bg-brand/8 text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-brand-ink"}`}
                 >
                   {link.label}
                   {isActive(link.href) && (

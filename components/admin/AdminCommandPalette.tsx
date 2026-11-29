@@ -248,7 +248,7 @@ export function AdminCommandPalette() {
             className="h-14 w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
           {searching && (
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold text-slate-400">
               ...
             </span>
           )}

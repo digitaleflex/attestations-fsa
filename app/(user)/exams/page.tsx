@@ -219,7 +219,7 @@ export default function UserExamsPage() {
               setTab(t.key as "OFFICIAL" | "MOCK");
               setStatusFilter("all");
             }}
-            className={`h-10 rounded-xl px-5 text-xs font-bold uppercase tracking-wider transition-all ${
+            className={`h-10 rounded-xl px-5 text-xs font-bold transition-all ${
               tab === t.key
                 ? "bg-brand text-white shadow-md"
                 : "text-slate-500 hover:bg-slate-50"
@@ -424,7 +424,7 @@ export default function UserExamsPage() {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className={`${exam.type === "MOCK" ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-amber-50 text-amber-600 border-amber-100"} p-0 px-2 text-xs font-bold uppercase`}
+                      className={`${exam.type === "MOCK" ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-amber-50 text-amber-600 border-amber-100"} p-0 px-2 text-xs font-bold`}
                     >
                       {exam.type === "MOCK" ? "BLANC" : "OFFICIEL"}
                     </Badge>

@@ -80,7 +80,7 @@ export function UserAssignDialog({
             </p>
 
             <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Affectation actuelle
               </p>
               {assigningUser.examId ? (
