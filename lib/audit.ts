@@ -22,6 +22,9 @@ export type AuditAction =
   | "ATTESTATION_REVOKED"
   | "ATTESTATION_VALIDATED"
   | "ATTESTATION_UPDATED"
+  // Rescellement d'un document dont le sceau ne correspondait plus aux données
+  // enregistrées (correctif du 2026-11-29). Les données du document ne changent pas.
+  | "ATTESTATION_RESEALED"
   | "ATTESTATION_DELETED"
   | "USER_RETROGRADED"
   | "BULK_ACTION"

@@ -1,0 +1,99 @@
+name: FSA maintenance (manual)
+
+# Opérations ponctuelles sur la production, déclenchées À LA MAIN uniquement.
+# Chaque tâche est en SIMULATION tant que « apply » n'est pas coché, et ne
+# renvoie que des compteurs ou des codes (jamais de noms ni d'e-mails).
+#
+#  - backfill-fsa-codes : attribue un code FSA personnel aux comptes existants
+#    qui n'en ont pas. N'envoie AUCUN e-mail : l'envoi est fait ensuite par le
+#    workflow « FSA code reminders » (simulation possible avant).
+#  - reseal-stage-attestations : recalcule le sceau des attestations de stage
+#    déclarées « altérées » à cause de l'ancien bug d'émission. Application
+#    uniquement pour les codes listés (relire d'abord la simulation) ; chaque
+#    rescellement est journalisé dans l'audit.
+#
+# Les appels partent du serveur, dans le conteneur de l'application : le
+# CRON_SECRET et la clé de scellement n'en sortent jamais.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tâche à exécuter"
+        required: true
+        type: choice
+        options:
+          - backfill-fsa-codes
+          - reseal-stage-attestations
+      apply:
+        description: "Appliquer réellement (sinon simulation)"
+        required: false
+        default: false
+        type: boolean
+      codes:
+        description: "reseal uniquement : codes à resceller, séparés par des virgules (issus de la simulation)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: fsa-maintenance
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ github.event.inputs.task }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Run the task inside the app container
+        uses: appleboy/ssh-action@v1
+        env:
+          TASK: ${{ github.event.inputs.task }}
+          APPLY: ${{ github.event.inputs.apply }}
+          CODES: ${{ github.event.inputs.codes }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          envs: TASK,APPLY,CODES
+          command_timeout: 8m
+          script_stop: true
+          script: |
+            set -eu
+            case "$TASK" in
+              backfill-fsa-codes)
+                ENDPOINT="fsa-code-backfill"
+                if [ "$APPLY" = "true" ]; then ENDPOINT="$ENDPOINT?apply=true"; fi
+                BODY='{}'
+                ;;
+              reseal-stage-attestations)
+                ENDPOINT="reseal-stage-attestations"
+                if [ "$APPLY" = "true" ]; then
+                  # Liste blanche stricte : lettres, chiffres, tirets et virgules.
+                  case "$CODES" in
+                    "") echo "ERREUR: renseignez les codes à resceller (relire la simulation d'abord)"; exit 1 ;;
+                    *[!A-Za-z0-9,-]*) echo "ERREUR: codes invalides"; exit 1 ;;
+                  esac
+                  LIST=$(printf '%s' "$CODES" | sed 's/,/","/g')
+                  BODY="{\"apply\":true,\"codes\":[\"$LIST\"]}"
+                else
+                  BODY='{}'
+                fi
+                ;;
+              *) echo "ERREUR: tâche inconnue"; exit 1 ;;
+            esac
+            docker exec -e BODY="$BODY" -e ENDPOINT="$ENDPOINT" attestations-fsa-prod sh -c '
+              if [ -z "${CRON_SECRET:-}" ]; then echo "CRON_SECRET absent du conteneur"; exit 1; fi
+              wget -qO- -T 120 \
+                --header "Authorization: Bearer $CRON_SECRET" \
+                --header "Content-Type: application/json" \
+                --post-data "$BODY" \
+                "http://127.0.0.1:3000/api/internal/$ENDPOINT"
+            '
+            echo ""

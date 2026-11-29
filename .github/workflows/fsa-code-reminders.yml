@@ -1,0 +1,69 @@
+name: FSA code reminders
+
+# Envoi du code FSA personnel (jamais envoyé) et rappels deux fois par semaine.
+#
+# L'appel part DEPUIS le serveur, dans le conteneur de l'application : le
+# `CRON_SECRET` y est déjà présent (compose.prod.yml), aucun secret GitHub
+# supplémentaire n'est donc nécessaire. La route applique elle-même l'écart
+# minimal de 70 h entre deux envois, un déclenchement quotidien donne ~2
+# rappels par semaine (6 au plus par candidat) et un double déclenchement
+# n'envoie rien en double.
+#
+# Sans effet sur les comptes existants tant qu'ils n'ont pas de code FSA
+# personnel (cf. scripts/backfill-user-fsa-codes.ts).
+
+on:
+  schedule:
+    # Quotidien 08:00 UTC (~09:00 Africa/Porto-Novo).
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Simulation : compte les destinataires sans rien envoyer"
+        required: false
+        default: true
+        type: boolean
+
+# Un seul passage à la fois ; ne pas interrompre un envoi en cours.
+concurrency:
+  group: fsa-code-reminders
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    name: Send codes and reminders
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Call the reminders endpoint inside the app container
+        uses: appleboy/ssh-action@v1
+        env:
+          # Déclenchement planifié : envoi réel. Déclenchement manuel : simulation
+          # par défaut (input dry_run=true).
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.dry_run == true || github.event.inputs.dry_run == 'true') }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          envs: DRY_RUN
+          command_timeout: 5m
+          script_stop: true
+          script: |
+            set -eu
+            QUERY=""
+            if [ "$DRY_RUN" = "true" ]; then QUERY="?dryRun=true"; fi
+            # Le secret est lu DANS le conteneur : il n'apparaît jamais dans les logs.
+            docker exec attestations-fsa-prod sh -c '
+              if [ -z "${CRON_SECRET:-}" ]; then echo "CRON_SECRET absent du conteneur"; exit 1; fi
+              wget -qO- -T 60 \
+                --header "Authorization: Bearer $CRON_SECRET" \
+                --header "Content-Type: application/json" \
+                --post-data "{}" \
+                "http://127.0.0.1:3000/api/internal/fsa-code-reminders'"$QUERY"'"
+            '
+            echo ""
