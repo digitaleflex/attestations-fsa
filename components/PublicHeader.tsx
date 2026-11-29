@@ -7,11 +7,10 @@ import {
   Menu,
   X,
   LogIn,
-  LogOut,
   ArrowRight,
   UserPlus,
 } from "lucide-react";
-import { useSession, signOut } from "@/lib/auth-client";
+import { AccountMenu, AccountPanel, useNavAccount } from "@/components/AccountMenu";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import {
@@ -30,7 +29,8 @@ import {
 const HEADER_OFFSET = "top-16 md:top-[4.5rem]";
 
 export function PublicHeader() {
-  const { data: session } = useSession();
+  const account = useNavAccount();
+  const isIn = account.status === "in" || account.status === "in-pending";
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -65,9 +65,13 @@ export function PublicHeader() {
           <Link href="/" className="inline-flex h-11 items-center rounded-xl px-3 text-xs font-semibold text-slate-500 transition-colors hover:text-brand-ink">
             Retour au portail
           </Link>
-          <Link href="/auth" className="inline-flex h-11 items-center rounded-xl bg-brand px-5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-brand-dark">
-            Se connecter
-          </Link>
+          {isIn ? (
+            <AccountMenu account={account} />
+          ) : (
+            <Link href="/auth" className="inline-flex h-11 items-center rounded-xl bg-brand px-5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-brand-dark">
+              Se connecter
+            </Link>
+          )}
         </div>
       </header>
     );
@@ -100,12 +104,12 @@ export function PublicHeader() {
           </Link>
         ))}
         <div className="mx-2 h-6 w-px bg-slate-200/50" />
-        {session ? (
-          // `text-slate-400` d'origine plafonnait à 2.56:1 sur blanc : le mot
-          // « Sortie » était invisible en low-vision. Le token `slate-400`
-          // having été remonté (voir globals.css), on gagne le seuil AA sans
-          // toucher au className.
-          <button type="button" onClick={() => signOut()} className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 transition-all hover:bg-rose-50 hover:text-rose-600">Sortie</button>
+        {isIn ? (
+          <AccountMenu account={account} />
+        ) : account.status === "loading" ? (
+          // Gabarit neutre de la largeur des boutons : aucun saut de mise en page
+          // pendant la lecture de la session (visiteur jamais vu).
+          <span aria-hidden="true" className="h-11 w-[13.5rem] animate-pulse rounded-xl bg-slate-100" />
         ) : (
           <>
             <Link href="/auth" className="inline-flex items-center gap-2 rounded-xl bg-brand/10 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-brand transition-all hover:bg-brand/20"><LogIn className="h-3.5 w-3.5" />Espace Pro</Link>
@@ -117,6 +121,7 @@ export function PublicHeader() {
 
       <div className="flex items-center gap-3 lg:hidden">
             <Link href="/verifier" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-ink text-white shadow-sm transition-colors hover:bg-brand" aria-label="Vérifier un certificat"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></Link>
+        {isIn && <AccountMenu account={account} />}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <button
@@ -163,18 +168,8 @@ export function PublicHeader() {
                 </Link>
               ))}
               <div className="my-2 h-px bg-slate-100" />
-              {session ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    void signOut();
-                  }}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-rose-50 px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-rose-600 transition-colors hover:bg-rose-100"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Se déconnecter
-                </button>
+              {isIn ? (
+                <AccountPanel account={account} onNavigate={() => setOpen(false)} />
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <Link
