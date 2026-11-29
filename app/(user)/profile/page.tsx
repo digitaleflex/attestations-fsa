@@ -451,6 +451,25 @@ export default function UserProfilePage() {
         </div>
       </Card>
 
+      {/* Code FSA personnel : retrouvable ici si le courriel est perdu */}
+      {user?.fsaCode && (
+        <Card className="p-6 bg-white shadow-md border-slate-100">
+          <h3 className="text-lg font-bold text-slate-800 mb-1">
+            Mon code FSA personnel
+          </h3>
+          <p className="text-sm text-slate-500 mb-3">
+            À saisir à la place de votre e-mail sur la page de connexion. Il est
+            personnel : ne le communiquez à personne.
+          </p>
+          <p
+            className="inline-block rounded-xl bg-slate-100 px-4 py-2 font-mono text-base font-semibold tracking-wide text-slate-800 select-all"
+            aria-label="Votre code FSA personnel"
+          >
+            {user.fsaCode}
+          </p>
+        </Card>
+      )}
+
       {/* Dossier FSA */}
       {!user?.attestations?.length && (
         <Card className="p-8 bg-white shadow-md border-slate-100">
