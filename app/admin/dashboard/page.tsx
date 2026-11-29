@@ -101,10 +101,10 @@ async function getDashboardData() {
  */
 function Figure({ value, label }: { value: number | null; label: string }) {
   if (value !== null) {
-    return <p className="text-3xl font-black text-brand-ink dark:text-slate-100">{value}</p>;
+    return <p className="text-3xl font-bold text-brand-ink dark:text-slate-100">{value}</p>;
   }
   return (
-    <p className="text-3xl font-black text-brand-muted dark:text-slate-400">
+    <p className="text-3xl font-bold text-brand-muted dark:text-slate-400">
       <span aria-hidden="true">—</span>
       <span className="sr-only">{label} : indisponible</span>
     </p>

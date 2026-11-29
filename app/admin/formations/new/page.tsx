@@ -178,7 +178,7 @@ export default function NewFormationPage() {
 
             <div className="flex gap-3 pt-6 border-t">
               <Link href="/admin/formations"><Button type="button" variant="outline">Annuler</Button></Link>
-              <Button type="submit" disabled={loading} className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark">
+              <Button type="submit" disabled={loading} className="gap-2 bg-brand hover:bg-brand-dark">
                 {loading ? <><Loader2 className="animate-spin w-4 h-4" /> Creation...</> : <><Check className="w-4 h-4" /> Creer</>}
               </Button>
             </div>

@@ -110,10 +110,10 @@ export default function Admin2FASetupPage() {
 
   if (step === "success") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
-        <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl px-10 py-12 border border-brand/20 dark:border-slate-700">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-brand/5 dark:bg-slate-950">
+        <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-md w-full max-w-2xl px-10 py-12 border border-brand/20 dark:border-slate-700">
           <div className="text-center">
-            <div className="w-20 h-20 bg-gradient-to-br from-brand to-brand-dark rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+            <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg bg-brand">
               <CheckCircle className="w-12 h-12 text-white" />
             </div>
             <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-2">
@@ -126,18 +126,18 @@ export default function Admin2FASetupPage() {
 
             <div className="bg-brand/10 border border-brand/20 rounded-xl p-6 mb-6">
               <h3 className="font-semibold text-slate-800 mb-2">
-                🔐 Méthodes de vérification disponibles :
+                Méthodes de vérification disponibles :
               </h3>
               <ul className="text-left text-sm text-slate-700 space-y-1">
-                <li>✅ Application d'authentification (TOTP)</li>
-                <li>✅ Code par email</li>
-                <li>✅ Codes de secours ({backupCodes.length} restants)</li>
+                <li>Application d'authentification (TOTP)</li>
+                <li>Code par email</li>
+                <li>Codes de secours ({backupCodes.length} restants)</li>
               </ul>
             </div>
 
             <div className="flex gap-3 justify-center">
               <Link href="/admin/dashboard">
-                <Button className="bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark">
+                <Button className="bg-brand hover:bg-brand-dark">
                   Aller au Dashboard
                 </Button>
               </Link>
@@ -152,10 +152,10 @@ export default function Admin2FASetupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
-      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl px-4 sm:px-10 py-8 sm:py-12 border border-brand/20 dark:border-slate-700">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-brand/5 dark:bg-slate-950">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-md w-full max-w-4xl px-4 sm:px-10 py-8 sm:py-12 border border-brand/20 dark:border-slate-700">
         <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-brand to-brand-dark rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg bg-brand">
             <ShieldCheck className="w-12 h-12 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">
@@ -223,7 +223,7 @@ export default function Admin2FASetupPage() {
             <Button
               onClick={handleEnable2FA}
               disabled={loading || !password}
-              className="w-full h-11 text-base font-semibold bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
+              className="w-full h-11 text-base font-semibold bg-brand hover:bg-brand-dark"
             >
               {loading ? (
                 <>
@@ -264,7 +264,7 @@ export default function Admin2FASetupPage() {
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-slate-800">
-                    🔑 Codes de Secours (SAUVEGARDEZ-LES !)
+                    Codes de Secours (SAUVEGARDEZ-LES !)
                   </h3>
                   <Button size="sm" variant="outline" onClick={copyBackupCodes}>
                     <Copy className="w-4 h-4 mr-2" />
@@ -309,7 +309,7 @@ export default function Admin2FASetupPage() {
                   setVerificationCode(e.target.value.replace(/\D/g, ""))
                 }
                 placeholder="000000"
-                className="mt-1.5 h-11 text-center text-2xl tracking-widest font-mono"
+                className="mt-1.5 h-11 text-center text-2xl font-mono"
               />
             </div>
 

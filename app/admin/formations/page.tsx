@@ -107,7 +107,7 @@ export default function AdminFormationsPage() {
           description="Gérez le catalogue des formations"
           action={
             <Link href="/admin/formations/new" className="w-full sm:w-auto">
-              <Button className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark w-full sm:w-auto">
+              <Button className="gap-2 w-full sm:w-auto bg-brand hover:bg-brand-dark">
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Nouvelle formation
               </Button>
@@ -232,7 +232,7 @@ export default function AdminFormationsPage() {
             {filteredFormations.map((f) => (
               <Card key={f.id} className="bg-white dark:bg-slate-900 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden">
                 {/* En-tête coloré */}
-                <div className="h-2 bg-gradient-to-r from-brand to-brand-dark" />
+                <div className="h-2 bg-brand" />
 
                 <div className="p-5">
                   {/* Badge catégorie */}
@@ -307,7 +307,7 @@ export default function AdminFormationsPage() {
       </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-2xl">
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-rose-600 font-bold text-xl">
               <Trash2 className="w-6 h-6" />

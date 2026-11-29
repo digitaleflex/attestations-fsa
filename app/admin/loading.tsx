@@ -37,7 +37,7 @@ export default function AdminLoading() {
               {[0, 1, 2, 3].map((index) => (
                 <Card
                   key={index}
-                  className="p-6 border-none shadow-sm bg-white rounded-3xl"
+                  className="p-6 border-none shadow-sm bg-white rounded-2xl"
                 >
                   <Skeleton className="mb-6 h-12 w-12 rounded-2xl" />
                   <Skeleton className="mb-3 h-4 w-28" />

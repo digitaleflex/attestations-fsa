@@ -103,7 +103,7 @@ export default function NotificationCenter() {
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] bg-white shadow-2xl border-slate-100 rounded-2xl p-0 overflow-hidden sm:w-80 md:w-96 dark:bg-slate-900 dark:border-slate-800" align="end">
+      <DropdownMenuContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] bg-white shadow-md border-slate-100 rounded-2xl p-0 overflow-hidden sm:w-80 md:w-96 dark:bg-slate-900 dark:border-slate-800" align="end">
         <DropdownMenuLabel className="p-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-amber-400" />
@@ -129,18 +129,18 @@ export default function NotificationCenter() {
                 allNotifications.map((notif) => (
                     <Link key={`${notif.type}-${notif.id}`} href={notif.link} onClick={() => setIsOpen(false)}>
                         <div className="px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-none flex items-start gap-3 group">
-                            <div className={`p-2 rounded-xl shrink-0 transition-transform group-hover:scale-110 ${notif.iconClass}`}>
+                            <div className={`p-2 rounded-xl shrink-0 transition-transform ${notif.iconClass}`}>
                                 <notif.icon className="w-4 h-4" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-xs font-black text-slate-900 mb-0.5">{notif.title}</p>
+                                <p className="text-xs font-bold text-slate-900 mb-0.5">{notif.title}</p>
                                 <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{notif.message}</p>
                                 <p className="text-xs font-bold text-slate-400 uppercase mt-1.5 flex items-center gap-1.5">
                                     <ClockIcon className="w-2.5 h-2.5" />
                                     {formatDistanceToNow(notif.time, { addSuffix: true, locale: fr })}
                                 </p>
                             </div>
-                            <div className="w-2 h-2 rounded-full bg-blue-500 shrink-0 mt-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <div className="w-2 h-2 rounded-full bg-brand shrink-0 mt-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                     </Link>
                 ))

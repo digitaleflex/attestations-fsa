@@ -55,7 +55,7 @@ export function StatusBadge({
 const ROLE_CONFIG: Record<string, { label: string; pill: string }> = {
   admin: {
     label: "Administrateur",
-    pill: "bg-violet-50 text-violet-700 border-violet-200",
+    pill: "bg-slate-50 text-slate-700 border-slate-200",
   },
   user: {
     label: "Utilisateur",

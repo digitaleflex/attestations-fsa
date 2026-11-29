@@ -294,7 +294,7 @@ export default function AdminSubmissionDetailPage() {
           <h2 className="font-bold text-slate-900 dark:text-slate-100 mb-4">Scores par partie</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                 Partie 1 (QCM)
               </p>
               <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -304,7 +304,7 @@ export default function AdminSubmissionDetailPage() {
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Correction automatique</p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                 Partie 2
               </p>
               <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -316,7 +316,7 @@ export default function AdminSubmissionDetailPage() {
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                 Partie 3
               </p>
               <p className="text-lg font-bold text-slate-900 dark:text-slate-100">

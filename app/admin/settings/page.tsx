@@ -170,18 +170,18 @@ export default function SettingsPage() {
       {/* Mode Aperçu Dynamique */}
       {showPreview && (
         <div className="relative group animate-in slide-in-from-top-4 duration-500">
-            <div className="absolute -inset-1 bg-gradient-to-r from-brand to-brand-dark rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-            <Card className="relative p-6 sm:p-12 border-none shadow-2xl bg-slate-950 overflow-hidden rounded-2xl">
+            <div className="absolute -inset-1 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-1000 bg-brand"></div>
+            <Card className="relative p-6 sm:p-12 border-none shadow-md bg-slate-950 overflow-hidden rounded-2xl">
                 <div className="flex flex-col items-center">
                     <div className="w-full flex items-center justify-between mb-8 text-white/40 px-4">
-                        <span className="text-xs font-black uppercase tracking-wider">Aperçu du certificat</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">Aperçu du certificat</span>
                         <div className="flex items-center gap-2">
                             <div className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                             <span className="text-xs font-bold">Temps réel</span>
                         </div>
                     </div>
 
-                    <div className="scale-[0.55] lg:scale-[0.65] origin-top mb-[-320px] lg:mb-[-280px] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.8)] rounded-xl overflow-hidden border-8 border-white/5">
+                    <div className="scale-[0.55] lg:scale-[0.65] origin-top mb-[-320px] lg:mb-[-280px] shadow-md rounded-xl overflow-hidden border-8 border-white/5">
                         <CertificateTemplate
                             settings={{
                                 institutionName: formData.institutionName || settings?.institutionName || "",
@@ -213,14 +213,14 @@ export default function SettingsPage() {
 
         {/* Section 1 : Identité & Contact */}
         <Card className="p-6 sm:p-10 border-none shadow-premium bg-white dark:bg-slate-900 rounded-2xl space-y-8 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-brand/10 rounded-full -mr-16 -mt-16 opacity-50 group-hover:scale-110 transition-transform duration-700" />
+            <div className="absolute top-0 right-0 w-32 h-32 bg-brand/10 rounded-full -mr-16 -mt-16 opacity-50 transition-transform duration-700" />
 
             <div className="flex items-center gap-4 relative z-10 pb-6 border-b border-slate-100 dark:border-slate-800">
-               <div className="p-3 bg-brand rounded-2xl shadow-lg shadow-brand/20">
+               <div className="p-3 bg-brand rounded-2xl shadow-lg">
                   <Building2 className="w-6 h-6 text-white" />
                </div>
                <div>
-                  <h3 className="font-black text-slate-900 dark:text-slate-100 text-lg">Identité Institutionnelle</h3>
+                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Identité Institutionnelle</h3>
                   <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Logos et dénominations légales.</p>
                </div>
             </div>
@@ -281,14 +281,14 @@ export default function SettingsPage() {
 
         {/* Section 2 : Autorité de Signature */}
         <Card className="p-6 sm:p-10 border-none shadow-premium bg-white dark:bg-slate-900 rounded-2xl space-y-8 relative overflow-hidden group">
-            <div className="absolute bottom-0 right-0 w-40 h-40 bg-brand/10 rounded-full -mr-20 -mb-20 opacity-40 group-hover:scale-110 transition-transform duration-1000" />
+            <div className="absolute bottom-0 right-0 w-40 h-40 bg-brand/10 rounded-full -mr-20 -mb-20 opacity-40 transition-transform duration-1000" />
 
             <div className="flex items-center gap-4 relative z-10 pb-6 border-b border-slate-100 dark:border-slate-800">
-               <div className="p-3 bg-brand rounded-2xl shadow-lg shadow-brand/20">
+               <div className="p-3 bg-brand rounded-2xl shadow-lg">
                   <UserCircle className="w-6 h-6 text-white" />
                </div>
                <div>
-                  <h3 className="font-black text-slate-900 dark:text-slate-100 text-lg">Direction Technique</h3>
+                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Direction Technique</h3>
                   <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Validations du signataire officiel.</p>
                </div>
             </div>
@@ -342,21 +342,21 @@ export default function SettingsPage() {
         </Card>
 
         {/* Section 3 : Objectifs Strategiques KPIs */}
-        <Card className="p-6 sm:p-12 border-none shadow-2xl bg-slate-900 rounded-2xl lg:col-span-2 space-y-12 relative overflow-hidden group">
+        <Card className="p-6 sm:p-12 border-none shadow-md bg-slate-900 rounded-2xl lg:col-span-2 space-y-12 relative overflow-hidden group">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.1),transparent)] pointer-events-none" />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(59,130,246,0.1),transparent)] pointer-events-none" />
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="flex items-center gap-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-2xl shadow-amber-500/10 rotate-3 group-hover:rotate-0 transition-transform duration-500">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-md rotate-3 transition-transform duration-500">
                         <Target className="w-8 h-8 text-amber-500" />
                     </div>
                     <div>
-                        <h3 className="font-black text-white text-2xl tracking-tight">Objectifs mensuels</h3>
-                        <p className="text-white/30 text-xs font-black uppercase tracking-wider mt-2">Indicateurs clés (KPI)</p>
+                        <h3 className="font-bold text-white text-2xl tracking-tight">Objectifs mensuels</h3>
+                        <p className="text-white/30 text-xs font-bold uppercase tracking-wider mt-2">Indicateurs clés (KPI)</p>
                     </div>
                 </div>
-                <Badge className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 font-mono px-6 h-10 rounded-full tracking-widest">Synchronisé</Badge>
+                <Badge className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 font-mono px-6 h-10 rounded-full">Synchronisé</Badge>
             </div>
 
             <div className="grid md:grid-cols-3 gap-12 relative z-10">
@@ -368,7 +368,7 @@ export default function SettingsPage() {
                             type="number"
                             value={formData.targetInscriptions || 0}
                             onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-black text-amber-500 rounded-2xl text-center focus:ring-0 focus:border-amber-500/40 transition-all selection:bg-amber-500/30"
+                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-amber-500 rounded-2xl text-center focus:ring-0 focus:border-amber-500/40 transition-all selection:bg-amber-500/30"
                         />
                         <div className="absolute -bottom-1 left-8 right-8 h-1 bg-amber-500/20 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
                     </div>
@@ -382,7 +382,7 @@ export default function SettingsPage() {
                             type="number"
                             value={formData.targetAttestations || 0}
                             onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-black text-brand-light rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
+                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-brand-light rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
                         />
                         <div className="absolute -bottom-1 left-8 right-8 h-1 bg-brand/30 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
                     </div>
@@ -396,7 +396,7 @@ export default function SettingsPage() {
                             type="number"
                             value={formData.targetValidations || 0}
                             onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-black text-brand rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
+                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-brand rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
                         />
                         <div className="absolute -bottom-1 left-8 right-8 h-1 bg-brand/30 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
                     </div>
@@ -412,12 +412,12 @@ export default function SettingsPage() {
 
       {/* Confirmation Modale Ultra-Design */}
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-none shadow-2xl rounded-2xl max-w-[500px] p-0 overflow-hidden">
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-none shadow-md rounded-2xl max-w-[500px] p-0 overflow-hidden">
           <div className="bg-slate-900 p-6 sm:p-12 text-white flex flex-col items-center">
-             <div className="w-20 h-20 bg-white/10 rounded-2xl flex items-center justify-center mb-6 backdrop-blur-xl ring-1 ring-white/20">
+             <div className="w-20 h-20 bg-white/10 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-white/20">
                 <Save className="w-10 h-10 text-brand-light" />
              </div>
-             <AlertDialogTitle className="text-3xl font-black tracking-tight text-center">
+             <AlertDialogTitle className="text-3xl font-bold tracking-tight text-center">
                 Enregistrer les paramètres
              </AlertDialogTitle>
              <p className="text-slate-400 text-xs font-bold uppercase tracking-wider mt-2">Confirmation</p>
@@ -436,7 +436,7 @@ export default function SettingsPage() {
                         setShowConfirm(false);
                         void handleSave(e);
                     }}
-                    className="flex-1 h-16 rounded-2xl font-black shadow-2xl gap-3 transition-all"
+                    className="flex-1 h-16 rounded-2xl font-bold shadow-md gap-3 transition-all"
                     disabled={isSaving}
                 >
                     {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "Confirmer"}

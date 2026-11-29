@@ -124,15 +124,15 @@ export default function AdminCorrectionsPage() {
           {filtered.map((c) => (
             <Card
               key={c.id}
-              className="p-6 border-slate-100 dark:border-slate-800 dark:bg-slate-900 shadow-xl shadow-slate-200/50 dark:shadow-none hover:shadow-2xl transition-all duration-300 relative overflow-hidden group"
+              className="p-6 border-slate-100 dark:border-slate-800 dark:bg-slate-900 shadow-xl dark:shadow-none hover:shadow-md transition-all duration-300 relative overflow-hidden group"
             >
               <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 border border-slate-100 dark:border-slate-700 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 border border-slate-100 dark:border-slate-700 transition-transform">
                     <User className="w-6 h-6" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="font-black text-slate-900 dark:text-slate-100 tracking-tight">{c.user.name}</p>
+                    <p className="font-bold text-slate-900 dark:text-slate-100 tracking-tight">{c.user.name}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">{c.user.email}</p>
                   </div>
                 </div>
@@ -141,11 +141,11 @@ export default function AdminCorrectionsPage() {
 
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950 border border-rose-100 dark:border-rose-900">
-                  <p className="text-xs font-black text-rose-600 dark:text-rose-300 uppercase tracking-widest mb-1">Actuel ({c.field})</p>
+                  <p className="text-xs font-bold text-rose-600 dark:text-rose-300 mb-1">Actuel ({c.field})</p>
                   <p className="text-sm font-bold text-rose-900 dark:text-rose-100">{c.oldValue || "--"}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                  <p className="text-xs font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest mb-1">Souhaité</p>
+                  <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Souhaité</p>
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{c.newValue}</p>
                 </div>
               </div>

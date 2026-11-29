@@ -38,18 +38,18 @@ export function UserAuditLogs({ userId }: { userId: string }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 bg-white/5 rounded-[2rem] border border-white/10 border-dashed">
+      <div className="flex flex-col items-center justify-center py-12 bg-white/5 rounded-2xl border border-white/10 border-dashed">
         <Loader2 className="w-8 h-8 text-white/20 animate-spin mb-3" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Chargement de l'activité...</p>
+        <p className="text-xs font-bold text-slate-500">Chargement de l'activité...</p>
       </div>
     );
   }
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 bg-white/5 rounded-[2rem] border border-white/10 border-dashed">
+      <div className="flex flex-col items-center justify-center py-12 bg-white/5 rounded-2xl border border-white/10 border-dashed">
         <Activity className="w-8 h-8 text-white/10 mb-3" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Aucune donnée d'audit disponible</p>
+        <p className="text-xs font-bold text-slate-500">Aucune donnée d'audit disponible</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-3">
-      <h4 className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] mb-4 flex items-center gap-2">
+      <h4 className="text-xs font-bold text-slate-500 mb-4 flex items-center gap-2">
         <HistoryIcon className="w-3 h-3" /> Historique d'Audit (Récents)
       </h4>
       <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
@@ -79,7 +79,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                   <p className="text-xs font-bold text-white mb-0.5 uppercase tracking-wide group-hover:text-blue-400 transition-colors">
                     {log.action.replace(/_/g, ' ')}
                   </p>
-                  <div className="flex items-center gap-3 text-[10px] text-slate-500 font-medium italic">
+                  <div className="flex items-center gap-3 text-xs text-slate-500 font-medium italic">
                     <span className="flex items-center gap-1">
                       <Clock className="w-2.5 h-2.5" />
                       {format(new Date(log.timestamp), "d MMM yyyy, HH:mm", { locale: fr })}
@@ -93,7 +93,7 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                   </div>
                 </div>
               </div>
-              <div className="px-2 py-0.5 rounded-md bg-white/10 border border-white/5 text-[9px] font-black uppercase tracking-widest text-slate-400 group-hover:text-white transition-colors">
+              <div className="px-2 py-0.5 rounded-md bg-white/10 border border-white/5 text-xs font-bold text-slate-400 group-hover:text-white transition-colors">
                 {log.resource}
               </div>
             </div>
@@ -102,16 +102,16 @@ export function UserAuditLogs({ userId }: { userId: string }) {
                <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-4">
                   {log.oldValue && (
                     <div className="space-y-1">
-                      <p className="text-[8px] font-bold text-slate-600 uppercase">Avant</p>
-                      <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-black/20 p-1 text-[9px] text-slate-500">
+                      <p className="text-xs font-bold text-slate-600 uppercase">Avant</p>
+                      <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-black/20 p-1 text-xs text-slate-500">
                         {JSON.stringify(log.oldValue, null, 2)}
                       </pre>
                     </div>
                   )}
                   {log.newValue && (
                     <div className="space-y-1">
-                      <p className="text-[8px] font-bold text-emerald-600 uppercase tracking-tighter">Après</p>
-                      <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-emerald-500/5 p-1 text-[9px] text-emerald-400">
+                      <p className="text-xs font-bold text-emerald-600 uppercase tracking-tighter">Après</p>
+                      <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words rounded bg-emerald-500/5 p-1 text-xs text-emerald-400">
                         {JSON.stringify(log.newValue, null, 2)}
                       </pre>
                     </div>

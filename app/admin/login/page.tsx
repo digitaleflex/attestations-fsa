@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
           toast.error(translated);
         },
         onSuccess: (context) => {
-          // 🔐 Check if 2FA verification is required
+          // Check if 2FA verification is required
           if (context.data?.twoFactorRedirect) {
             toast.info("Vérification 2FA requise", {
               description: "Redirection vers la page de vérification...",
@@ -78,11 +78,11 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
-      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-brand/5 dark:bg-slate-950">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-md w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg transform hover:scale-105 transition-transform">
-            <span className="text-4xl">🔐</span>
+          <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4 shadow-sm bg-brand">
+            <span className="text-4xl"></span>
           </div>
           <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Administration FSA</h1>
           <p className="text-slate-500 text-sm mt-2">Espace réservé aux administrateurs</p>
@@ -150,7 +150,7 @@ export default function AdminLoginPage() {
 
           <Button
             type="submit"
-            className="w-full h-11 text-base font-semibold bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-md hover:shadow-lg transition-all"
+            className="w-full h-11 text-base font-semibold transition-colors bg-brand hover:bg-brand-dark"
             disabled={loading}
           >
             {loading ? (

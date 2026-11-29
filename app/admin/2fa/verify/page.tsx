@@ -142,10 +142,10 @@ export default function Admin2FAVerifyPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand/5 via-brand/10 to-brand/15 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
-      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-brand/5 dark:bg-slate-950">
+      <Card className="bg-white dark:bg-slate-900 rounded-2xl shadow-md w-full max-w-md px-10 py-12 border border-brand/20 dark:border-slate-700">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+          <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4 shadow-lg bg-amber-500">
             <Shield className="w-12 h-12 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Vérification 2FA</h1>
@@ -192,7 +192,7 @@ export default function Admin2FAVerifyPage() {
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
                   placeholder="000000"
-                  className="mt-1.5 h-11 text-center text-2xl tracking-widest font-mono"
+                  className="mt-1.5 h-11 text-center text-2xl font-mono"
                 />
               </div>
               <Button
@@ -249,7 +249,7 @@ export default function Admin2FAVerifyPage() {
                       value={emailCode}
                       onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
                       placeholder="000000"
-                      className="mt-1.5 h-11 text-center text-2xl tracking-widest font-mono"
+                      className="mt-1.5 h-11 text-center text-2xl font-mono"
                     />
                     <p className="text-xs text-gray-500 mt-2">
                       Valide pendant 5 minutes

@@ -75,7 +75,7 @@ const STATUS_DOTS: Record<StatusTone, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   danger: "bg-rose-500",
-  info: "bg-blue-500",
+  info: "bg-brand",
   neutral: "bg-slate-300 dark:bg-slate-600",
 };
 
@@ -177,7 +177,7 @@ export default function AdminExamsPage() {
                 variant={view === 'grid' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setView('grid')}
-                className={`rounded-lg h-9 px-3 ${view === 'grid' ? 'bg-brand shadow-brand/20' : 'text-slate-400'}`}
+                className={`rounded-lg h-9 px-3 ${view === 'grid' ? 'bg-brand' : 'text-slate-400'}`}
             >
                 <LayoutGrid className="w-4 h-4 mr-2" />
                 Grille
@@ -186,7 +186,7 @@ export default function AdminExamsPage() {
                 variant={view === 'list' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setView('list')}
-                className={`rounded-lg h-9 px-3 ${view === 'list' ? 'bg-brand shadow-brand/20' : 'text-slate-400'}`}
+                className={`rounded-lg h-9 px-3 ${view === 'list' ? 'bg-brand' : 'text-slate-400'}`}
             >
                 <List className="w-4 h-4 mr-2" />
                 Liste
@@ -212,7 +212,7 @@ export default function AdminExamsPage() {
             const StatusIcon = config.icon;
 
             return (
-              <Card key={exam.id} className="group relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-brand/30 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-brand/10 hover:-translate-y-1">
+              <Card key={exam.id} className="group relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-brand/30 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md">
                 <div className={`h-1.5 w-full ${config.dot}`} />
 
                 <div className="p-8 flex flex-col h-full">
@@ -226,7 +226,7 @@ export default function AdminExamsPage() {
                                 <MoreVertical className="w-5 h-5 text-slate-400" />
                             </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-2xl">
+                            <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-md">
                                 <DropdownMenuItem asChild className="rounded-xl focus:bg-slate-50 transition-colors">
                                     <Link href={`/admin/exams/${exam.id}/edit`} className="flex items-center gap-3 font-bold text-slate-700 dark:text-slate-200 py-2.5">
                                         <Edit className="w-4 h-4 text-slate-400" />
@@ -254,7 +254,7 @@ export default function AdminExamsPage() {
                     <div className="space-y-2 mb-6">
                         <div className="flex items-center gap-2">
                             <Badge variant="outline" className={`h-2 w-2 rounded-full p-0 border-none ${config.dot} animate-pulse`} />
-                            <span className="text-xs uppercase font-bold tracking-widest text-slate-400">{config.label}</span>
+                            <span className="text-xs font-bold text-slate-400">{config.label}</span>
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 leading-tight group-hover:text-brand transition-colors min-h-[3rem] line-clamp-2">
                             {exam.title}
@@ -271,14 +271,14 @@ export default function AdminExamsPage() {
 
                     <div className="grid grid-cols-2 gap-4 mb-8 pt-4 border-t border-slate-50 dark:border-slate-800">
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
                                 <Users className="w-3 h-3" />
                                 Candidats
                             </p>
                             <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{exam._count.sessions}</p>
                         </div>
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
                                 <ClipboardCheck className="w-3 h-3" />
                                 Score Max
                             </p>
@@ -315,10 +315,10 @@ export default function AdminExamsPage() {
                <table className="w-full text-left border-collapse">
                  <thead>
                    <tr className="bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
-                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-slate-400">Épreuve</th>
-                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-slate-400">Statut</th>
-                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-slate-400">Points</th>
-                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-slate-400 text-right">Actions</th>
+                     <th className="px-8 py-5 text-xs font-bold text-slate-400">Épreuve</th>
+                     <th className="px-8 py-5 text-xs font-bold text-slate-400">Statut</th>
+                     <th className="px-8 py-5 text-xs font-bold text-slate-400">Points</th>
+                     <th className="px-8 py-5 text-xs font-bold text-slate-400 text-right">Actions</th>
                    </tr>
                  </thead>
                  <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
@@ -388,7 +388,7 @@ export default function AdminExamsPage() {
                             </div>
                             <div className="min-w-0">
                                <h3 className="font-bold text-slate-900 dark:text-slate-100 truncate pr-4">{exam.title}</h3>
-                               <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mt-1">
+                               <p className="text-xs font-bold text-slate-400 leading-none mt-1">
                                  {exam.session || "Session Libre"} • {exam.type === 'MOCK' ? 'Blanc' : 'Officiel'}
                                </p>
                             </div>
@@ -420,9 +420,9 @@ export default function AdminExamsPage() {
                       <div className="flex items-center justify-between pt-4 border-t border-slate-50 dark:border-slate-800">
                          <div className="flex items-center gap-2">
                             <div className={`h-2 w-2 rounded-full ${config.dot}`} />
-                            <span className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300">{config.label}</span>
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{config.label}</span>
                          </div>
-                         <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{exam.totalPoints} Points</span>
+                         <span className="text-xs font-bold text-slate-400">{exam.totalPoints} Points</span>
                       </div>
                    </Card>
                  )
@@ -433,7 +433,7 @@ export default function AdminExamsPage() {
       )}
 
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-2xl rounded-2xl p-8">
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-md rounded-2xl p-8">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-rose-600 font-bold text-2xl">
               <Trash2 className="w-8 h-8" />
@@ -455,7 +455,7 @@ export default function AdminExamsPage() {
                 e.preventDefault();
                 handleDelete();
               }}
-              className="rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold px-8 h-12 shadow-lg shadow-rose-200 transition-all hover:scale-105"
+              className="rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold px-8 h-12 shadow-lg shadow-rose-200 transition-all"
               disabled={isDeleting}
             >
               {isDeleting ? (

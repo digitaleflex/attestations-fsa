@@ -97,7 +97,7 @@ const STATUS_OPTIONS = [
 const CATEGORY_META: Record<string, { label: string; className: string }> = {
   FORMATION_INSCRIPTION: {
     label: "Inscription formation",
-    className: "bg-indigo-50 text-indigo-700 border-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-900",
+    className: "bg-slate-50 text-slate-700 border-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-900",
   },
   CONTACT: {
     label: "Contact",
@@ -620,7 +620,7 @@ export default function AdminContactsPage() {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                <p className="text-xs font-bold text-slate-400">
                   Message
                 </p>
                 <div className="max-h-[40vh] overflow-y-auto rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 p-5 text-sm leading-relaxed whitespace-pre-wrap">

@@ -56,7 +56,7 @@ export default async function AdminUserProfilePage({
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xl font-black text-brand-dark dark:text-brand"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xl font-bold text-brand-dark dark:text-brand"
           >
             {initialsOf(user.name, user.email)}
           </span>
