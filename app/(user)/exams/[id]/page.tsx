@@ -307,19 +307,19 @@ export default function ExamSessionPage() {
             : "Sauvegarde automatique";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-slate-50">
       <div aria-live="assertive" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
       <header className="bg-white border-b shadow-sm sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center">
+            <div className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-brand">
               <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div className="min-w-0">
               <h1 className="font-bold text-slate-800 text-sm sm:text-base truncate">{exam.name}</h1>
-              <p className="text-[10px] sm:text-xs text-slate-500">
+              <p className="text-xs sm:text-xs text-slate-500">
                 Partie {currentPart} sur {hasPart3 ? 3 : 2}
               </p>
             </div>

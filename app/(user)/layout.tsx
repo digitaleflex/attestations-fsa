@@ -27,6 +27,7 @@ import {
 import { authClient, signOut } from "@/lib/auth-client";
 import NotificationBell from "@/components/NotificationBell";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { CandidateTabBar } from "@/components/CandidateTabBar";
 import {
   Sheet,
   SheetContent,
@@ -97,7 +98,7 @@ export default function UserLayout({
       <div
         id="contenu-principal"
         tabIndex={-1}
-        className="min-h-screen bg-slate-50 focus:outline-none"
+        className="min-h-dvh bg-slate-50 focus:outline-none"
       >
         {children}
       </div>
@@ -114,11 +115,11 @@ export default function UserLayout({
   } */
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="flex min-h-dvh bg-slate-50 font-sans">
       {/* Sidebar Desktop */}
       <aside
         id="candidate-sidebar"
-        className={`hidden lg:flex flex-col bg-white border-r border-slate-200/60 shadow-[4px_0_24px_-10px_rgba(0,0,0,0.05)] transition-all duration-300 z-20 ${
+        className={`hidden lg:flex lg:sticky lg:top-0 lg:h-dvh flex-col bg-white border-r border-slate-200 transition-all duration-300 z-20 ${
           isSidebarOpen ? "w-64" : "w-20"
         }`}
       >
@@ -127,7 +128,7 @@ export default function UserLayout({
             className="flex items-center gap-3 overflow-hidden"
             title="Ferme Agro-piscicole St Andre"
           >
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center text-white font-bold shadow-sm">
+            <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-sm bg-brand">
               FSA
             </div>
             {isSidebarOpen && (
@@ -135,7 +136,7 @@ export default function UserLayout({
                 <span className="font-bold text-slate-800 tracking-tight whitespace-nowrap text-xs">
                   Agro-piscicole
                 </span>
-                <span className="text-[10px] text-slate-600 font-medium uppercase tracking-wider">
+                <span className="text-xs text-slate-600 font-medium uppercase tracking-wider">
                   St Andre
                 </span>
               </div>
@@ -173,7 +174,7 @@ export default function UserLayout({
                 <div
                   className={`flex items-center gap-3.5 px-3 py-3 rounded-xl transition-all duration-300 group ${
                     isActive
-                      ? "bg-brand text-white shadow-md shadow-brand/25 scale-100"
+                      ? "bg-brand text-white shadow-md scale-100"
                       : "text-slate-500 hover:bg-slate-50 hover:text-slate-800 active:scale-95"
                   }`}
                   title={!isSidebarOpen ? item.name : undefined}
@@ -210,9 +211,9 @@ export default function UserLayout({
       </aside>
 
       {/* Main content wrapper */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Header (Top Navbar) */}
-        <header className="h-20 bg-white border-b border-slate-200/60 shadow-sm flex items-center justify-between px-6 lg:px-10 z-10 flex-shrink-0">
+        <header className="sticky top-0 z-30 h-14 lg:h-20 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-10 flex-shrink-0">
           <div className="flex items-center gap-4">
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
@@ -229,7 +230,7 @@ export default function UserLayout({
               <SheetContent
                 id="candidate-mobile-menu"
                 side="left"
-                className="flex w-80 max-w-[85vw] flex-col bg-white p-0 shadow-2xl sm:max-w-[85vw]"
+                className="flex w-80 max-w-[85vw] flex-col bg-white p-0 shadow-md sm:max-w-[85vw]"
                 overlayClassName="bg-slate-900/40 backdrop-blur-sm"
               >
                 <SheetTitle className="sr-only">Menu candidat</SheetTitle>
@@ -238,7 +239,7 @@ export default function UserLayout({
                 </SheetDescription>
                 <div className="flex h-20 flex-shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-dark text-sm font-bold text-white shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white shadow-md bg-brand">
                       FSA
                     </div>
                     <span className="font-bold tracking-tight text-slate-800">
@@ -297,19 +298,19 @@ export default function UserLayout({
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
-            <h2 className="hidden sm:block text-xl font-bold text-slate-800 tracking-tight">
+            <p className="text-base lg:text-xl font-bold text-slate-800">
               {menuItems.find(
                 (i) =>
                   pathname === i.href ||
                   (pathname && pathname.startsWith(`${i.href}/`)),
-              )?.name || "Espace Candidat"}
-            </h2>
+              )?.name || "Espace candidat"}
+            </p>
           </div>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 lg:gap-5">
             <NotificationBell />
-            <div className="flex items-center gap-3 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-default">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-brand/20 to-brand-accent/10 text-brand border border-brand/20 flex items-center justify-center font-bold text-sm shadow-inner">
+            <div className="hidden sm:flex items-center gap-3 bg-white px-3 py-1.5 rounded-full border border-slate-200 cursor-default">
+              <div className="w-9 h-9 rounded-full text-brand border border-brand/20 flex items-center justify-center font-bold text-sm shadow-inner bg-brand/20">
                 {user?.name?.charAt(0) || <User className="w-4 h-4" />}
               </div>
               <span className="hidden md:block text-sm font-semibold text-slate-700 pr-3">
@@ -329,12 +330,13 @@ export default function UserLayout({
           // contenu principal » réellement focusable (le conteneur est un
           // Palier de défilement, pas un élément focusable par défaut).
           tabIndex={-1}
-          className="flex-1 overflow-y-auto bg-slate-50/50 p-6 lg:p-10 relative scrollbar-hide focus:outline-none"
+          className="flex-1 bg-slate-50 px-4 pt-4 pb-24 sm:px-6 lg:p-10 focus:outline-none"
         >
-          <div className="mx-auto max-w-6xl animate-in slide-in-from-bottom-4 fade-in duration-500 ease-out pb-20">
+          <div className="mx-auto max-w-6xl">
             {children}
           </div>
         </main>
+        <CandidateTabBar />
       </div>
 
     </div>

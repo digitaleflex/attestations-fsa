@@ -122,7 +122,7 @@ export default function UserResultsPage() {
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
             Mes Résultats
           </h1>
           <p className="text-slate-600 text-sm font-medium mt-1">
@@ -162,7 +162,7 @@ export default function UserResultsPage() {
               >
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                    <span className="text-xs font-bold text-slate-500">
                       {card.label}
                     </span>
                     <div
@@ -174,7 +174,7 @@ export default function UserResultsPage() {
                       <card.icon className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="text-2xl font-black text-slate-800 tracking-tight">
+                  <p className="text-2xl font-bold text-slate-800 tracking-tight">
                     {card.value}
                   </p>
                 </CardContent>
@@ -254,7 +254,7 @@ export default function UserResultsPage() {
                             </h3>
                             <Badge
                               className={cn(
-                                "rounded-full border-none text-[10px] font-black uppercase tracking-wider",
+                                "rounded-full border-none text-xs font-bold uppercase tracking-wider",
                                 !isGraded
                                   ? "bg-amber-50 text-amber-700"
                                   : !gradesVisible
@@ -273,7 +273,7 @@ export default function UserResultsPage() {
                                     : "Échoué"}
                             </Badge>
                           </div>
-                          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-1.5">
+                          <p className="text-xs font-semibold text-slate-500 mt-1 flex items-center gap-1.5">
                             <Clock className="w-3 h-3" aria-hidden="true" />
                             {formatDate(result.completedAt)}
                           </p>
@@ -283,7 +283,7 @@ export default function UserResultsPage() {
                             <>
                               <p
                                 className={cn(
-                                  "text-3xl font-black tracking-tight",
+                                  "text-3xl font-bold tracking-tight",
                                   passed
                                     ? "text-emerald-600"
                                     : "text-rose-600",
@@ -291,16 +291,16 @@ export default function UserResultsPage() {
                               >
                                 {pct}%
                               </p>
-                              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                              <p className="text-xs font-bold text-slate-500">
                                 Seuil {result.passingScore}%
                               </p>
                             </>
                           ) : isGraded ? (
-                            <p className="text-sm font-black uppercase tracking-widest text-slate-500">
+                            <p className="text-sm font-bold text-slate-500">
                               Notes masquées
                             </p>
                           ) : (
-                            <p className="text-sm font-black uppercase tracking-widest text-amber-600">
+                            <p className="text-sm font-bold text-amber-600">
                               En attente
                             </p>
                           )}
@@ -318,8 +318,8 @@ export default function UserResultsPage() {
                             : !gradesVisible
                               ? "bg-slate-400"
                               : passed
-                                ? "bg-gradient-to-r from-emerald-600 to-teal-600"
-                                : "bg-gradient-to-r from-rose-600 to-orange-600",
+                                ? "bg-emerald-600"
+                                : "bg-rose-600",
                         )}
                       />
 
@@ -331,7 +331,7 @@ export default function UserResultsPage() {
                               key={part.label}
                               className="bg-slate-50/70 rounded-xl p-3 border border-slate-100"
                             >
-                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                              <p className="text-xs font-bold text-slate-500 mb-1">
                                 {part.label}
                               </p>
                               <p className="text-sm font-bold text-slate-700">

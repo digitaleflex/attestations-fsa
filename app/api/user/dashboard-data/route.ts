@@ -84,6 +84,8 @@ export async function GET(request: Request) {
           role: true,
           gender: true,
           emailVerified: true,
+          // Code FSA personnel : l'équivalent du numéro de candidat.
+          fsaCode: true,
           createdAt: true,
           examId: true,
           reclamations: {

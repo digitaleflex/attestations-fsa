@@ -338,7 +338,7 @@ export default function UserProfilePage() {
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       {/* En-tête */}
-      <Card className="p-6 bg-gradient-to-r from-brand to-brand-dark text-white shadow-xl">
+      <Card className="p-6 text-white shadow-xl bg-brand">
         <div className="flex items-center gap-6">
           <div className="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-md">
             <User className="w-10 h-10" />
@@ -371,7 +371,7 @@ export default function UserProfilePage() {
                 <Button
                   onClick={handleSubmit}
                   disabled={updateMutation.isPending}
-                  className="bg-brand shadow-lg shadow-brand/20"
+                  className="bg-brand shadow-lg"
                 >
                   <Save className="w-4 h-4 mr-2" /> Enregistrer
                 </Button>

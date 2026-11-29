@@ -157,10 +157,10 @@ function CountdownUnit({
     <div className={cn("rounded-xl px-2 py-3 text-center ring-1", className)}>
       {/* Chiffres purement décoratifs pour l'assistance : la phrase live plus
           bas porte la même information, une fois par minute. */}
-      <span aria-hidden="true" className="block font-mono text-2xl font-black tabular-nums leading-none sm:text-3xl">
+      <span aria-hidden="true" className="block font-mono text-2xl font-bold tabular-nums leading-none sm:text-3xl">
         {padCountdown(value)}
       </span>
-      <span aria-hidden="true" className="mt-1.5 block text-[10px] font-bold uppercase tracking-widest opacity-70">
+      <span aria-hidden="true" className="mt-1.5 block text-xs font-bold opacity-70">
         {label}
       </span>
     </div>
@@ -275,7 +275,7 @@ export function CountdownTimer({
             <div className="flex items-start gap-2">
               <Sunrise className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <dt className="text-xs font-bold text-slate-400">
                   Ouverture
                 </dt>
                 <dd className="font-semibold text-slate-700">
@@ -291,7 +291,7 @@ export function CountdownTimer({
             <div className="flex items-start gap-2">
               <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <dt className="text-xs font-bold text-slate-400">
                   Début prévu
                 </dt>
                 <dd className="font-semibold text-slate-700">
@@ -304,7 +304,7 @@ export function CountdownTimer({
             <div className="flex items-start gap-2">
               <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <dt className="text-xs font-bold text-slate-400">
                   Durée
                 </dt>
                 <dd className="font-semibold text-slate-700">{durationLabel}</dd>
@@ -313,7 +313,7 @@ export function CountdownTimer({
           )}
         </dl>
 
-        <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
+        <p className="text-xs font-medium text-slate-400">
           Horaires affichés en {APP_TIMEZONE_LABEL}
         </p>
 
@@ -329,7 +329,7 @@ export function CountdownTimer({
               href={`/exams/${examId}`}
               className={buttonVariants({
                 className:
-                  "h-12 w-full gap-2 rounded-xl bg-brand font-bold text-white shadow-lg shadow-brand/20 transition-colors hover:bg-brand-dark",
+                  "h-12 w-full gap-2 rounded-xl bg-brand font-bold text-white shadow-lg transition-colors hover:bg-brand-dark",
               })}
               // Le titre seul est ambigu : on nomme l'épreuve visée.
               aria-label={`Commencer l'épreuve « ${examName} »`}

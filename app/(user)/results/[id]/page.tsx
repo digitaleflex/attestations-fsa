@@ -252,7 +252,7 @@ export default function ResultDetailPage() {
                 <Badge
                   variant="outline"
                   className={cn(
-                    "rounded-full p-0 px-3 text-[10px] font-black uppercase tracking-wider",
+                    "rounded-full p-0 px-3 text-xs font-bold uppercase tracking-wider",
                     isMock
                       ? "bg-blue-50 text-blue-600 border-blue-100"
                       : "bg-amber-50 text-amber-600 border-amber-100",
@@ -262,7 +262,7 @@ export default function ResultDetailPage() {
                 </Badge>
                 <Badge
                   className={cn(
-                    "rounded-full border-none text-[10px] font-black uppercase tracking-wider",
+                    "rounded-full border-none text-xs font-bold uppercase tracking-wider",
                     !isCorrected
                       ? "bg-slate-100 text-slate-600"
                       : !showResults
@@ -281,10 +281,10 @@ export default function ResultDetailPage() {
                         : "Échoué"}
                 </Badge>
               </div>
-              <h1 className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight leading-tight">
+              <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight leading-tight">
                 {examTitle}
               </h1>
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest mt-2 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-slate-500 mt-2 flex items-center gap-1.5">
                 <Clock className="w-3 h-3" aria-hidden="true" />
                 {STATUS_LABELS[data.status] || data.status}
               </p>
@@ -295,21 +295,21 @@ export default function ResultDetailPage() {
                 <>
                   <p
                     className={cn(
-                      "text-5xl font-black tracking-tight",
+                      "text-5xl font-bold tracking-tight",
                       passed ? "text-emerald-600" : "text-rose-600",
                     )}
                   >
                     {displayScore}
                     <span className="text-2xl align-top">%</span>
                   </p>
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
+                  <p className="text-xs font-bold text-slate-500 mt-1">
                     Seuil {passingScore}%
                   </p>
                 </>
               ) : (
                 <div className="flex flex-col items-center text-slate-500">
                   <Hourglass className="w-10 h-10 mb-1" aria-hidden="true" />
-                  <p className="text-[10px] font-bold uppercase tracking-widest">
+                  <p className="text-xs font-bold">
                     {isCorrected && !showResults
                       ? "Notes masquées"
                       : "En correction"}
@@ -326,8 +326,8 @@ export default function ResultDetailPage() {
               className="mt-6"
               indicatorClassName={
                 passed
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-600"
-                  : "bg-gradient-to-r from-rose-600 to-orange-600"
+                  ? "bg-emerald-600"
+                  : "bg-rose-600"
               }
             />
           )}
@@ -347,14 +347,14 @@ export default function ResultDetailPage() {
               >
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                    <span className="text-xs font-bold text-slate-500">
                       {part.label}
                     </span>
                     <span className="text-xs font-bold text-slate-600">
                       {pct}%
                     </span>
                   </div>
-                  <p className="text-2xl font-black text-slate-800">
+                  <p className="text-2xl font-bold text-slate-800">
                     {score}
                     <span className="text-base text-slate-500 font-bold">
                       {" "}
@@ -384,10 +384,10 @@ export default function ResultDetailPage() {
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                  <p className="text-xs font-bold text-slate-500">
                     Note de stage
                   </p>
-                  <p className="text-xl font-black text-slate-800">
+                  <p className="text-xl font-bold text-slate-800">
                     {data.internshipScore}
                   </p>
                 </div>
@@ -405,10 +405,10 @@ export default function ResultDetailPage() {
                   )}
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                  <p className="text-xs font-bold text-slate-500">
                     Moyenne globale
                   </p>
-                  <p className="text-xl font-black text-slate-800">
+                  <p className="text-xl font-bold text-slate-800">
                     {Math.round(data.finalScore ?? 0)}%
                   </p>
                 </div>
@@ -421,12 +421,12 @@ export default function ResultDetailPage() {
       {/* Dates */}
       <Card className="rounded-2xl border border-slate-100 bg-white shadow-sm">
         <CardContent className="p-6">
-          <h2 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+          <h2 className="text-sm font-bold text-slate-500 mb-4 flex items-center gap-2">
             <CalendarDays className="w-4 h-4" /> Chronologie
           </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div>
-              <dt className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <dt className="text-xs font-bold text-slate-500">
                 Commencé le
               </dt>
               <dd className="font-semibold text-slate-700 mt-1">
@@ -434,7 +434,7 @@ export default function ResultDetailPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <dt className="text-xs font-bold text-slate-500">
                 Soumis le
               </dt>
               <dd className="font-semibold text-slate-700 mt-1">
@@ -442,7 +442,7 @@ export default function ResultDetailPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <dt className="text-xs font-bold text-slate-500">
                 Corrigé le
               </dt>
               <dd className="font-semibold text-slate-700 mt-1">

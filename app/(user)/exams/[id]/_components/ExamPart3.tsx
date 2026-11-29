@@ -45,7 +45,7 @@ export function ExamPart3({
 
       {!showSubject ? (
         <div className="text-center py-10 sm:py-16 px-2">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-4 bg-amber-500">
             <Eye className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
           </div>
           <h3 className="text-lg sm:text-xl font-bold text-slate-800 mb-2">Prêt à découvrir le sujet ?</h3>
@@ -56,7 +56,7 @@ export function ExamPart3({
           <Button
             onClick={() => setShowSubject(true)}
             size="lg"
-            className="gap-2 bg-gradient-to-r from-amber-600 to-orange-600 w-full sm:w-auto h-12 sm:h-11 text-base sm:text-sm"
+            className="gap-2 w-full sm:w-auto h-12 sm:h-11 text-base sm:text-sm bg-amber-600"
           >
             <Eye className="w-5 h-5" />
             Découvrir le sujet
@@ -129,7 +129,7 @@ export function ExamPart3({
             </Button>
             <Button
               onClick={onSubmit}
-              className="gap-2 bg-gradient-to-r from-emerald-600 to-blue-600 h-12 sm:h-10 text-base sm:text-sm flex-1 sm:flex-none"
+              className="gap-2 h-12 sm:h-10 text-base sm:text-sm flex-1 sm:flex-none bg-emerald-600"
               // #130 m10 — une partie 3 vide reste soumissible (l'admin note 0) :
               // bloquer ici empêcherait tout candidat sans composition de terminer.
               disabled={isSubmitting}

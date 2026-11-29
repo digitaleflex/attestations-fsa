@@ -30,12 +30,12 @@ export function CorrectionModal({
 
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 shadow-[0_20px_50px_rgba(0,0,0,0.3)] border-none animate-in fade-in zoom-in-95 duration-300 bg-white">
+      <Card className="w-full max-w-md p-8 shadow-md border-none animate-in fade-in zoom-in-95 duration-300 bg-white">
         <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
                 <ShieldAlert className="w-5 h-5 text-blue-600" />
             </div>
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">Signaler une erreur</h3>
+            <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Signaler une erreur</h3>
         </div>
         
         <p className="text-sm text-slate-600 leading-relaxed mb-8 bg-slate-50 p-4 rounded-xl border border-slate-100">
@@ -69,11 +69,11 @@ export function CorrectionModal({
             ANNULER
           </Button>
           <Button
-            className="flex-1 h-12 bg-blue-600 hover:bg-blue-700 rounded-xl font-black text-white shadow-lg shadow-blue-600/20"
+            className="flex-1 h-12 bg-brand hover:bg-brand-dark rounded-xl font-bold text-white shadow-lg"
             onClick={onSubmit}
             disabled={isPending}
           >
-            {isPending ? "ENVOI EN COURS..." : "VALIDER"}
+            {isPending ? "Envoi en cours…" : "Valider"}
           </Button>
         </div>
       </Card>

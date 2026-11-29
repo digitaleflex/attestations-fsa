@@ -65,15 +65,15 @@ export default function NotificationBell() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "ATTESTATION_VALIDATED": return "✅";
-      case "ATTESTATION_REJECTED": return "❌";
-      case "EXAM_RESULT_PUBLISHED": return "📝";
-      case "INTERNSHIP_ACCEPTED": return "🎯";
-      case "INTERNSHIP_REJECTED": return "🚫";
-      case "CORRECTION_APPROVED": return "✏️";
-      case "CORRECTION_REJECTED": return "⚠️";
-      case "SUPPORT_REPLY": return "💬";
-      default: return "📢";
+      case "ATTESTATION_VALIDATED": return "";
+      case "ATTESTATION_REJECTED": return "";
+      case "EXAM_RESULT_PUBLISHED": return "";
+      case "INTERNSHIP_ACCEPTED": return "";
+      case "INTERNSHIP_REJECTED": return "";
+      case "CORRECTION_APPROVED": return "✏";
+      case "CORRECTION_REJECTED": return "⚠";
+      case "SUPPORT_REPLY": return "";
+      default: return "";
     }
   };
 
@@ -111,7 +111,7 @@ export default function NotificationBell() {
       >
         <Bell className={`w-5 h-5 transition-colors ${unreadCount > 0 ? "text-emerald-600" : "text-slate-500"}`} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 flex items-center justify-center bg-rose-500 text-white text-[10px] font-bold rounded-full px-1 animate-pulse">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 flex items-center justify-center bg-rose-500 text-white text-xs font-bold rounded-full px-1 animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -125,17 +125,17 @@ export default function NotificationBell() {
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="fixed sm:absolute right-4 sm:right-0 top-20 sm:top-12 w-[calc(100vw-2rem)] sm:w-[420px] max-h-[calc(100vh-120px)] sm:max-h-[550px] bg-white rounded-[2rem] shadow-[0_30px_90px_-15px_rgba(0,0,0,0.3)] border border-slate-200 overflow-hidden z-[9999] animate-in fade-in zoom-in-95 slide-in-from-top-4 duration-300">
+          <div className="fixed sm:absolute right-4 sm:right-0 top-20 sm:top-12 w-[calc(100vw-2rem)] sm:w-[420px] max-h-[calc(100vh-120px)] sm:max-h-[550px] bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden z-[9999] animate-in fade-in zoom-in-95 slide-in-from-top-4 duration-300">
             {/* Header */}
             <div className="flex items-center justify-between px-7 py-6 border-b border-slate-100 bg-white sticky top-0 z-10">
               <div>
-                <h3 className="font-black text-slate-900 text-sm tracking-tight">Notifications</h3>
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Alertes & Mises à jour</p>
+                <h3 className="font-bold text-slate-900 text-sm tracking-tight">Notifications</h3>
+                <p className="text-xs font-bold text-slate-400 mt-0.5">Alertes & Mises à jour</p>
               </div>
               {unreadCount > 0 && (
                 <button
                   onClick={() => markAllReadMutation.mutate()}
-                  className="text-[10px] font-black uppercase text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                  className="text-xs font-bold uppercase text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   Tout marquer
@@ -150,7 +150,7 @@ export default function NotificationBell() {
                   <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
                     <Bell className="w-8 h-8 text-slate-200" />
                   </div>
-                  <p className="text-sm text-slate-400 font-black uppercase tracking-widest text-[10px]">Aucune notification</p>
+                  <p className="text-sm text-slate-400 font-bold text-xs">Aucune notification</p>
                 </div>
               ) : (
                 notifData.notifications.map((notif: Notification) => (
@@ -163,11 +163,11 @@ export default function NotificationBell() {
                   >
                     <span className="text-2xl flex-shrink-0 mt-0.5">{getTypeIcon(notif.type)}</span>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-[13px] leading-snug tracking-tight ${!notif.isRead ? "font-black text-slate-900" : "text-slate-600 font-medium"}`}>
+                      <p className={`text-[13px] leading-snug tracking-tight ${!notif.isRead ? "font-bold text-slate-900" : "text-slate-600 font-medium"}`}>
                         {notif.title}
                       </p>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">{notif.message}</p>
-                      <p className="text-[10px] text-slate-300 font-black uppercase mt-2 tracking-widest">{formatRelativeTime(notif.createdAt)}</p>
+                      <p className="text-xs text-slate-300 font-bold mt-2">{formatRelativeTime(notif.createdAt)}</p>
                     </div>
                     {notif.link && (
                       <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 flex-shrink-0 mt-1 transition-colors" />
@@ -185,7 +185,7 @@ export default function NotificationBell() {
               <Link
                 href="/notifications"
                 onClick={() => setIsOpen(false)}
-                className="block text-center text-[10px] font-black uppercase tracking-widest text-emerald-600 hover:bg-white hover:shadow-sm py-3 rounded-xl transition-all"
+                className="block text-center text-xs font-bold text-emerald-600 hover:bg-white hover:shadow-sm py-3 rounded-xl transition-all"
               >
                 Voir toutes les notifications →
               </Link>

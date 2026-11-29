@@ -219,9 +219,9 @@ export default function UserExamsPage() {
               setTab(t.key as "OFFICIAL" | "MOCK");
               setStatusFilter("all");
             }}
-            className={`h-10 rounded-xl px-5 text-xs font-black uppercase tracking-wider transition-all ${
+            className={`h-10 rounded-xl px-5 text-xs font-bold uppercase tracking-wider transition-all ${
               tab === t.key
-                ? "bg-brand text-white shadow-md shadow-brand/25"
+                ? "bg-brand text-white shadow-md"
                 : "text-slate-500 hover:bg-slate-50"
             }`}
           >
@@ -258,7 +258,7 @@ export default function UserExamsPage() {
         </Card>
         <Card className="p-4 bg-white shadow-sm border-l-4 border-l-purple-500">
           <p className="text-sm text-slate-500">Réussis</p>
-          <p className="text-2xl font-bold text-purple-600">
+          <p className="text-2xl font-bold text-slate-600">
             {data?.stats?.passed || 0}
           </p>
         </Card>
@@ -274,7 +274,7 @@ export default function UserExamsPage() {
         )}
       </div>
 
-      {/* ✅ SCHEDULED EXAMS: Countdown Section */}
+      {/* SCHEDULED EXAMS: Countdown Section */}
       {tab === "OFFICIAL" && scheduledLoading && (
         // Réservoir de la même hauteur que la section réelle : pas de saut de
         // mise en page quand les cartes arrivent.
@@ -290,7 +290,7 @@ export default function UserExamsPage() {
         scheduledData.exams.length > 0 && (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-brand">
                 <Calendar className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -393,7 +393,7 @@ export default function UserExamsPage() {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-brand to-brand-accent flex items-center justify-center flex-shrink-0 shadow-md">
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md bg-brand">
                       <BookOpen className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -424,7 +424,7 @@ export default function UserExamsPage() {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className={`${exam.type === "MOCK" ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-amber-50 text-amber-600 border-amber-100"} p-0 px-2 text-[10px] font-black uppercase`}
+                      className={`${exam.type === "MOCK" ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-amber-50 text-amber-600 border-amber-100"} p-0 px-2 text-xs font-bold uppercase`}
                     >
                       {exam.type === "MOCK" ? "BLANC" : "OFFICIEL"}
                     </Badge>

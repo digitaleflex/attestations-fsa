@@ -33,8 +33,8 @@ export function ExamPart2({
   return (
     <Card className="p-6 bg-white shadow-sm">
       <div className="flex items-center gap-2 mb-6">
-        <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-          <PenTool className="w-5 h-5 text-purple-600" />
+        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+          <PenTool className="w-5 h-5 text-slate-600" />
         </div>
         <div>
           <h2 className="text-xl font-bold text-slate-800">Partie 2 - Questions ouvertes</h2>
@@ -42,10 +42,10 @@ export function ExamPart2({
         </div>
       </div>
 
-      <Alert className="bg-purple-50 border-purple-200 mb-6">
-        <Eye className="w-4 h-4 text-purple-600" />
-        <AlertTitle className="text-purple-800">Visibilité Admin</AlertTitle>
-        <AlertDescription className="text-purple-700 text-sm">
+      <Alert className="bg-slate-50 border-slate-200 mb-6">
+        <Eye className="w-4 h-4 text-slate-600" />
+        <AlertTitle className="text-slate-800">Visibilité Admin</AlertTitle>
+        <AlertDescription className="text-slate-700 text-sm">
           Les administrateurs verront vos réponses lors de la correction. Soyez clair et précis.
         </AlertDescription>
       </Alert>
@@ -81,7 +81,7 @@ export function ExamPart2({
           {hasPart3 ? (
             <Button
               onClick={onNextPart}
-              className="gap-2 bg-gradient-to-r from-purple-600 to-amber-600 text-sm h-10"
+              className="gap-2 text-sm h-10 bg-brand"
             >
               Partie 3 - Étude de cas
               <ChevronRight className="w-4 h-4" />
@@ -90,7 +90,7 @@ export function ExamPart2({
             <Button
               onClick={onSubmit}
               disabled={isSubmitting}
-              className="gap-2 bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg shadow-emerald-200 text-sm h-10"
+              className="gap-2 shadow-lg shadow-emerald-200 text-sm h-10 bg-emerald-600"
             >
               <CheckCircle className="w-4 h-4" />
               {isSubmitting ? "Soumission…" : "Terminer l'examen"}

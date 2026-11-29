@@ -78,7 +78,7 @@ export default function UserInternshipsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-internships"] });
-      toast.success("✅ Candidature soumise !");
+      toast.success("Candidature soumise !");
       setIsDialogOpen(false);
       setFormData({ university: "", level: "", position: "", message: "", cvUrl: "" });
     },
@@ -119,7 +119,7 @@ export default function UserInternshipsPage() {
   // candidate garde toujours son repère, même quand la liste ne s'affiche pas.
   const pageTitle = (
     <header>
-      <h1 className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
+      <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
         Stages & Projets
       </h1>
       <p className="text-slate-600 text-sm font-medium mt-1">
@@ -312,7 +312,7 @@ export default function UserInternshipsPage() {
               <Card key={app.id} className="p-6 bg-white shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-amber-500">
                       <Briefcase className="w-6 h-6 text-white" />
                     </div>
                     <div>
