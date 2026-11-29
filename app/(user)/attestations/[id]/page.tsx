@@ -107,7 +107,7 @@ export default function AttestationPreviewPage() {
     setIsDownloading(true);
     try {
       if (!startOfficialPdfDownload(att.code)) {
-        toast.error("Le téléchargement a été bloqué par le navigateur : autorisez les pop-ups pour ce site.");
+        toast.error("Téléchargement impossible : le code de cette attestation est invalide.");
         return;
       }
       toast.success("Téléchargement du document officiel lancé.");
