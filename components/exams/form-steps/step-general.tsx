@@ -127,8 +127,8 @@ export function StepGeneral({ formData, updateFormData }: Props) {
             value={formData.type || "OFFICIAL"}
             onChange={(e) => updateFormData({ type: e.target.value as "OFFICIAL" | "MOCK" })}
           >
-            <option value="OFFICIAL">🎓 Examen Officiel (Génère une attestation)</option>
-            <option value="MOCK">📝 Examen Blanc (Entraînement uniquement)</option>
+            <option value="OFFICIAL">Examen Officiel (Génère une attestation)</option>
+            <option value="MOCK">Examen Blanc (Entraînement uniquement)</option>
           </select>
           <p className="text-xs text-slate-400 font-medium">
             Les examens blancs ne génèrent pas d&apos;attestation, même en cas de réussite.
@@ -170,7 +170,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
           />
         </div>
 
-        {/* ✅ PROGRAMMATION & STATUT */}
+        {/* PROGRAMMATION & STATUT */}
         <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
             <Calendar className="w-5 h-5 text-brand" />
@@ -270,10 +270,10 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                   value={formData.status}
                   onChange={(e) => handleStatusChange(e.target.value)}
                 >
-                  <option value="DRAFT">📝 Brouillon</option>
-                  <option value="SCHEDULED">📅 Programmé</option>
-                  <option value="PUBLISHED">✅ Publié (Disponible)</option>
-                  <option value="ARCHIVED">📦 Archivé</option>
+                  <option value="DRAFT">Brouillon</option>
+                  <option value="SCHEDULED">Programmé</option>
+                  <option value="PUBLISHED">Publié (Disponible)</option>
+                  <option value="ARCHIVED">Archivé</option>
                 </select>
               </div>
             </div>
@@ -306,7 +306,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
           </div>
         </div>
 
-        {/* ⚙️ PARAMÈTRES DE SESSION ET DURÉE */}
+        {/* ⚙PARAMÈTRES DE SESSION ET DURÉE */}
         <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-5">
           <div className="flex items-center gap-2 mb-1">
             <Info className="w-5 h-5 text-slate-600 dark:text-slate-300" />
@@ -369,7 +369,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                     }}
                     className="text-center font-bold"
                   />
-                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">HEURES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">Heures</p>
                 </div>
                 <span className="text-xl font-bold text-slate-300 mb-4">:</span>
                 <div className="flex-1">
@@ -390,7 +390,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                     }}
                     className="text-center font-bold"
                   />
-                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">MINUTES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">Minutes</p>
                 </div>
                 <span className="text-xl font-bold text-slate-300 mb-4">:</span>
                 <div className="flex-1">
@@ -411,14 +411,14 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                     }}
                     className="text-center font-bold"
                   />
-                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">SECONDES</p>
+                  <p className="text-xs text-center text-slate-400 mt-1 font-bold">Secondes</p>
                 </div>
               </div>
             </fieldset>
           </div>
         </div>
 
-        {/* 🏆 CONFIGURATION DE RÉUSSITE & OPTIONS */}
+        {/* CONFIGURATION DE RÉUSSITE & OPTIONS */}
         <div className="p-6 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-6">
           <div className="flex items-center gap-2 mb-2">
             <Target className="w-5 h-5 text-brand" />
@@ -431,7 +431,7 @@ export function StepGeneral({ formData, updateFormData }: Props) {
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
                   <Label className="text-sm font-bold text-slate-700 dark:text-slate-200">Seuil de Réussite</Label>
-                  <p className="text-xs text-slate-400 font-bold uppercase tracking-widest leading-tight">Note minimum sur 20 requise</p>
+                  <p className="text-xs text-slate-400 font-bold leading-tight">Note minimum sur 20 requise</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="relative w-24">

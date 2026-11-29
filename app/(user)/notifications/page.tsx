@@ -69,15 +69,15 @@ export default function NotificationsPage() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "ATTESTATION_VALIDATED": return "✅";
-      case "ATTESTATION_REJECTED": return "❌";
-      case "EXAM_RESULT_PUBLISHED": return "📝";
-      case "INTERNSHIP_ACCEPTED": return "🎯";
-      case "INTERNSHIP_REJECTED": return "🚫";
-      case "CORRECTION_APPROVED": return "✏️";
-      case "CORRECTION_REJECTED": return "⚠️";
-      case "SUPPORT_REPLY": return "💬";
-      default: return "📢";
+      case "ATTESTATION_VALIDATED": return "";
+      case "ATTESTATION_REJECTED": return "";
+      case "EXAM_RESULT_PUBLISHED": return "";
+      case "INTERNSHIP_ACCEPTED": return "";
+      case "INTERNSHIP_REJECTED": return "";
+      case "CORRECTION_APPROVED": return "✏";
+      case "CORRECTION_REJECTED": return "⚠";
+      case "SUPPORT_REPLY": return "";
+      default: return "";
     }
   };
 
@@ -125,16 +125,15 @@ export default function NotificationsPage() {
   // En-tête réutilisé dans les états nominal, d'erreur et de chargement :
   // le titre de la page ne disparaît jamais.
   const headerCard = (
-    <Card className="p-8 bg-gradient-to-br from-slate-900 to-slate-900 text-white shadow-2xl relative overflow-hidden border-none">
-      <div className="absolute top-[-20%] right-[-10%] w-64 h-64 bg-brand-light/20 rounded-full blur-3xl" aria-hidden="true" />
+    <Card className="p-8 text-white shadow-md relative overflow-hidden border-none bg-slate-900">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
         <div className="space-y-2">
-          <Badge className="bg-white/10 text-white border border-white/20 px-3 py-1 text-[10px] uppercase font-black tracking-widest mb-2">
+          <Badge className="bg-white/10 text-white border border-white/20 px-3 py-1 text-xs font-bold mb-2">
             Centre de notifications
           </Badge>
           <div className="flex items-center gap-3">
             <Bell className="w-8 h-8 text-brand-light" aria-hidden="true" />
-            <h1 className="text-3xl font-black tracking-tighter">Notifications</h1>
+            <h1 className="text-3xl font-bold tracking-tighter">Notifications</h1>
           </div>
           <p className="text-slate-200 font-medium">
             {unreadCount > 0
@@ -264,7 +263,7 @@ export default function NotificationsPage() {
                     <h3 className={`text-sm ${!notif.isRead ? "font-bold text-slate-800" : "font-semibold text-slate-700"}`}>
                       {notif.title}
                     </h3>
-                    <Badge variant="outline" className="text-[10px] font-medium">
+                    <Badge variant="outline" className="text-xs font-medium">
                       {getTypeLabel(notif.type)}
                     </Badge>
                     {!notif.isRead && (

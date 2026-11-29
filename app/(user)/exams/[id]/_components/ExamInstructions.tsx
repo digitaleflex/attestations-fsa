@@ -16,11 +16,11 @@ interface ExamInstructionsProps {
 
 export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart }: ExamInstructionsProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+    <div className="min-h-screen p-6 bg-slate-50">
       <div className="max-w-4xl mx-auto">
         <Card className="p-8 bg-white shadow-lg">
           <div className="text-center mb-8">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mx-auto mb-4">
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 bg-brand">
               <BookOpen className="w-10 h-10 text-white" />
             </div>
             <h1 className="text-3xl font-bold text-slate-800 mb-2">{exam.name}</h1>
@@ -53,7 +53,7 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
                   )}
                 </ul>
                 <p className="mt-3 font-semibold">
-                  🎯 Note minimale requise :{" "}
+                  Note minimale requise :{" "}
                   <span className="text-emerald-700 font-bold">
                     {exam.passingScore || 65}% soit {Math.round(((exam.passingScore || 65) / 100) * 20)}/20
                   </span>{" "}
@@ -64,19 +64,19 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
 
             <Alert className="bg-amber-50 border-amber-200">
               <AlertCircle className="w-5 h-5 text-amber-600" />
-              <AlertTitle className="text-amber-800">⚠️ Important - Partie 3 : Étude de cas</AlertTitle>
+              <AlertTitle className="text-amber-800">⚠Important - Partie 3 : Étude de cas</AlertTitle>
               <AlertDescription className="text-amber-700">
                 <div className="space-y-2 mt-2 text-sm">
-                  <p><strong>📋 Déroulement :</strong></p>
+                  <p><strong>Déroulement :</strong></p>
                   <ol className="list-decimal list-inside space-y-2 ml-2">
                     <li>Vous découvrirez d'abord le <strong>sujet de l'étude de cas</strong></li>
                     <li>Vous devrez rédiger vos réponses directement dans la zone de texte</li>
                     <li>
-                      <strong>🔍 Visibilité Admin :</strong> Les administrateurs pourront voir vos réponses
+                      <strong>Visibilité Admin :</strong> Les administrateurs pourront voir vos réponses
                       lors de la correction. Soyez clair et structuré.
                     </li>
                     <li>
-                      <strong>📝 Conseils :</strong>
+                      <strong>Conseils :</strong>
                       <ul className="list-disc list-inside ml-4 mt-1">
                         <li>Structurez votre réponse (introduction, développement, conclusion)</li>
                         <li>Justifiez vos choix et raisonnements</li>
@@ -87,21 +87,21 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
               </AlertDescription>
             </Alert>
 
-            <Alert className="bg-purple-50 border-purple-200">
-              <Save className="w-5 h-5 text-purple-600" />
-              <AlertTitle className="text-purple-800">Sauvegarde automatique</AlertTitle>
-              <AlertDescription className="text-purple-700">
+            <Alert className="bg-slate-50 border-slate-200">
+              <Save className="w-5 h-5 text-slate-600" />
+              <AlertTitle className="text-slate-800">Sauvegarde automatique</AlertTitle>
+              <AlertDescription className="text-slate-700">
                 Vos réponses sont sauvegardées automatiquement. En cas de problème technique,
                 vous pourrez reprendre où vous vous êtes arrêté.
               </AlertDescription>
             </Alert>
 
-            <Alert className="bg-indigo-50 border-indigo-200">
-              <ShieldCheck className="w-5 h-5 text-indigo-600" />
-              <AlertTitle className="text-indigo-800 font-bold uppercase tracking-wider">
-                🔒 CHARTE D&apos;INTÉGRITÉ ACADÉMIQUE - SESSION MOBILE
+            <Alert className="bg-slate-50 border-slate-200">
+              <ShieldCheck className="w-5 h-5 text-slate-600" />
+              <AlertTitle className="text-slate-800 font-bold uppercase tracking-wider">
+                CHARTE D&apos;INTÉGRITÉ ACADÉMIQUE - SESSION MOBILE
               </AlertTitle>
-              <AlertDescription className="text-indigo-700">
+              <AlertDescription className="text-slate-700">
                 <div className="space-y-4 mt-3">
                   <p className="font-bold underline decoration-indigo-300 text-sm">
                     Précautions obligatoires pour composer sur Smartphone :
@@ -114,16 +114,16 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
                       { strong: "Appui externe interdit", rest: " (IA, Recherche Google)" },
                     ] as const).map((rule, idx) => (
                       <li key={idx} className="flex items-center gap-2 text-xs">
-                        <span className="w-5 h-5 rounded-full bg-indigo-100 flex items-center justify-center text-[10px] shrink-0 font-bold">
+                        <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs shrink-0 font-bold">
                           {idx + 1}
                         </span>
                         <span><strong>{rule.strong}</strong>{rule.rest}</span>
                       </li>
                     ))}
                   </ul>
-                  <div className="p-4 bg-white/60 rounded-2xl border border-indigo-200 text-[11px] leading-relaxed">
+                  <div className="p-4 bg-white/60 rounded-2xl border border-slate-200 text-xs leading-relaxed">
                     <p className="mb-2">
-                      📱 <strong>AVIS AUX CANDIDATS SUR MOBILE :</strong> Votre navigation est surveillée.
+                      <strong>AVIS AUX CANDIDATS SUR MOBILE :</strong> Votre navigation est surveillée.
                       Un changement d&apos;onglet ou de fenêtre peut être détecté comme une tentative de fraude.
                     </p>
                     <p>Tout événement suspect est enregistré nominativement. Restez concentré jusqu&apos;à la fin.</p>
@@ -152,9 +152,9 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
               size="lg"
               disabled={!agreedToRules}
               className={cn(
-                "gap-3 px-12 h-14 text-lg font-black rounded-2xl transition-all duration-300 tracking-tighter",
+                "gap-3 px-12 h-14 text-lg font-bold rounded-2xl transition-all duration-300 tracking-tighter",
                 agreedToRules
-                  ? "bg-gradient-to-r from-red-600 to-rose-600 hover:scale-105 active:scale-95 shadow-xl shadow-red-200 text-white"
+                  ? "active:scale-95 shadow-xl shadow-red-200 text-white bg-red-600"
                   : "bg-slate-200 text-slate-400 grayscale cursor-not-allowed",
               )}
             >

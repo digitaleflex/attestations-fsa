@@ -97,7 +97,7 @@ export function ExamPart1({ questions, answers, totalPoints, onAnswerChange, onN
             ) : (
               <Button
                 onClick={onNextPart}
-                className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 text-sm h-10"
+                className="gap-2 text-sm h-10 bg-brand"
               >
                 Partie 2
                 <ChevronRight className="w-4 h-4" />

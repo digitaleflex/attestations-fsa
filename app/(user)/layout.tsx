@@ -118,7 +118,7 @@ export default function UserLayout({
       {/* Sidebar Desktop */}
       <aside
         id="candidate-sidebar"
-        className={`hidden lg:flex flex-col bg-white border-r border-slate-200/60 shadow-[4px_0_24px_-10px_rgba(0,0,0,0.05)] transition-all duration-300 z-20 ${
+        className={`hidden lg:flex flex-col bg-white border-r border-slate-200/60 shadow-md transition-all duration-300 z-20 ${
           isSidebarOpen ? "w-64" : "w-20"
         }`}
       >
@@ -127,7 +127,7 @@ export default function UserLayout({
             className="flex items-center gap-3 overflow-hidden"
             title="Ferme Agro-piscicole St Andre"
           >
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center text-white font-bold shadow-sm">
+            <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-sm bg-brand">
               FSA
             </div>
             {isSidebarOpen && (
@@ -135,7 +135,7 @@ export default function UserLayout({
                 <span className="font-bold text-slate-800 tracking-tight whitespace-nowrap text-xs">
                   Agro-piscicole
                 </span>
-                <span className="text-[10px] text-slate-600 font-medium uppercase tracking-wider">
+                <span className="text-xs text-slate-600 font-medium uppercase tracking-wider">
                   St Andre
                 </span>
               </div>
@@ -173,7 +173,7 @@ export default function UserLayout({
                 <div
                   className={`flex items-center gap-3.5 px-3 py-3 rounded-xl transition-all duration-300 group ${
                     isActive
-                      ? "bg-brand text-white shadow-md shadow-brand/25 scale-100"
+                      ? "bg-brand text-white shadow-md scale-100"
                       : "text-slate-500 hover:bg-slate-50 hover:text-slate-800 active:scale-95"
                   }`}
                   title={!isSidebarOpen ? item.name : undefined}
@@ -229,7 +229,7 @@ export default function UserLayout({
               <SheetContent
                 id="candidate-mobile-menu"
                 side="left"
-                className="flex w-80 max-w-[85vw] flex-col bg-white p-0 shadow-2xl sm:max-w-[85vw]"
+                className="flex w-80 max-w-[85vw] flex-col bg-white p-0 shadow-md sm:max-w-[85vw]"
                 overlayClassName="bg-slate-900/40 backdrop-blur-sm"
               >
                 <SheetTitle className="sr-only">Menu candidat</SheetTitle>
@@ -238,7 +238,7 @@ export default function UserLayout({
                 </SheetDescription>
                 <div className="flex h-20 flex-shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-dark text-sm font-bold text-white shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white shadow-md bg-brand">
                       FSA
                     </div>
                     <span className="font-bold tracking-tight text-slate-800">
@@ -309,7 +309,7 @@ export default function UserLayout({
           <div className="flex items-center gap-5">
             <NotificationBell />
             <div className="flex items-center gap-3 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-default">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-brand/20 to-brand-accent/10 text-brand border border-brand/20 flex items-center justify-center font-bold text-sm shadow-inner">
+              <div className="w-9 h-9 rounded-full text-brand border border-brand/20 flex items-center justify-center font-bold text-sm shadow-inner bg-brand/20">
                 {user?.name?.charAt(0) || <User className="w-4 h-4" />}
               </div>
               <span className="hidden md:block text-sm font-semibold text-slate-700 pr-3">

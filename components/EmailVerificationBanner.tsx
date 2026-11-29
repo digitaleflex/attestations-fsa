@@ -98,7 +98,7 @@ export function EmailVerificationBanner({ user }: EmailVerificationBannerProps) 
       </div>
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="sm:max-w-md rounded-[2rem] p-8 border-none shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-8 border-none shadow-md">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold text-slate-800 flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-emerald-500" />
@@ -125,7 +125,7 @@ export function EmailVerificationBanner({ user }: EmailVerificationBannerProps) 
               <Button 
                 onClick={handleVerify} 
                 disabled={isLoading || otp.length < 6}
-                className="h-12 w-full text-base font-bold bg-gradient-to-r from-emerald-500 to-blue-600 hover:from-emerald-600 hover:to-blue-700 shadow-lg shadow-emerald-500/20 rounded-xl"
+                className="h-12 w-full text-base font-bold shadow-lg rounded-xl bg-emerald-500 hover:bg-emerald-600"
               >
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Vérifier le code"}
               </Button>

@@ -68,14 +68,14 @@ export default function UpcomingExamsClient({ initialExams }: UpcomingExamsClien
   if (initialExams.length === 0) {
     return (
       <section className="w-full max-w-7xl px-5 py-16 sm:px-6 md:py-24">
-        <div className="mx-auto max-w-2xl overflow-hidden rounded-[2rem] border border-brand-line bg-white p-7 text-center shadow-sm sm:p-12 md:rounded-[2.5rem]">
+        <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-brand-line bg-white p-7 text-center shadow-sm sm:p-12 md:rounded-[2.5rem]">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-line/40">
             <GraduationCap className="h-9 w-9 text-brand-muted" aria-hidden="true" />
           </div>
-          <p className="mt-7 text-xs font-black uppercase tracking-[0.2em] text-brand">
+          <p className="mt-7 text-xs font-bold text-brand">
             Examens publics
           </p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight text-brand-ink sm:text-4xl">
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl">
             Aucune session à afficher
           </h1>
           <p className="mx-auto mt-4 max-w-lg text-sm font-medium leading-relaxed text-brand-muted sm:text-base">
@@ -96,11 +96,11 @@ export default function UpcomingExamsClient({ initialExams }: UpcomingExamsClien
   return (
     <section className="w-full max-w-7xl px-5 py-16 sm:px-6 md:py-24">
       <div className="mx-auto mb-10 max-w-3xl text-center md:mb-14">
-        <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-brand">
+        <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-xs font-bold text-brand">
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
           Calendrier public
         </div>
-        <h1 className="mt-6 text-4xl font-black tracking-tight text-brand-ink sm:text-5xl md:text-6xl">
+        <h1 className="mt-6 text-4xl font-bold tracking-tight text-brand-ink sm:text-5xl md:text-6xl">
           Sessions d’examen
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-base font-medium leading-relaxed text-brand-muted md:text-lg">
@@ -109,12 +109,12 @@ export default function UpcomingExamsClient({ initialExams }: UpcomingExamsClien
         </p>
       </div>
 
-      <div className="mx-auto mb-8 grid max-w-3xl gap-3 rounded-3xl border border-brand-line bg-white p-5 shadow-sm sm:grid-cols-3 sm:p-6" aria-label="Légende des statuts">
+      <div className="mx-auto mb-8 grid max-w-3xl gap-3 rounded-2xl border border-brand-line bg-white p-5 shadow-sm sm:grid-cols-3 sm:p-6" aria-label="Légende des statuts">
         {(Object.keys(statusPresentation) as PublicExamState[]).map((state) => (
           <div key={state} className="flex items-start gap-3 sm:block">
             <Badge
               variant="outline"
-              className={`shrink-0 rounded-full px-3 py-1 text-[9px] font-black uppercase tracking-widest ${statusPresentation[state].className}`}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${statusPresentation[state].className}`}
             >
               {statusPresentation[state].label}
             </Badge>
@@ -168,22 +168,21 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
       transition={{ duration: 0.4, delay: index * 0.1 }}
       className="group relative h-full"
     >
-      <div className="absolute -inset-1 rounded-[2.5rem] bg-gradient-to-br from-brand/15 to-brand-accent/10 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100" />
-      <div className="relative flex h-full flex-col rounded-[2rem] border border-brand-line bg-white p-6 shadow-sm transition duration-500 hover:-translate-y-1 hover:border-brand/30 hover:shadow-xl hover:shadow-brand/5 sm:p-7">
+      <div className="relative flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition duration-500 hover:border-brand/30 hover:shadow-xl sm:p-7">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Badge
             variant="outline"
-            className={`rounded-full px-3 py-1 text-[9px] font-black uppercase tracking-widest ${presentation.className}`}
+            className={`rounded-full px-3 py-1 text-xs font-bold ${presentation.className}`}
           >
             {presentation.label}
           </Badge>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-brand-muted">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-muted">
             <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
             {formattedDuration}
           </span>
         </div>
 
-        <h2 className="text-xl font-black leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-2xl">
+        <h2 className="text-xl font-bold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-2xl">
           {exam.name || exam.title}
         </h2>
         {exam.description && (
@@ -215,7 +214,7 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
                 Session ouverte — connectez-vous avec votre compte candidat
                 pour passer l’examen.
               </p>
-              <Button asChild className="h-14 min-h-14 w-full gap-2 rounded-2xl font-black">
+              <Button asChild className="h-14 min-h-14 w-full gap-2 rounded-2xl font-bold">
                 <Link href="/auth">
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   Se connecter pour passer l’examen
@@ -224,7 +223,7 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
               </Button>
             </div>
           ) : (
-            <div className="flex min-h-14 items-center justify-center rounded-2xl border border-brand-line bg-brand-line/40 px-4 text-center text-xs font-black uppercase tracking-wide text-brand-muted">
+            <div className="flex min-h-14 items-center justify-center rounded-2xl border border-brand-line bg-brand-line/40 px-4 text-center text-xs font-bold uppercase tracking-wide text-brand-muted">
               {state === "UPCOMING" ? "Disponible à l’ouverture" : "Accès terminé"}
             </div>
           )}
@@ -261,7 +260,7 @@ function CountdownDisplay({ targetDate }: { targetDate: string }) {
 
   if (timeLeft.isPast) {
     return (
-      <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-800">
+      <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
         La session vient d’ouvrir.
       </p>
     );
@@ -269,7 +268,7 @@ function CountdownDisplay({ targetDate }: { targetDate: string }) {
 
   return (
     <div aria-label="Temps restant avant l’ouverture">
-      <p className="mb-2 text-[10px] font-black uppercase tracking-[0.16em] text-brand-muted">
+      <p className="mb-2 text-xs font-bold text-brand-muted">
         Ouverture dans
       </p>
       <div className="grid grid-cols-3 gap-2">
@@ -279,10 +278,10 @@ function CountdownDisplay({ targetDate }: { targetDate: string }) {
           [timeLeft.minutes, "minutes"],
         ].map(([value, unit]) => (
           <div key={unit} className="rounded-xl border border-brand-line bg-brand-line/40 px-2 py-2.5 text-center">
-            <span className="block text-lg font-black leading-none text-brand-ink">
+            <span className="block text-lg font-bold leading-none text-brand-ink">
               {String(value).padStart(2, "0")}
             </span>
-            <span className="mt-1 block text-[9px] font-black uppercase tracking-widest text-brand-muted">
+            <span className="mt-1 block text-xs font-bold text-brand-muted">
               {unit}
             </span>
           </div>

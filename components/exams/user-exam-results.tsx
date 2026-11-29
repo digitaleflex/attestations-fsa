@@ -156,7 +156,7 @@ export function UserExamResults({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4 pt-4 border-t mt-4">
-      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
         Résultats des Examens
       </h3>

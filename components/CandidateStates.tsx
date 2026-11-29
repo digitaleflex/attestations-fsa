@@ -77,7 +77,7 @@ export function CandidateErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center gap-4 rounded-3xl border border-rose-200 bg-rose-50 px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-4 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center",
         className,
       )}
     >
@@ -96,7 +96,7 @@ export function CandidateErrorState({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="mt-1 min-h-[44px] gap-2 rounded-xl bg-brand font-bold text-white shadow-md shadow-brand/20 hover:bg-brand-dark"
+          className="mt-1 min-h-[44px] gap-2 rounded-xl bg-brand font-bold text-white shadow-md hover:bg-brand-dark"
         >
           <RefreshCw
             className={cn("h-4 w-4", isRetrying && "animate-spin")}
@@ -140,7 +140,7 @@ export function CandidateEmptyState({
       primaryAction={primaryAction}
       secondaryAction={secondaryAction}
       className={cn(
-        "rounded-3xl border border-dashed border-slate-300 bg-white",
+        "rounded-2xl border border-dashed border-slate-300 bg-white",
         className,
       )}
     />
@@ -169,7 +169,7 @@ export interface ScoreProgressBarProps {
 export function ScoreProgressBar({
   value,
   label,
-  indicatorClassName = "bg-gradient-to-r from-brand to-brand-dark",
+  indicatorClassName = "bg-brand",
   className,
   trackClassName = "h-2.5",
 }: ScoreProgressBarProps) {

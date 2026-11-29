@@ -63,7 +63,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
     { label: "Récapitulatif", icon: Save },
   ];
 
-  // 🔄 AUTO-SAVE LOGIC
+  // AUTO-SAVE LOGIC
   const STORAGE_KEY = "fsa_exam_draft";
 
   // Load draft on mount (only for new exams)
@@ -355,7 +355,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
         </p>
       )}
 
-      {/* 🛡️ AUTO-SAVE INDICATOR */}
+      {/* AUTO-SAVE INDICATOR */}
       {!initialData && (
         <div className="flex justify-center -mb-4">
           <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-950 border border-emerald-100 rounded-full shadow-sm animate-in fade-in zoom-in duration-500">

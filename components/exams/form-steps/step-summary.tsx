@@ -47,7 +47,7 @@ export function StepSummary({ formData, saving, onSave }: Props) {
           </h3>
           <div className="space-y-2">
             <div className="text-sm flex items-center gap-2"><span className="text-slate-400">Titre:</span> <span className="font-semibold">{formData.title || "Sans titre"}</span></div>
-            <div className="text-sm flex items-center gap-2"><span className="text-slate-400">Statut:</span> <Badge variant="outline" className="uppercase text-xs">{formData.status === 'SCHEDULED' ? '📅 Programmé' : formData.status === 'PUBLISHED' ? '✅ Publié' : formData.status === 'DRAFT' ? '📝 Brouillon' : '📦 Archivé'}</Badge></div>
+            <div className="text-sm flex items-center gap-2"><span className="text-slate-400">Statut:</span> <Badge variant="outline" className="uppercase text-xs">{formData.status === 'SCHEDULED' ? 'Programmé' : formData.status === 'PUBLISHED' ? 'Publié' : formData.status === 'DRAFT' ? 'Brouillon' : 'Archivé'}</Badge></div>
             {formData.session && <div className="text-sm flex items-center gap-2"><span className="text-slate-400">Session:</span> <span className="font-bold text-slate-800 dark:text-slate-100 uppercase italic">{formData.session}</span></div>}
             <div className="text-sm flex items-center gap-2"><span className="text-slate-400">Durée Totale:</span> <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-none font-bold">{formatSeconds(formData.duration || 0)}</Badge></div>
             <div className="text-sm flex items-center gap-2">
@@ -58,8 +58,8 @@ export function StepSummary({ formData, saving, onSave }: Props) {
               </span>
             </div>
             <div className="flex gap-2 pt-1">
-              {formData.randomizeQuestions && <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none text-xs font-bold uppercase tracking-tight">🔀 Aléatoire</Badge>}
-              {formData.showResults && <Badge className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border-none text-xs font-bold uppercase tracking-tight">👁️ Résultats</Badge>}
+              {formData.randomizeQuestions && <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none text-xs font-bold uppercase tracking-tight">Aléatoire</Badge>}
+              {formData.showResults && <Badge className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border-none text-xs font-bold uppercase tracking-tight">Résultats</Badge>}
             </div>
             {/* Rappel en heure Africa/Porto-Novo : la récapitulation est la
                 dernière occasion de repérer une heure saisie dans le mauvais
@@ -82,7 +82,7 @@ export function StepSummary({ formData, saving, onSave }: Props) {
                     {formatAppDateTime(fromAppWallClock(formData.scheduledAt))}
                   </dd>
                 </div>
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                <p className="text-xs font-bold text-slate-400">
                   Heure de {APP_TIMEZONE_SHORT} — les candidats voient la même
                 </p>
               </dl>

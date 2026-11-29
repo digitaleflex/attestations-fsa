@@ -104,7 +104,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
       {part.type === 'CASE_STUDY' && (
         <div className="space-y-6">
           <div className="bg-amber-50/50 p-6 rounded-2xl border border-amber-100 shadow-sm">
-            <Label className="text-sm font-bold text-amber-800 flex items-center gap-2 uppercase tracking-widest mb-4">
+            <Label className="text-sm font-bold text-amber-800 flex items-center gap-2 mb-4">
               <FileEdit className="w-5 h-5" />
               Configuration de l'Étude de Cas
             </Label>
