@@ -169,6 +169,9 @@ export default async function proxy(request: NextRequest) {
     "font-src 'self' data:",
     "connect-src 'self' https://api.resend.com https://*.upstash.io wss:",
     "frame-ancestors 'none'",
+    // Aperçus Vercel uniquement : la barre d'outils Vercel s'affiche dans un
+    // iframe vercel.live. Jamais en production (VPS), où VERCEL_ENV est absent.
+    ...(process.env.VERCEL_ENV === "preview" ? ["frame-src 'self' https://vercel.live"] : []),
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
