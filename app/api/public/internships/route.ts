@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
 
     if (!parseResult.success) {
       return NextResponse.json(
-        { message: "Données invalides", details: parseResult.error.errors },
+        { message: "Données invalides", details: parseResult.error.issues },
         { status: 400 }
       );
     }

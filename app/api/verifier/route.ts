@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     if (!parse.success) {
       return NextResponse.json({
         error: 'Le code est requis et doit contenir au moins 5 caractères.',
-        details: parse.error.errors
+        details: parse.error.issues
       }, { status: 400 })
     }
 

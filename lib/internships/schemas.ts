@@ -20,7 +20,7 @@ export const INTERNSHIPS_EXPORT_PAGE_SIZE_DEFAULT = 50;
 export const INTERNSHIPS_EXPORT_PAGE_SIZE_MAX = 500;
 
 export const internshipStatusSchema = z.enum(INTERNSHIP_STATUSES, {
-  errorMap: () => ({ message: "Statut de demande de stage invalide" }),
+  error: "Statut de demande de stage invalide",
 });
 
 /** `?status=` : absent, vide ou `ALL` = pas de filtre ; sinon valeur de l'enum. */

@@ -34,7 +34,7 @@ const ISO_DATE_RE =
  * dates sans heure. Les dates-heure sont seulement bornées en année.
  */
 const isoDate = z
-  .string({ required_error: "Champ requis", invalid_type_error: "Date invalide" })
+  .string({ error: (issue) => (issue.input === undefined ? "Champ requis" : "Date invalide") })
   .trim()
   .regex(ISO_DATE_RE, "Format de date invalide (ISO 8601 attendu, ex. 2026-01-15)")
   .refine((value) => {
@@ -74,7 +74,7 @@ const boundedScore = z
 
 const optionalText = (max: number, label: string) =>
   z
-    .string({ invalid_type_error: `${label} doit être une chaîne` })
+    .string({ error: `${label} doit être une chaîne` })
     .trim()
     .min(1, `${label} ne peut pas être vide`)
     .max(max, `${label} : ${max} caractères maximum`);
@@ -108,8 +108,8 @@ export const FORBIDDEN_IDENTITY_FIELDS = ["birthDate", "birthPlace"] as const;
 
 export const stageAttestationRawSchema = z
   .object({
-    birthDate: z.never({ invalid_type_error: "Interdit : fourni par le dossier utilisateur uniquement" }).optional(),
-    birthPlace: z.never({ invalid_type_error: "Interdit : fourni par le dossier utilisateur uniquement" }).optional(),
+    birthDate: z.never({ error: "Interdit : fourni par le dossier utilisateur uniquement" }).optional(),
+    birthPlace: z.never({ error: "Interdit : fourni par le dossier utilisateur uniquement" }).optional(),
   })
   .passthrough();
 

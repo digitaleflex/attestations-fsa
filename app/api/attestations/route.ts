@@ -22,7 +22,7 @@ const AttestationSchema = z.object({
   location: z.string().min(1, 'Le lieu est requis.'),
   instructor: z.string().min(1, 'Le formateur est requis.'),
   issuingCompany: z.string().min(1, 'La société émettrice est requise.'),
-  type: z.enum(['FORMATION', 'STAGE', 'CERTIFICATION'], { required_error: 'Le type est requis.' }),
+  type: z.enum(['FORMATION', 'STAGE', 'CERTIFICATION'], { error: 'Le type est requis.' }),
 
   // Champs spécifiques pour STAGE
   stageHours: z.number().min(1).max(2000).optional(),
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     const body = await request.json()
     const parse = AttestationSchema.safeParse(body)
     if (!parse.success) {
-      return NextResponse.json({ message: 'Entrée invalide', details: parse.error.errors }, { status: 400 })
+      return NextResponse.json({ message: 'Entrée invalide', details: parse.error.issues }, { status: 400 })
     }
     const {
       fullName, email, gender, birthDate, birthPlace, formation, startDate, endDate, location, instructor, issuingCompany, type,
@@ -298,7 +298,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[POST /api/attestations] FATAL ERROR:', error);
     if (error instanceof z.ZodError) {
-      console.error('Validation details:', error.errors);
+      console.error('Validation details:', error.issues);
     }
     return NextResponse.json({
       message: 'Erreur lors de la création de l\'attestation',

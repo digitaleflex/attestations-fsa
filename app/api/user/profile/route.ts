@@ -75,7 +75,7 @@ export async function PATCH(request: Request) {
     if (!parse.success) {
       return NextResponse.json({
         message: 'Données invalides',
-        details: parse.error.errors
+        details: parse.error.issues
       }, { status: 400 });
     }
 

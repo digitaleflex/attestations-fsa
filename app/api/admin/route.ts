@@ -51,7 +51,7 @@ export async function PATCH(request: Request) {
   const body = await request.json();
   const parse = AdminProfileSchema.safeParse(body);
   if (!parse.success) {
-    return NextResponse.json({ message: 'Entrée invalide', details: parse.error.errors }, { status: 400 });
+    return NextResponse.json({ message: 'Entrée invalide', details: parse.error.issues }, { status: 400 });
   }
 
   const { name, email, oldPassword, newPassword, birthDate, birthPlace, phone, address } = parse.data;

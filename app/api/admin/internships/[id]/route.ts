@@ -109,7 +109,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       {
         error: 'Statut de demande de stage invalide',
         code: 'INVALID_INTERNSHIP_STATUS',
-        details: parsedStatus.error.errors.map((e) => ({
+        details: parsedStatus.error.issues.map((e) => ({
           field: e.path.join('.') || 'status',
           message: e.message,
         })),

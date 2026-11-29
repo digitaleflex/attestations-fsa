@@ -262,7 +262,7 @@ export default function InscriptionPage() {
 
     if (!parsed.success) {
       const errors: Record<string, string> = {};
-      parsed.error.errors.forEach((err) => {
+      parsed.error.issues.forEach((err) => {
         if (err.path[0]) errors[String(err.path[0])] = err.message;
       });
       setFieldErrors(errors);
@@ -358,7 +358,7 @@ export default function InscriptionPage() {
     const parsed = OtpSchema.safeParse({ otp });
     if (!parsed.success) {
       const errors: Record<string, string> = {};
-      parsed.error.errors.forEach((err) => {
+      parsed.error.issues.forEach((err) => {
         if (err.path[0]) errors[String(err.path[0])] = err.message;
       });
       setFieldErrors(errors);

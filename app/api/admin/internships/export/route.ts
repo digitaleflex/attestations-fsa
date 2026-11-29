@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
         {
           error: "Paramètres invalides",
           code: "INVALID_QUERY",
-          details: error.errors.map((e) => ({
+          details: error.issues.map((e) => ({
             field: e.path.join(".") || "unknown",
             message: e.message,
           })),

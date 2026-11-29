@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     const parse = ExamSchema.safeParse(body);
 
     if (!parse.success) {
-      return NextResponse.json({ message: 'Entrée invalide', details: parse.error.errors }, { status: 400 });
+      return NextResponse.json({ message: 'Entrée invalide', details: parse.error.issues }, { status: 400 });
     }
 
     const { title, description, status, type, scheduledAt, parts } = parse.data;
