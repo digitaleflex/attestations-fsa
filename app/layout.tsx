@@ -33,7 +33,7 @@ export default async function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#e60023" />
+        <meta name="theme-color" content="#d2100f" />
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{

@@ -42,23 +42,26 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
-  /* ── Marque Pinterest (Épic #42 · #43) ─────────────────────────────
-     Primaire #e60023 partout · secondaire #fa5f2e · fond #ffffff ·
-     texte #211922 · texte secondaire #666666 · bordure #e5e5e0.
-     Contraste AA : texte sur primaire blanc 4.6:1. */
-  --color-brand: #e60023;
-  --color-brand-dark: #c8001e;
-  --color-brand-light: #ff4d6a;
-  --color-brand-ink: #211922;
-  --color-brand-muted: #666666;
-  --color-brand-line: #e5e5e0;
-  --color-brand-accent: #fa5f2e;
-  /* `brand-accent` (#fa5f2e) plafonne à 2.79:1 sur blanc : correct comme
-     aplat décoratif et comme icône (seuil non textuel 3:1… qu'il frôle), mais
-     inutilisable comme TEXTE. `brand-accent-ink` est le même orange
-     assombri (hsl 20 90% 40% = 5.00:1) à utiliser dès qu'un accent orange
-     porte du texte — chiffres de statistiques, liens, libellés. */
-  --color-brand-accent-ink: #c2470a;
+  /* ── Marque FSA, tirée du LOGO ───────────────────────────────────
+     Le logo (public/logo-fsa.png) : anneaux et lettrage rouge #F02B2A
+     (teinte 0°, rouge pur et chaud), poisson gris argenté, fond blanc.
+     - brand       #D2100F : même teinte, assombrie pour le texte et les
+                             boutons (5,50:1 avec du blanc ; 4,62:1 sur
+                             son propre fond teinté à 10 %).
+     - brand-dark  #AC0D0C : survol, texte sur fond teinté (7,45:1).
+     - brand-light #F02B2A : le rouge exact du logo — décor, icônes, filets
+                             (4,13:1 : jamais pour du texte courant).
+     - ink / muted / line  : anthracite et gris tirés du poisson.
+     - accent      #72786E : argent du poisson (icônes, 4,54:1) ;
+       accent-ink  #4C5049 : le même pour du texte (8,23:1). */
+  --color-brand: #d2100f;
+  --color-brand-dark: #ac0d0c;
+  --color-brand-light: #f02b2a;
+  --color-brand-ink: #1f2125;
+  --color-brand-muted: #5f655b;
+  --color-brand-line: #e6e7e4;
+  --color-brand-accent: #72786e;
+  --color-brand-accent-ink: #4c5049;
   --color-brand-bg: #ffffff;
 
   /* Force HSL for all Tailwind color utilities to avoid oklch */
@@ -182,7 +185,7 @@
 .skip-link:focus {
   left: 0;
   padding: 0.75rem 1.25rem;
-  background: #e60023;
+  background: #d2100f;
   color: #fff;
   font-weight: 700;
   border-radius: 0 0 0.75rem 0;
@@ -202,24 +205,21 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 353 100% 45%;
-    /* Pinterest #e60023 */
+    --primary: 0 87% 44%;
+    /* #d2100f — rouge du logo, assombri pour le texte */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 40% 96.1%;
-    /* Le rouge de marque à 45% de L plafonnait à 4.38:1 sur le fond
-       `secondary` (#f1f5f9) — sous le seuil AA. 42% donne 4.95:1 sur ce fond
-       et 5.42:1 sur blanc : le texte des `Badge`/`Button secondary` est
-       lisible dans les deux contextes. */
-    --secondary-foreground: 353 100% 42%;
+    /* Rouge de marque sur le fond `secondary` (#f1f5f9) : 5,02:1 (AA). */
+    --secondary-foreground: 0 87% 44%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 0 0% 40%;
-    /* #666666 */
+    --muted-foreground: 96 5% 38%;
+    /* #5f655b — gris du poisson */
 
-    --accent: 20 97% 58%;
-    /* #fa5f2e */
-    --accent-foreground: 0 0% 100%;
+    /* Survol / focus des menus : neutre clair, texte anthracite. */
+    --accent: 80 6% 94%;
+    --accent-foreground: 220 9% 13%;
 
     /* destructive : #ef4444 (60% de L) = 3.78:1 sur blanc ET 3.61:1 en texte
        blanc dessus — les deux sens échouaient AA. Descendu à 48% (#e11414) :
@@ -229,30 +229,30 @@
     --destructive: 0 84% 48%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 60 4% 90%;
-    /* #e5e5e0 */
-    --input: 60 4% 90%;
-    --ring: 353 100% 45%;
+    --border: 80 6% 90%;
+    /* #e6e7e4 */
+    --input: 80 6% 90%;
+    --ring: 0 87% 44%;
 
     --radius: 1rem;
-    /* 16px — arrondi généreux Pinterest */
+    /* 16px */
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 340 6% 13%;
-    /* #211922 */
-    --sidebar-primary: 353 100% 45%;
+    --sidebar-foreground: 220 9% 13%;
+    /* #1f2125 */
+    --sidebar-primary: 0 87% 44%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 353 100% 97%;
-    --sidebar-accent-foreground: 353 100% 45%;
-    --sidebar-border: 60 4% 90%;
-    --sidebar-ring: 353 100% 45%;
+    --sidebar-accent: 0 87% 97%;
+    --sidebar-accent-foreground: 0 87% 36%;
+    --sidebar-border: 80 6% 90%;
+    --sidebar-ring: 0 87% 44%;
 
     /* Palette institutionnelle admin (modernisation admin · Série 2) */
     --admin-bg: #F8FAFC;
     --admin-surface: #FFFFFF;
     --admin-text: #172033;
     --admin-text-secondary: #64748B;
-    --admin-primary: #DC2626;
+    --admin-primary: #D2100F;
     --admin-success: #059669;
     --admin-warning: #D97706;
     --admin-error: #DC2626;
@@ -270,7 +270,7 @@
     --popover: 222.2 84% 8%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 353 100% 55%;
+    --primary: 0 87% 48%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 217.2 32.6% 17.5%;
@@ -279,24 +279,24 @@
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 20 97% 58%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 353 100% 55%;
+    --ring: 0 87% 48%;
 
     --sidebar-background: 222.2 84% 6%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 353 100% 55%;
+    --sidebar-primary: 0 87% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 353 100% 15%;
-    --sidebar-accent-foreground: 353 100% 75%;
+    --sidebar-accent: 0 87% 15%;
+    --sidebar-accent-foreground: 0 87% 75%;
     --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-ring: 353 100% 55%;
+    --sidebar-ring: 0 87% 48%;
 
     --admin-bg: #0F172A;
     --admin-surface: #1E293B;

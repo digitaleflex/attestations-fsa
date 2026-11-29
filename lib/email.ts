@@ -89,7 +89,7 @@ function fsaCodeEmailHtml(opts: { fullName: string; code: string; reminder?: { n
     ? `<p style="font-size: 12px; color: #64748b;">Rappel ${opts.reminder.n} sur ${opts.reminder.max} au maximum. Vous ne recevrez plus de rappel dès votre première connexion avec ce code.</p>`
     : `<p style="font-size: 12px; color: #64748b;">Nous vous le rappellerons deux fois par semaine, au plus 6 fois, jusqu'à votre première connexion avec ce code.</p>`;
   return `
-    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #e60023; border-radius: 8px; overflow: hidden;">
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #d2100f; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-bottom: 1px solid #e2e8f0;">
         <img src="${APP_URL}/logo-fsa.png" alt="Ferme St André" style="width: 150px;" />
       </div>
@@ -100,7 +100,7 @@ function fsaCodeEmailHtml(opts: { fullName: string; code: string; reminder?: { n
           <span style="display: inline-block; padding: 14px 22px; background-color: #f1f5f9; border-radius: 8px; font-family: monospace; font-size: 20px; letter-spacing: 1px; color: #0f172a;">${code}</span>
         </p>
         <p><strong>Comment l'utiliser ?</strong> Sur la page de connexion, saisissez ce code à la place de votre e-mail. Nous vous enverrons un code de vérification à 6 chiffres.</p>
-        <p style="text-align: center;"><a href="${loginUrl}" style="display: inline-block; padding: 12px 24px; background-color: #c8001e; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold;">Me connecter</a></p>
+        <p style="text-align: center;"><a href="${loginUrl}" style="display: inline-block; padding: 12px 24px; background-color: #ac0d0c; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold;">Me connecter</a></p>
         <p style="font-size: 13px; color: #64748b;">Ce code est personnel : ne le communiquez à personne. Il ne remplace pas votre mot de passe et ne figure sur aucune attestation.</p>
         ${footer}
       </div>
@@ -122,7 +122,7 @@ export const emailService = {
         to,
         subject: "Rappel : confirmez votre adresse e-mail - Ferme St André",
         html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #e60023; border-radius: 8px; overflow: hidden;">
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #d2100f; border-radius: 8px; overflow: hidden;">
             <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-bottom: 1px solid #e2e8f0;">
               <img src="${APP_URL}/logo-fsa.png" alt="Ferme St André" style="width: 150px;" />
             </div>
@@ -130,7 +130,7 @@ export const emailService = {
               <h2 style="color: #0f172a; margin-top: 0;">Bonjour ${name},</h2>
               <p>Votre compte sur la plateforme de la <strong>Ferme Agro-Piscicole Cité St André</strong> existe, mais votre adresse e-mail n'est pas encore confirmée.</p>
               <p>Confirmez-la en un clic pour accéder à votre espace et recevoir votre <strong>code FSA personnel</strong> :</p>
-              <p style="text-align: center; margin: 24px 0;"><a href="${link}" style="display: inline-block; padding: 14px 28px; background-color: #c8001e; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 10px;">Confirmer mon adresse e-mail</a></p>
+              <p style="text-align: center; margin: 24px 0;"><a href="${link}" style="display: inline-block; padding: 14px 28px; background-color: #ac0d0c; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 10px;">Confirmer mon adresse e-mail</a></p>
               <p style="font-size: 13px; color: #64748b;">Ce lien est valable 24 heures. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br />${link}</p>
               <p style="font-size: 12px; color: #64748b;">Rappel ${n} sur ${max} au maximum. Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message : vous n'en recevrez plus après le dernier rappel.</p>
             </div>
