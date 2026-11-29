@@ -101,12 +101,12 @@ export default async function FormationDetailPage({
         </Link>
 
         <div className="mt-4">
-          <Badge variant="outline" className="rounded-full border-brand/20 bg-brand/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-dark">
+          <Badge variant="outline" className="rounded-full border-brand/20 bg-brand/5 px-3 py-1 text-xs font-bold text-brand-dark">
             {formation.category}
           </Badge>
         </div>
 
-        <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-brand-ink sm:text-4xl md:text-5xl">
+        <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-brand-ink sm:text-4xl md:text-5xl">
           {formation.name}
         </h1>
 
@@ -118,7 +118,7 @@ export default async function FormationDetailPage({
 
         {formation.skills.length > 0 && (
           <section aria-labelledby="detail-skills" className="mt-8 rounded-2xl border border-brand-line bg-white p-5 shadow-sm md:p-6">
-            <h2 id="detail-skills" className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-brand-ink">
+            <h2 id="detail-skills" className="flex items-center gap-2 text-sm font-bold text-brand-ink">
               <Activity className="h-4 w-4 text-brand" aria-hidden="true" />
               Compétences visées
             </h2>
@@ -135,7 +135,7 @@ export default async function FormationDetailPage({
 
         {sessions.length > 0 && (
           <section aria-labelledby="detail-sessions" className="mt-6 rounded-2xl border border-brand-line bg-white p-5 shadow-sm md:p-6">
-            <h2 id="detail-sessions" className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-brand-ink">
+            <h2 id="detail-sessions" className="flex items-center gap-2 text-sm font-bold text-brand-ink">
               <CalendarDays className="h-4 w-4 text-brand" aria-hidden="true" />
               Sessions liées
             </h2>

@@ -93,17 +93,17 @@ export default function Home() {
             sizes="100vw"
             className="hidden object-cover object-center md:block"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/40" />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+          <div className="absolute inset-0 bg-white" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-white" />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-3xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand">
+          <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-xs font-bold text-brand">
             <Award className="h-4 w-4" aria-hidden="true" />
             Ferme Agro-Piscicole Saint-André · Portail officiel
           </p>
 
-          <h1 className="mt-6 text-4xl font-extrabold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
+          <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
             Votre parcours de certification,{" "}
             <span className="text-brand">en toute clarté.</span>
           </h1>
@@ -116,7 +116,7 @@ export default function Home() {
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
             <Link
               href="/formations"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand/20 transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
               Explorer les formations
@@ -167,12 +167,12 @@ export default function Home() {
       >
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+            <p className="text-xs font-bold text-brand">
               Un parcours en trois étapes
             </p>
             <h2
               id="parcours-title"
-              className="mt-3 text-3xl font-extrabold tracking-tight text-brand-ink sm:text-4xl"
+              className="mt-3 text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl"
             >
               Vous savez quoi faire à chaque étape.
             </h2>
@@ -186,17 +186,17 @@ export default function Home() {
             {steps.map((step) => (
               <li
                 key={step.number}
-                className="flex h-full flex-col rounded-3xl border border-brand-line bg-white p-6 shadow-sm transition hover:border-brand/30 sm:p-7"
+                className="flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition hover:border-brand/30 sm:p-7"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
                     <step.icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <span className="text-xs font-bold tracking-[0.2em] text-brand-muted/60">
+                  <span className="text-xs font-bold text-brand-muted/60">
                     {step.number}
                   </span>
                 </div>
-                <h3 className="mt-6 text-xl font-extrabold text-brand-ink">
+                <h3 className="mt-6 text-xl font-bold text-brand-ink">
                   {step.title}
                 </h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed text-brand-muted">
@@ -218,12 +218,12 @@ export default function Home() {
       <section className="w-full px-5 py-14 sm:px-6 md:py-20" aria-labelledby="reassurance-title">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+            <p className="text-xs font-bold text-brand">
               Une information fiable
             </p>
             <h2
               id="reassurance-title"
-              className="mt-3 text-2xl font-extrabold tracking-tight text-brand-ink sm:text-3xl"
+              className="mt-3 text-2xl font-bold tracking-tight text-brand-ink sm:text-3xl"
             >
               Vérifiez avant de poursuivre.
             </h2>
@@ -232,10 +232,10 @@ export default function Home() {
             {reassurance.map((item) => (
               <div
                 key={item.title}
-                className="rounded-3xl bg-brand-ink p-6 text-white"
+                className="rounded-2xl bg-brand-ink p-6 text-white"
               >
                 <item.icon className="h-6 w-6 text-brand-accent" aria-hidden="true" />
-                <h3 className="mt-5 text-base font-extrabold leading-snug">
+                <h3 className="mt-5 text-base font-bold leading-snug">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed text-white/70">

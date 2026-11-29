@@ -188,26 +188,26 @@ export default function InternshipApplicationPage() {
   if (submitted) {
     return (
       <div className="w-full max-w-2xl mx-auto py-20 px-6 animate-in fade-in zoom-in duration-700">
-        <Card className="p-12 text-center space-y-8 border-none shadow-2xl bg-white rounded-3xl relative overflow-hidden">
+        <Card className="p-12 text-center space-y-8 border-none shadow-md bg-white rounded-2xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-2 bg-emerald-500" />
           <div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
              <CheckCircle2 className="w-12 h-12" />
           </div>
           <div className="space-y-4">
-            <h1 className="text-3xl font-black text-brand-ink tracking-tight">Demande reçue !</h1>
+            <h1 className="text-3xl font-bold text-brand-ink tracking-tight">Demande reçue !</h1>
             <p className="text-brand-muted text-lg max-w-md mx-auto leading-relaxed">
               Merci pour l'intérêt que vous portez à la <strong>Ferme Agro-Piscicole Cité St André</strong>. Notre équipe examinera votre profil et vous recontactera très prochainement.
             </p>
           </div>
           <div className="rounded-2xl border border-brand-line bg-brand-line/30 p-5 text-left">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-muted">Après l’envoi</p>
+            <p className="text-xs font-bold text-brand-muted">Après l’envoi</p>
             <p className="mt-1 text-sm font-medium leading-relaxed text-brand-ink">
               Votre demande est transmise à l’équipe FSA, qui l’examine et vous recontacte si votre profil correspond au besoin.
             </p>
           </div>
           <div className="pt-8">
             <Link href="/">
-              <Button size="lg" className="h-14 px-12 bg-brand hover:bg-brand-dark font-bold text-lg rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95">
+              <Button size="lg" className="h-14 px-12 bg-brand hover:bg-brand-dark font-bold text-lg rounded-2xl shadow-xl transition-all active:scale-95">
                 Retour à l'accueil
               </Button>
             </Link>
@@ -224,12 +224,12 @@ export default function InternshipApplicationPage() {
       <div className="md:w-1/3 space-y-12">
         <div className="space-y-4">
           <div className="w-16 h-1 bg-brand rounded-full" />
-          <h1 className="text-5xl font-black text-brand-ink leading-none">Demande de stage</h1>
+          <h1 className="text-5xl font-bold text-brand-ink leading-none">Demande de stage</h1>
           <p className="text-xl text-brand-muted leading-relaxed">Trois étapes : vos coordonnées, votre profil, puis votre CV et vos motivations.</p>
         </div>
 
         <div className="space-y-8">
-          <div className="flex gap-4 p-6 bg-white rounded-3xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
+          <div className="flex gap-4 p-6 bg-white rounded-2xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
              <div className="w-12 h-12 bg-brand/10 text-brand rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-brand-dark group-hover:text-white transition-colors duration-500">
                 <MapPin className="w-6 h-6" />
              </div>
@@ -238,7 +238,7 @@ export default function InternshipApplicationPage() {
                 <p className="text-sm text-brand-muted">Ferme Agro-Piscicole Cité St André, Abomey-Calavi, Bénin.</p>
              </div>
           </div>
-          <div className="flex gap-4 p-6 bg-white rounded-3xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
+          <div className="flex gap-4 p-6 bg-white rounded-2xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
              <div className="w-12 h-12 group-hover:bg-brand-dark text-brand-dark rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-brand-dark group-hover:text-white transition-colors duration-500">
                 <GraduationCap className="w-6 h-6" />
              </div>
@@ -252,7 +252,7 @@ export default function InternshipApplicationPage() {
 
       {/* Colonne du formulaire (Multi-étapes) */}
       <div className="md:w-2/3 w-full">
-        <Card className="p-10 border-none shadow-3xl bg-white rounded-[2.5rem] relative overflow-hidden">
+        <Card className="p-10 border-none shadow-3xl bg-white rounded-2xl relative overflow-hidden">
           
           {/* VRAI Indicateur de progression par étapes */}
           <div className="absolute top-10 right-10 flex gap-2">
@@ -294,14 +294,14 @@ export default function InternshipApplicationPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-black tracking-widest text-brand">Étape 1 sur 3</span>
-                    <h2 className="text-2xl font-black text-brand-ink">Vos informations personnelles</h2>
+                    <span className="text-xs font-bold text-brand">Étape 1 sur 3</span>
+                    <h2 className="text-2xl font-bold text-brand-ink">Vos informations personnelles</h2>
                     <p className="text-sm font-medium text-brand-muted">Nom, e-mail et téléphone : ils serviront à vous recontacter.</p>
                   </div>
 
                   <div className="space-y-6">
                     <div className="space-y-3">
-                      <Label htmlFor="fullName" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Nom complet</Label>
+                      <Label htmlFor="fullName" className="text-xs font-bold text-brand-muted pl-1">Nom complet</Label>
                       <div className="relative">
                         <Input
                           id="fullName"
@@ -320,7 +320,7 @@ export default function InternshipApplicationPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-3">
-                        <Label htmlFor="email" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Email</Label>
+                        <Label htmlFor="email" className="text-xs font-bold text-brand-muted pl-1">Email</Label>
                         <div className="relative">
                           <Input
                             id="email"
@@ -339,7 +339,7 @@ export default function InternshipApplicationPage() {
                        </div>
 
                       <div className="space-y-3">
-                        <Label htmlFor="phone" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Téléphone</Label>
+                        <Label htmlFor="phone" className="text-xs font-bold text-brand-muted pl-1">Téléphone</Label>
                         <div className="relative">
                           <Input
                             id="phone"
@@ -382,14 +382,14 @@ export default function InternshipApplicationPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-black tracking-widest text-brand">Étape 2 sur 3</span>
-                    <h2 className="text-2xl font-black text-brand-ink">Votre profil académique</h2>
+                    <span className="text-xs font-bold text-brand">Étape 2 sur 3</span>
+                    <h2 className="text-2xl font-bold text-brand-ink">Votre profil académique</h2>
                     <p className="text-sm font-medium text-brand-muted">Poste visé, établissement et niveau d’études.</p>
                   </div>
 
                   <div className="space-y-6">
                     <div className="space-y-3">
-                      <Label htmlFor="position" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Poste souhaité</Label>
+                      <Label htmlFor="position" className="text-xs font-bold text-brand-muted pl-1">Poste souhaité</Label>
                       <div className="relative">
                         <select
                           id="position"
@@ -413,7 +413,7 @@ export default function InternshipApplicationPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-3">
-                        <Label htmlFor="university" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Université / Établissement</Label>
+                        <Label htmlFor="university" className="text-xs font-bold text-brand-muted pl-1">Université / Établissement</Label>
                         <Input
                           id="university"
                           placeholder="Ex: UAC"
@@ -423,7 +423,7 @@ export default function InternshipApplicationPage() {
                         />
                       </div>
                       <div className="space-y-3">
-                        <Label htmlFor="level" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Niveau d'études</Label>
+                        <Label htmlFor="level" className="text-xs font-bold text-brand-muted pl-1">Niveau d'études</Label>
                         <Input
                           id="level"
                           placeholder="Ex: Licence 3"
@@ -467,22 +467,22 @@ export default function InternshipApplicationPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-black tracking-widest text-brand">Étape 3 sur 3</span>
-                    <h2 className="text-2xl font-black text-brand-ink">Votre demande de stage (CV et motivations)</h2>
+                    <span className="text-xs font-bold text-brand">Étape 3 sur 3</span>
+                    <h2 className="text-2xl font-bold text-brand-ink">Votre demande de stage (CV et motivations)</h2>
                     <p className="text-sm font-medium text-brand-muted">CV en PDF (3 Mo maximum) et quelques lignes sur votre motivation.</p>
                   </div>
 
                   <div className="space-y-6">
                     {/* Zone de Drag & Drop pour le CV */}
                     <div className="space-y-3">
-                      <Label htmlFor="cvFile" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Curriculum Vitae (PDF)</Label>
+                      <Label htmlFor="cvFile" className="text-xs font-bold text-brand-muted pl-1">Curriculum Vitae (PDF)</Label>
                       
                       <div 
                         onDragEnter={handleDrag}
                         onDragOver={handleDrag}
                         onDragLeave={handleDrag}
                         onDrop={handleDrop}
-                        className={`w-full border-2 border-dashed rounded-[2rem] p-8 text-center flex flex-col items-center justify-center gap-4 transition-all relative focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 ${
+                        className={`w-full border-2 border-dashed rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-4 transition-all relative focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 ${
                           errors.cvFile ? "border-rose-500 " : dragActive ? "border-brand bg-brand/10" : "border-brand-muted/40 bg-brand-line/30 hover:bg-brand-line/40 hover:border-brand-muted/60"
                         }`}
                       >
@@ -492,7 +492,7 @@ export default function InternshipApplicationPage() {
                               <FileText className="w-7 h-7" />
                             </div>
                             <div>
-                              <p className="font-extrabold text-brand-ink text-sm max-w-xs truncate mx-auto">{formData.cvFile.name}</p>
+                              <p className="font-bold text-brand-ink text-sm max-w-xs truncate mx-auto">{formData.cvFile.name}</p>
                                <p className="text-xs text-brand-muted mt-1">{(formData.cvFile.size / 1024 / 1024).toFixed(2)} Mo</p>
                             </div>
                             <button 
@@ -509,7 +509,7 @@ export default function InternshipApplicationPage() {
                               <UploadCloud className="w-7 h-7" />
                             </div>
                             <div className="space-y-1">
-                              <p className="font-extrabold text-brand-ink text-sm">Glissez-déposez votre CV ici</p>
+                              <p className="font-bold text-brand-ink text-sm">Glissez-déposez votre CV ici</p>
                                <p id="cvFile-hint" className="text-xs text-brand-muted">ou cliquez pour parcourir vos dossiers (PDF, Max 3 Mo)</p>
                             </div>
                             <input 
@@ -551,7 +551,7 @@ export default function InternshipApplicationPage() {
                     </div>
 
                     <div className="space-y-3">
-                      <Label htmlFor="message" className="text-xs font-black uppercase text-brand-muted tracking-widest pl-1">Quelques lignes sur votre motivation</Label>
+                      <Label htmlFor="message" className="text-xs font-bold text-brand-muted pl-1">Quelques lignes sur votre motivation</Label>
                       <Textarea
                         id="message"
                         placeholder="Décrivez brièvement votre projet professionnel et ce que vous souhaitez accomplir à la ferme..."
@@ -560,7 +560,7 @@ export default function InternshipApplicationPage() {
                         required
                         aria-invalid={Boolean(errors.message)}
                         aria-describedby={describedBy("message")}
-                        className={`min-h-[120px] p-6 bg-brand-line/40 rounded-3xl text-base font-medium shadow-inner focus-visible:outline-none focus-visible:ring-2 focus:ring-brand focus-visible:ring-offset-2 resize-none ${errors.message ? "border-2 border-rose-500" : "border-2 border-transparent"}`}
+                        className={`min-h-[120px] p-6 bg-brand-line/40 rounded-2xl text-base font-medium shadow-inner focus-visible:outline-none focus-visible:ring-2 focus:ring-brand focus-visible:ring-offset-2 resize-none ${errors.message ? "border-2 border-rose-500" : "border-2 border-transparent"}`}
                       />
                       {errors.message && (
                         <p id="message-error" role="alert" className="text-sm font-semibold text-rose-700">
@@ -583,7 +583,7 @@ export default function InternshipApplicationPage() {
                       type="submit"
                       disabled={loading}
                       aria-live="polite"
-                      className="h-14 px-8 bg-brand hover:bg-brand-dark text-white rounded-2xl font-black text-sm gap-2 shadow-lg shadow-brand/20 transition-all hover:scale-105 active:scale-95 group flex items-center"
+                      className="h-14 px-8 bg-brand hover:bg-brand-dark text-white rounded-2xl font-bold text-sm gap-2 shadow-lg transition-all active:scale-95 group flex items-center"
                     >
                       {loading ? (
                         <>

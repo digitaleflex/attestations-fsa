@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="public-shell flex min-h-screen flex-col items-center justify-between bg-gradient-to-br from-slate-50 to-white font-sans text-brand-ink selection:bg-brand selection:text-white">
+    <div className="public-shell flex min-h-screen flex-col items-center justify-between font-sans text-brand-ink selection:bg-brand selection:text-white bg-slate-50">
       {/* Navigation Client */}
       <PublicHeader />
 

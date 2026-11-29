@@ -35,7 +35,6 @@ export default async function VerificationErrorPage({
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-white px-5 py-28 md:py-36">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-20 -top-24 h-[34rem] w-[34rem] rounded-full bg-brand/10 blur-[110px]" />
       </div>
 
       <MotionDiv
@@ -44,18 +43,18 @@ export default async function VerificationErrorPage({
         transition={{ duration: 0.45, ease: "easeOut" }}
         className="relative w-full max-w-xl"
       >
-        <section className="relative overflow-hidden rounded-[2.5rem] border border-brand-line bg-white p-8 text-center shadow-[0_30px_80px_rgba(15,23,42,0.10)] md:p-12">
+        <section className="relative overflow-hidden rounded-2xl border border-brand-line bg-white p-8 text-center shadow-md md:p-12">
           <div className="absolute inset-x-0 top-0 h-1 bg-rose-500" />
           <div className="mx-auto mb-7 flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-rose-50 text-rose-600 ring-1 ring-rose-100">
             <AlertCircle aria-hidden="true" className="h-10 w-10" />
           </div>
 
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-rose-700">
+            <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
               <LifeBuoy aria-hidden="true" className="h-3.5 w-3.5" />
               Vérification interrompue
             </div>
-            <h1 className="text-3xl font-black tracking-tight text-brand-ink md:text-5xl">
+            <h1 className="text-3xl font-bold tracking-tight text-brand-ink md:text-5xl">
               {alreadyVerified ? "Déjà vérifié" : "Vérification impossible"}
             </h1>
             <p className="mx-auto max-w-md text-sm font-medium leading-7 text-brand-muted md:text-base">
@@ -65,7 +64,7 @@ export default async function VerificationErrorPage({
 
           <div className="mt-8 space-y-3">
             <Link href="/auth?mode=login">
-              <Button className="h-14 w-full rounded-2xl bg-brand font-black text-white hover:bg-brand-dark">
+              <Button className="h-14 w-full rounded-2xl bg-brand font-bold text-white hover:bg-brand-dark">
                 <ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />
                 {alreadyVerified ? "Se connecter" : "Retour à la connexion"}
               </Button>
@@ -80,7 +79,7 @@ export default async function VerificationErrorPage({
             )}
           </div>
 
-          <p className="mt-8 text-[9px] font-black uppercase tracking-[0.25em] text-brand-muted">
+          <p className="mt-8 text-xs font-bold text-brand-muted">
             Ferme Agro-Piscicole Cité St André
           </p>
         </section>

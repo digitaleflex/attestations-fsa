@@ -105,12 +105,12 @@ export default function FormInscription({ formations }: { formations: Formation[
         <MotionDiv
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="max-w-lg w-full text-center space-y-6 p-12 rounded-[3rem] bg-white border border-slate-100 shadow-sm"
+          className="max-w-lg w-full text-center space-y-6 p-12 rounded-2xl bg-white border border-slate-100 shadow-sm"
         >
           <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
             <CheckCircle className="w-10 h-10 text-emerald-600" />
           </div>
-          <h2 className="text-3xl font-black text-slate-900">Inscription reçue !</h2>
+          <h2 className="text-3xl font-bold text-slate-900">Inscription reçue !</h2>
           <p className="text-slate-500 font-medium">
             Nous vous recontacterons très prochainement pour confirmer votre participation.
           </p>
@@ -125,10 +125,8 @@ export default function FormInscription({ formations }: { formations: Formation[
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-slate-100 selection:bg-brand selection:text-white w-full">
+    <div className="min-h-screen selection:bg-brand selection:text-white w-full bg-gray-50">
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-20%] right-[-10%] w-[80vw] h-[80vw] bg-brand/[0.02] rounded-full blur-[140px]" />
-        <div className="absolute bottom-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-blue-500/[0.015] rounded-full blur-[120px]" />
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 pt-28 pb-24">
@@ -138,13 +136,13 @@ export default function FormInscription({ formations }: { formations: Formation[
           className="space-y-8"
         >
           <div className="text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-100 shadow-sm text-brand text-[10px] font-black uppercase tracking-[0.25em]">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-100 shadow-sm text-brand text-xs font-bold">
               <Sparkles className="w-4 h-4" />
               Inscription
             </div>
-            <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 tracking-tight">
               Inscription aux{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand to-brand-dark">
+              <span className="text-transparent bg-clip-text bg-brand">
                 Formations
               </span>
             </h1>
@@ -161,7 +159,7 @@ export default function FormInscription({ formations }: { formations: Formation[
             >
               <GraduationCap className="w-5 h-5 text-brand shrink-0" />
               <div>
-                <span className="text-xs font-black text-brand-dark uppercase tracking-widest">Formation sélectionnée</span>
+                <span className="text-xs font-bold text-brand-dark">Formation sélectionnée</span>
                 <p className="text-sm font-bold text-brand-dark">{selectedFormation.name}</p>
               </div>
             </MotionDiv>
@@ -185,7 +183,7 @@ export default function FormInscription({ formations }: { formations: Formation[
               tabIndex={-1}
               className="rounded-2xl border border-red-300 bg-red-50 px-5 py-4 text-red-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
-              <h2 id="error-summary-title" className="text-sm font-black">
+              <h2 id="error-summary-title" className="text-sm font-bold">
                 Le formulaire contient {errorEntries.length} {errorEntries.length > 1 ? "erreurs" : "erreur"}
               </h2>
               <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
@@ -208,7 +206,7 @@ export default function FormInscription({ formations }: { formations: Formation[
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label htmlFor="nom" className="text-xs font-bold text-slate-700 uppercase tracking-widest">Nom complet</label>
+                <label htmlFor="nom" className="text-xs font-bold text-slate-700">Nom complet</label>
                 <Input
                   {...register("nom")}
                   id="nom"
@@ -221,7 +219,7 @@ export default function FormInscription({ formations }: { formations: Formation[
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="email" className="text-xs font-bold text-slate-700 uppercase tracking-widest">Email</label>
+                <label htmlFor="email" className="text-xs font-bold text-slate-700">Email</label>
                 <Input
                   {...register("email")}
                   id="email"
@@ -235,7 +233,7 @@ export default function FormInscription({ formations }: { formations: Formation[
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="telephone" className="text-xs font-bold text-slate-700 uppercase tracking-widest">Téléphone</label>
+                <label htmlFor="telephone" className="text-xs font-bold text-slate-700">Téléphone</label>
                 <Input
                   {...register("telephone")}
                   id="telephone"
@@ -250,7 +248,7 @@ export default function FormInscription({ formations }: { formations: Formation[
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="formationId" className="text-xs font-bold text-slate-700 uppercase tracking-widest">Formation souhaitée</label>
+                <label htmlFor="formationId" className="text-xs font-bold text-slate-700">Formation souhaitée</label>
                 <Select
                   value={selectedFormationId}
                   onValueChange={(val) => {
@@ -279,7 +277,7 @@ export default function FormInscription({ formations }: { formations: Formation[
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="message" className="text-xs font-bold text-slate-700 uppercase tracking-widest">Message (optionnel)</label>
+              <label htmlFor="message" className="text-xs font-bold text-slate-700">Message (optionnel)</label>
               <Textarea
                 {...register("message")}
                 id="message"
@@ -291,7 +289,7 @@ export default function FormInscription({ formations }: { formations: Formation[
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-16 rounded-2xl bg-slate-900 text-white font-black text-sm uppercase tracking-widest hover:bg-brand-dark transition-all shadow-xl shadow-slate-200 disabled:opacity-70"
+              className="w-full h-16 rounded-2xl bg-slate-900 text-white font-bold text-sm hover:bg-brand-dark transition-all shadow-xl shadow-slate-200 disabled:opacity-70"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">

@@ -131,7 +131,6 @@ function ContactContent() {
     <div className="min-h-screen bg-white selection:bg-brand selection:text-white pb-24 overflow-x-hidden pt-24 md:pt-36">
       {/* Fond décoratif discret */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-brand/10 rounded-full blur-[120px]" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10">
@@ -147,11 +146,11 @@ function ContactContent() {
             <div className="space-y-6">
                 <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white border border-brand-line shadow-sm text-brand self-start">
                     <Sparkles className="w-4 h-4 fill-brand" />
-                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.25em]">Contact et support</span>
+                    <span className="text-xs font-bold">Contact et support</span>
                 </div>
-                <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-brand-ink leading-[0.9] tracking-tight">
+                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-brand-ink leading-[0.9] tracking-tight">
                     Écrivez- <br />
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand to-brand-dark">
+                    <span className="bg-clip-text text-transparent bg-brand">
                         nous.
                     </span>
                 </h1>
@@ -161,24 +160,24 @@ function ContactContent() {
             </div>
 
             <div className="space-y-6">
-                <h3 className="text-lg md:text-xl font-black text-brand-ink tracking-tight">Nos coordonnées</h3>
+                <h3 className="text-lg md:text-xl font-bold text-brand-ink tracking-tight">Nos coordonnées</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 md:gap-6">
                     <div className="flex items-center lg:items-start gap-4 md:gap-6 group">
                         <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-white border border-brand-line shadow-lg flex items-center justify-center text-brand shrink-0 group-hover:bg-brand group-hover:text-white transition-all duration-300">
                              <Phone className="w-4 h-4 md:w-5 md:h-5" />
                         </div>
                         <div>
-                            <p className="text-[9px] font-black uppercase text-brand-muted tracking-widest mb-0.5">Téléphone</p>
+                            <p className="text-xs font-bold text-brand-muted mb-0.5">Téléphone</p>
                             <a href="tel:+2290191076093" className="text-base md:text-lg font-bold text-brand-ink tracking-tight hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 rounded-sm">+229 01 91 07 60 93</a>
                         </div>
                     </div>
 
                     <div className="flex items-center lg:items-start gap-4 md:gap-6 group">
-                        <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-white border border-brand-line shadow-lg flex items-center justify-center text-blue-500 shrink-0 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
+                        <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-white border border-brand-line shadow-lg flex items-center justify-center text-blue-500 shrink-0 group-hover:bg-brand group-hover:text-white transition-all duration-300">
                              <Mail className="w-4 h-4 md:w-5 md:h-5" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-[9px] font-black uppercase text-brand-muted tracking-widest mb-0.5">Email officiel</p>
+                            <p className="text-xs font-bold text-brand-muted mb-0.5">Email officiel</p>
                             <a href="mailto:contact@fermestandre.com" className="block truncate text-base md:text-lg font-bold text-brand-ink tracking-tight hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 rounded-sm">contact@fermestandre.com</a>
                         </div>
                     </div>
@@ -188,18 +187,18 @@ function ContactContent() {
                              <MapPin className="w-5 h-5" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase text-brand-muted tracking-widest mb-1">Localisation</p>
+                            <p className="text-xs font-bold text-brand-muted mb-1">Localisation</p>
                             <a href="https://www.google.com/maps/search/?api=1&query=Abomey-Calavi%2C%20B%C3%A9nin" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-lg font-bold text-brand-ink tracking-tight hover:text-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-4 rounded-sm">Abomey-Calavi, Bénin <span aria-hidden="true" className="text-xs">↗</span></a>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className="p-6 md:p-8 rounded-[2.5rem] md:rounded-[3rem] bg-brand-ink text-white relative overflow-hidden group">
-                 <div className="absolute top-0 right-0 p-10 opacity-10 group-hover:scale-110 transition-transform duration-700">
+            <div className="p-6 md:p-8 rounded-2xl bg-brand-ink text-white relative overflow-hidden group">
+                 <div className="absolute top-0 right-0 p-10 opacity-10 transition-transform duration-700">
                     <Calendar className="w-20 h-20 md:w-24 md:h-24" />
                  </div>
-                 <h4 className="text-xl md:text-2xl font-black mb-1 md:mb-2">Comment ça se passe ?</h4>
+                 <h4 className="text-xl md:text-2xl font-bold mb-1 md:mb-2">Comment ça se passe ?</h4>
                  <p className="text-white/70 text-xs md:text-sm font-medium mb-6 max-w-[240px] md:max-w-none">Décrivez votre besoin dans le formulaire. L’équipe FSA vous répond dans les meilleurs délais.</p>
                  <a
                    href="#contact-form"
@@ -217,24 +216,24 @@ function ContactContent() {
             transition={{ duration: 0.8, delay: 0.2 }}
             className="relative lg:mt-0"
           >
-             <div className="relative bg-white border border-brand-line p-6 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] shadow-[0_40px_80px_rgba(0,0,0,0.05)]">
+             <div className="relative bg-white border border-brand-line p-6 md:p-12 rounded-2xl shadow-md">
                 {submitted ? (
                    <MotionDiv
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className="py-16 md:py-20 text-center space-y-6"
                    >
-                     <div className="w-20 h-20 md:w-24 md:h-24 bg-brand/10 rounded-[2rem] md:rounded-[2.5rem] flex items-center justify-center mx-auto text-brand mb-6 md:mb-8">
+                     <div className="w-20 h-20 md:w-24 md:h-24 bg-brand/10 rounded-2xl flex items-center justify-center mx-auto text-brand mb-6 md:mb-8">
                         <CheckCircle2 className="w-10 h-10 md:w-12 md:h-12" />
                      </div>
-                     <h3 className="text-2xl md:text-3xl font-black text-brand-ink tracking-tight">Demande reçue !</h3>
+                     <h3 className="text-2xl md:text-3xl font-bold text-brand-ink tracking-tight">Demande reçue !</h3>
                      <p className="text-brand-muted text-sm md:text-base font-medium max-w-[240px] mx-auto leading-relaxed">
                         Merci ! L’équipe FSA vous répondra dans les meilleurs délais.
                      </p>
                      <Button 
                         onClick={() => setSubmitted(false)}
                         variant="link"
-                        className="text-brand font-black uppercase text-[10px] tracking-widest"
+                        className="text-brand font-bold text-xs"
                      >
                         Envoyer un autre message
                      </Button>
@@ -263,7 +262,7 @@ function ContactContent() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                         <div className="space-y-1.5">
-                            <label htmlFor="contact-name" className="text-[10px] md:text-[11px] font-black uppercase text-brand-muted tracking-[0.16em] ml-2">Nom Complet</label>
+                            <label htmlFor="contact-name" className="text-xs font-bold text-brand-muted ml-2">Nom Complet</label>
                             <div className="relative">
                                 <User aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
@@ -281,7 +280,7 @@ function ContactContent() {
                             {fieldErrors.name && <p id="contact-name-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.name}</p>}
                         </div>
                         <div className="space-y-1.5">
-                            <label htmlFor="contact-email" className="text-[10px] md:text-[11px] font-black uppercase text-brand-muted tracking-[0.16em] ml-2">Email</label>
+                            <label htmlFor="contact-email" className="text-xs font-bold text-brand-muted ml-2">Email</label>
                             <div className="relative">
                                 <Mail aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
@@ -303,7 +302,7 @@ function ContactContent() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                         <div className="space-y-1.5">
-                            <label htmlFor="contact-phone" className="text-[10px] md:text-[11px] font-black uppercase text-brand-muted tracking-[0.16em] ml-2">Téléphone</label>
+                            <label htmlFor="contact-phone" className="text-xs font-bold text-brand-muted ml-2">Téléphone</label>
                             <div className="relative">
                                 <Phone aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
@@ -321,7 +320,7 @@ function ContactContent() {
                             {fieldErrors.phone && <p id="contact-phone-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.phone}</p>}
                         </div>
                         <div className="space-y-1.5">
-                            <label htmlFor="contact-subject" className="text-[10px] md:text-[11px] font-black uppercase text-brand-muted tracking-[0.16em] ml-2">Objet</label>
+                            <label htmlFor="contact-subject" className="text-xs font-bold text-brand-muted ml-2">Objet</label>
                             <div className="relative">
                                 <MessageSquare aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted pointer-events-none" />
                                 <select
@@ -352,7 +351,7 @@ function ContactContent() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label htmlFor="contact-message" className="text-[10px] md:text-[11px] font-black uppercase text-brand-muted tracking-[0.16em] ml-2">Message</label>
+                        <label htmlFor="contact-message" className="text-xs font-bold text-brand-muted ml-2">Message</label>
                         <Textarea
                             id="contact-message"
                             name="message"
@@ -362,7 +361,7 @@ function ContactContent() {
                             placeholder="Décrivez votre projet..."
                             aria-invalid={Boolean(fieldErrors.message)}
                             aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                            className={`min-h-[120px] md:min-h-[150px] p-5 md:p-6 bg-white border-brand-muted/40 rounded-2xl md:rounded-[2rem] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink resize-none text-sm ${fieldErrors.message ? "border-red-600" : ""}`}
+                            className={`min-h-[120px] md:min-h-[150px] p-5 md:p-6 bg-white border-brand-muted/40 rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink resize-none text-sm ${fieldErrors.message ? "border-red-600" : ""}`}
                         />
                         {fieldErrors.message && <p id="contact-message-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.message}</p>}
                     </div>
@@ -370,7 +369,7 @@ function ContactContent() {
                     <Button
                         type="submit"
                         disabled={loading}
-                        className="w-full h-14 md:h-20 rounded-2xl md:rounded-[2rem] bg-brand hover:bg-brand-dark text-white font-black uppercase tracking-[0.2em] text-[10px] md:text-sm shadow-2xl shadow-brand/20 transition-all duration-500 group/btn active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 disabled:cursor-wait disabled:opacity-70"
+                        className="w-full h-14 md:h-20 rounded-2xl bg-brand hover:bg-brand-dark text-white font-bold text-xs md:text-sm shadow-md transition-all duration-500 group/btn active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 disabled:cursor-wait disabled:opacity-70"
                     >
                         <span aria-live="polite">{loading ? "Envoi en cours…" : "Envoyer ma demande"}</span>
                         <Send aria-hidden="true" className={`w-4 h-4 md:w-5 md:h-5 ml-4 transition-transform shrink-0 ${loading ? "animate-pulse" : "group-hover/btn:translate-x-2 group-hover/btn:-translate-y-2"}`} />
