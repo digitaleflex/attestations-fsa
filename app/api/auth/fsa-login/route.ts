@@ -219,6 +219,10 @@ export async function POST(request: Request) {
 
     let email = "";
     let attestation: AttestationRecord = null;
+    // Code FSA PERSONNEL (`User.fsaCode`) : même forme qu'un code d'attestation,
+    // résolu en second recours. Il sert d'identifiant de connexion ; l'OTP part
+    // toujours à l'e-mail du compte, jamais à une adresse fournie par l'appelant.
+    let personalCodeUserId: string | null = null;
 
     if (isEmail) {
       const user = await prisma.user.findUnique({
@@ -240,14 +244,30 @@ export async function POST(request: Request) {
     } else {
       const foundAttestation = await findAttestationByCode(data.fsaCode);
 
-      // Un dossier sans e-mail exploitable ne vaut pas mieux qu'un dossier
-      // inexistant pour qui essaie de deviner le code : réponse identique.
-      if (!foundAttestation?.email) {
-        return otpIdentifierRejectedResponse(data.action);
-      }
+      if (foundAttestation?.email) {
+        email = foundAttestation.email;
+        attestation = foundAttestation;
+      } else {
+        // Pas une attestation exploitable : est-ce le code personnel d'un compte ?
+        const byPersonalCode = foundAttestation
+          ? null
+          : await prisma.user.findUnique({
+              where: { fsaCode: data.fsaCode },
+              select: { id: true, email: true, role: true },
+            });
 
-      email = foundAttestation.email;
-      attestation = foundAttestation;
+        // Un dossier sans e-mail exploitable ne vaut pas mieux qu'un dossier
+        // inexistant pour qui essaie de deviner le code : réponse identique.
+        // Les administrateurs n'ont pas de code personnel utilisable ici.
+        if (
+          !byPersonalCode?.email ||
+          byPersonalCode.role?.toLowerCase() === "admin"
+        ) {
+          return otpIdentifierRejectedResponse(data.action);
+        }
+        email = byPersonalCode.email;
+        personalCodeUserId = byPersonalCode.id;
+      }
     }
 
     // #304 — Statut de compte : un compte BLOCKED / SUSPENDED ne peut ni
@@ -338,6 +358,15 @@ export async function POST(request: Request) {
       const user = await prisma.user.findUnique({
         where: { email },
       });
+
+      // Le candidat vient de se connecter AVEC son code personnel : il le
+      // connaît et sait s'en servir, les rappels s'arrêtent.
+      if (personalCodeUserId && user && user.id === personalCodeUserId) {
+        await prisma.user.updateMany({
+          where: { id: user.id, fsaCodeConfirmedAt: null },
+          data: { fsaCodeConfirmedAt: new Date() },
+        });
+      }
 
       // Associer l'attestation à l'utilisateur si ce n'est pas déjà fait
       if (attestation && user && attestation.userId !== user.id) {

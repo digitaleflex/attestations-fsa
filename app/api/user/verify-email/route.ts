@@ -1,6 +1,7 @@
 // app/api/user/verify-email/route.ts
 // Vérification d'email via token
 // Valide le token et marque l'email comme vérifié
+import { onEmailVerified } from '@/lib/accounts/on-email-verified'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { handleApiError } from '@/lib/error-handler'
@@ -65,6 +66,9 @@ export async function GET(request: Request) {
         updatedAt: new Date()
       }
     })
+
+    // Code FSA personnel + rattachement des demandes sans compte (ne lève jamais).
+    await onEmailVerified(userId)
 
     // Supprimer le token (usage unique)
     await prisma.verification.delete({
