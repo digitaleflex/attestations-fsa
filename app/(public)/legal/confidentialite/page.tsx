@@ -15,7 +15,7 @@ export default function ConfidentialitePage() {
         </Link>
       </div>
 
-      <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
+      <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-2">
         Politique de Confidentialité
       </h1>
       <p className="text-sm text-slate-500 mb-12">

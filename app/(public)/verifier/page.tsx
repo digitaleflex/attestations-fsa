@@ -145,7 +145,6 @@ function VerifierContent() {
       
       {/* Arrière-plan épuré */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute top-[-30%] right-[-20%] w-[90vw] h-[90vw] bg-brand/[0.04] rounded-full blur-[140px]" />
       </div>
 
       <div className="w-full max-w-4xl mx-auto z-10 space-y-8 relative">
@@ -161,7 +160,7 @@ function VerifierContent() {
             >
               {/* Header */}
               <div className="space-y-3">
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-brand-ink tracking-tight">
+                <h1 className="text-3xl sm:text-4xl font-bold text-brand-ink tracking-tight">
                   Vérifier une attestation
                 </h1>
                 <p className="text-brand-muted text-sm md:text-base max-w-md mx-auto">
@@ -171,7 +170,7 @@ function VerifierContent() {
 
               {/* Formulaire de recherche minimaliste */}
               <div className="relative w-full max-w-xl mx-auto">
-                <div className={`bg-white rounded-2xl border p-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] focus-within:ring-4 transition-all duration-300 ${errors.code ? "border-rose-500 focus-within:ring-rose-100" : "border-brand-line focus-within:border-brand focus-within:ring-brand/10"}`}>
+                <div className={`bg-white rounded-2xl border p-1.5 shadow-md focus-within:ring-4 transition-all duration-300 ${errors.code ? "border-rose-500 focus-within:ring-rose-100" : "border-brand-line focus-within:border-brand focus-within:ring-brand/10"}`}>
                   <label htmlFor="verification-code" className="sr-only">Code de l’attestation</label>
                   <form onSubmit={handleSubmit(onSubmit)} className="flex items-center gap-2" aria-busy={loading}>
                     <div className="relative flex-1 flex items-center">
@@ -220,7 +219,7 @@ function VerifierContent() {
                     L'exemple suit la forme réellement émise par
                     `lib/attestations/issue.ts` — `FSA-<année>-M<mois>-<séquence
                     sur 5 chiffres>-<5 caractères>` (REFERENCE_CODE_PATTERN). */}
-                <div className="mt-4 flex flex-col items-center gap-1.5 text-[11px] text-brand-muted font-medium tracking-wide">
+                <div className="mt-4 flex flex-col items-center gap-1.5 text-xs text-brand-muted font-medium tracking-wide">
                   <span className="flex items-center gap-1">
                     <Info className="w-3.5 h-3.5 text-brand" />
                     Format standard : FSA-2026-M01-00042-f0f9a
@@ -229,14 +228,14 @@ function VerifierContent() {
 
                 {/* Ce que la vérification confirme — et ne confirme pas (#343) */}
                 <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-brand-line bg-white p-5 text-left">
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-muted">
+                  <p className="text-xs font-bold text-brand-muted">
                     Ce que la vérification confirme
                   </p>
                   <p className="mt-2 text-sm font-medium leading-relaxed text-brand-ink">
                     Le code correspond à une attestation émise par la FSA et
                     indique si elle est toujours valable.
                   </p>
-                  <p className="mt-3 text-[10px] font-black uppercase tracking-[0.2em] text-brand-muted">
+                  <p className="mt-3 text-xs font-bold text-brand-muted">
                     Ce qu’elle ne confirme pas
                   </p>
                   <p className="mt-2 text-sm font-medium leading-relaxed text-brand-ink">
@@ -277,14 +276,14 @@ function VerifierContent() {
               <div className="flex justify-start">
                 <button
                   onClick={handleReset}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand-muted hover:text-brand-ink bg-white border border-brand-line rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
+                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand-muted hover:text-brand-ink bg-white border border-brand-line rounded-xl shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-95"
                 >
                   ← Vérifier un autre code
                 </button>
               </div>
 
               {isRevokedAttestation(result) ? (
-                <div className="bg-white rounded-3xl border border-rose-100 p-8 text-center space-y-3">
+                <div className="bg-white rounded-2xl border border-rose-100 p-8 text-center space-y-3">
                   <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
                   <h2 className="text-xl font-bold text-brand-ink">Attestation révoquée</h2>
                   <p className="text-sm text-brand-muted">
@@ -293,7 +292,7 @@ function VerifierContent() {
                   <p className="text-xs font-mono text-brand-muted">{result.code}</p>
                 </div>
               ) : (
-                <div className="bg-white rounded-3xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.03)] border border-brand-line">
+                <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-brand-line">
                   <OfficialDocument
                     data={{
                       code: result.code,
@@ -322,7 +321,7 @@ function VerifierContent() {
               ref={networkErrorRef}
               role="alert"
               tabIndex={-1}
-              className="w-full max-w-md mx-auto bg-white border border-rose-300 rounded-2xl p-8 text-center space-y-6 shadow-[0_8px_30px_rgb(0,0,0,0.015)] focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2"
+              className="w-full max-w-md mx-auto bg-white border border-rose-300 rounded-2xl p-8 text-center space-y-6 shadow-md focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2"
             >
               <div className="w-14 h-14 rounded-full bg-rose-50 border border-rose-100 text-rose-500 flex items-center justify-center mx-auto">
                 <XCircle className="w-7 h-7" />
@@ -357,7 +356,7 @@ function VerifierContent() {
 
         {/* Footer */}
         {!loading && (
-          <div className="text-center pt-10 text-[10px] text-brand-muted/70 font-bold uppercase tracking-[0.15em] space-y-1">
+          <div className="text-center pt-10 text-xs text-brand-muted/70 font-bold space-y-1">
             <p>Ferme Agro-Piscicole Cité St André</p>
             <p className="font-normal text-brand-muted/60">Données chiffrées & certifiées</p>
           </div>

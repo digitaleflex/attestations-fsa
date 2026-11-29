@@ -75,11 +75,11 @@ export default function FormationsClient({ initialFormations }: FormationsClient
             transition={{ duration: 0.5 }}
             className="flex flex-col items-center space-y-4 text-center"
           >
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand">
+            <p className="text-xs font-bold text-brand">
               Formations FSA
             </p>
 
-            <h1 className="max-w-3xl text-3xl font-black leading-tight tracking-tight text-brand-ink sm:text-4xl md:text-5xl">
+            <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight text-brand-ink sm:text-4xl md:text-5xl">
               Choisissez une formation pour développer vos compétences.
             </h1>
 
@@ -94,7 +94,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
       {/* --- CATALOGUE : recherche + filtres + compteur regroupés (#335) --- */}
       <section aria-labelledby="catalogue-title" className="relative mx-auto w-full max-w-7xl px-4 pt-4 md:px-6">
         <div className="rounded-2xl border border-brand-line bg-white p-4 shadow-sm md:p-5">
-          <h2 id="catalogue-title" className="text-base font-black text-brand-ink">
+          <h2 id="catalogue-title" className="text-base font-bold text-brand-ink">
             Catalogue des formations
           </h2>
 
@@ -175,12 +175,12 @@ export default function FormationsClient({ initialFormations }: FormationsClient
               >
                 <Card className="flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition-colors hover:border-brand/40 hover:shadow-md">
                   <div className="mb-4">
-                    <Badge variant="outline" className="rounded-full border-brand/20 bg-brand/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-dark">
+                    <Badge variant="outline" className="rounded-full border-brand/20 bg-brand/5 px-3 py-1 text-xs font-bold text-brand-dark">
                       {f.category}
                     </Badge>
                   </div>
 
-                  <h3 className="mb-2 text-lg font-black leading-snug tracking-tight text-brand-ink">
+                  <h3 className="mb-2 text-lg font-bold leading-snug tracking-tight text-brand-ink">
                     <Link
                       href={`/formations/${f.id}`}
                       className="rounded transition-colors hover:text-brand hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
@@ -195,7 +195,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
 
                   {f.skills.length > 0 && (
                     <div className="mb-6">
-                      <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+                      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-brand-muted">
                         <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                         Compétences visées
                       </p>
@@ -234,7 +234,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-brand/5">
               <Target className="h-7 w-7 text-brand-muted" />
             </div>
-            <h3 className="mb-2 text-lg font-black tracking-tight text-brand-ink">Aucune formation trouvée</h3>
+            <h3 className="mb-2 text-lg font-bold tracking-tight text-brand-ink">Aucune formation trouvée</h3>
             <p className="mx-auto max-w-sm px-4 text-sm font-medium text-brand-muted">Recherchez avec d&apos;autres termes ou parcourez une autre catégorie.</p>
             <Button
               variant="link"
@@ -249,7 +249,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
         {/* Réassurance placée près de l'action (#335) : après le catalogue, avant la suite du parcours */}
         {filteredFormations.length > 0 && (
           <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-brand-line bg-brand/[0.03] px-5 py-4 text-center">
-            <h2 className="text-sm font-black text-brand-ink">
+            <h2 className="text-sm font-bold text-brand-ink">
               La préinscription exprime votre intérêt
             </h2>
             <p className="mt-1 text-xs font-medium leading-relaxed text-brand-muted sm:text-sm">
