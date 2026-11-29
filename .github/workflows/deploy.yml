@@ -228,6 +228,14 @@ jobs:
               bash scripts/vps-pre-deploy-backup.sh
 
             # ── 2. SCHÉMA : migrations Prisma (source de vérité) ──
+            # L'image migrator est un tag MUTABLE (`:migrator`) : `compose run` réutilise
+            # la copie locale si elle existe. Sans ce pull, une nouvelle migration
+            # n'était jamais vue (incident du 2026-11-29 : « 29 migrations found »
+            # alors que main en comptait 30, application déployée contre un schéma
+            # sans la colonne attendue). Le pull est BLOQUANT : mieux vaut un
+            # déploiement qui s'arrête avant l'app qu'une app sur un schéma périmé.
+            echo "==> Pulling migrator image (latest migrations)..."
+            docker compose --env-file .env.production -f compose.prod.yml --profile tools pull prisma
             echo "==> Applying Prisma migrations (schema)..."
             docker compose --env-file .env.production -f compose.prod.yml --profile tools run --rm prisma migrate deploy
 
