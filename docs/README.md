@@ -94,7 +94,7 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 | 📊 Dashboard Admin | 95% | ✅ Complet | [docs/admin-dashboard/01-tableau-bord.md](admin-dashboard/01-tableau-bord.md) |
 | 🌐 Pages Publiques | 90% | ✅ Complet | [docs/public-pages/01-pages-publiques.md](public-pages/01-pages-publiques.md) |
 | 📝 Gestion des Examens | 90% | ✅ Complet | [docs/exam-management/01-creation-examens.md](exam-management/01-creation-examens.md) |
-| 📜 Gestion des Attestations | % hérité d'avril 2026, non recalculé — à vérifier | ⚠️ À vérifier (CI et staging présents ; Sentry supprimé ; uptime externe : TODO humain) | [docs/attestation-management/01-creation-attestations.md](attestation-management/01-creation-attestations.md) |
+| 📜 Gestion des Attestations | % hérité d'avril 2026, non recalculé — à vérifier | ⚠️ À vérifier (CI présente, pas de staging ; Sentry supprimé ; uptime externe : TODO humain) | [docs/attestation-management/01-creation-attestations.md](attestation-management/01-creation-attestations.md) |
 | ⏳ Waitlist d'inscription | — | 🗑️ Retiré (2026-06-22, `960852f`) | Module supprimé du produit : aucun modèle Prisma, aucune page, aucune API. |
 | 🎓 Résultats & Transcripts | 80% | ✅ Complet | [docs/results-transcripts/01-consultation-resultats.md](results-transcripts/01-consultation-resultats.md) |
 | ✏️ Demandes de Correction | 80% | ✅ Complet | Permet aux candidats de modifier leurs données personnelles d'identité sous validation admin. |
@@ -123,7 +123,7 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 ## 🧹 Entretien documentation (2026-10-08)
 
 État post-travaux sept–oct 2026 (voir `ROADMAP.md`, section « Vague infra ») :
-**CI** (`.github/workflows/test.yml`), **staging** (`compose.staging.yml`, `deploy.yml`),
+**CI** (`.github/workflows/test.yml`), **déploiement direct en production** (`deploy.yml`, sans staging),
 **images GHCR + rollback** (`ebeea12`), **purge RGPD** (`1bfab89`), **monitoring R2
 ordonnancé** (`d498cfd`), **Sentry supprimé sur décision** (`1c63f0a` — uptime externe :
 TODO humain), **SEO** (`999f5ac`), **refontes UX** catalogue/détail formations (`aa5c59a`),

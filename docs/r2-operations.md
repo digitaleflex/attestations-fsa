@@ -118,7 +118,7 @@ La restauration est **simulation par défaut**, même avec un export complet :
 
 ```bash
 export R2_SOURCE_DIR="/home/audest/backups/r2"
-export R2_BUCKET="bucket-de-ci-ou-staging"
+export R2_BUCKET="bucket-de-ci"
 export R2_ACCOUNT_ID="<account-id>"
 export R2_PREFIX=""
 ./scripts/r2-restore.sh                 # valide le manifeste, simule aws sync

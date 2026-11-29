@@ -40,7 +40,7 @@ Local Postgres is expected on port **5433** (see `readme.md`) to avoid clashing 
 - **Storage** (`lib/storage/`): driver abstraction (local vs S3/R2 chosen from env, `S3_BUCKET`), object keys prefixed by usage (`cv/`, `stages/`, `attestations/`, `exports/`, `temporary/`), registry in `StoredObject` table.
 - **Data**: `prisma/schema.prisma` (Account/Session/User from Better Auth; Attestation, Exam*, InternshipRequest, CorrectionRequest, AuditLog, Notification, Consent, StoredObject…). Tracking fields are added additively (TEXT, not enums) to avoid risky migrations; destructive migrations are blocked by `scripts/check-destructive-migrations.mjs`. `scripts/` also holds data-integrity, backup/restore-drill and R2 ops tooling.
 - **Tests**: Vitest (`tests/` plus colocated `*.test.ts` in `lib/`), `tests/setup.ts` global setup, jsdom render tests for a11y; Playwright in `e2e/`. Vitest excludes `.worktrees/**` (stale copies of tests there previously caused false failures locally).
-- **Deploy**: Docker (`Dockerfile`, `Dockerfile.migrator`, `compose.{local,staging,prod}.yml`), GitHub Actions in `.github/workflows` (`test.yml` = tsc/eslint, unit+coverage, e2e; `deploy.yml` deploys staging/prod to a VPS behind Traefik).
+- **Deploy**: Docker (`Dockerfile`, `Dockerfile.migrator`, `compose.{local,prod}.yml`), GitHub Actions in `.github/workflows` (`test.yml` = tsc/eslint, unit+coverage, e2e; `deploy.yml` deploys straight to production (no staging) on a VPS behind Traefik: image build, pre-deploy backup, `migrate deploy`, health check, automatic rollback).
 
 ## Conventions
 
