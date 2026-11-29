@@ -318,16 +318,77 @@ describe("Contraste : les tokens de texte passent AA", () => {
     expect(css).toMatch(/--destructive:\s*0 84% 48%/);
   });
 
-  it("secondary-foreground reste lisible sur le fond secondary", () => {
-    // Le rouge de marque à 45% de L plafonnait à 4.38:1 sur #f1f5f9.
-    expect(css).toMatch(/--secondary-foreground:\s*353 100% 42%/);
+  // Contrastes CALCULÉS sur les valeurs réelles du CSS : ces tests restent
+  // vrais quelle que soit la couleur de marque retenue, et tombent dès qu'un
+  // jeton passe sous le seuil.
+  const hex = (name: string) => {
+    const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+    if (!m) throw new Error(`jeton introuvable : ${name}`);
+    return m[1];
+  };
+  const hslVar = (name: string) => {
+    const m = css.match(new RegExp(`--${name}:\\s*([\\d.]+) ([\\d.]+)% ([\\d.]+)%`));
+    if (!m) throw new Error(`jeton introuvable : ${name}`);
+    return hslToHex(Number(m[1]), Number(m[2]), Number(m[3]));
+  };
+
+  it("secondary-foreground reste lisible sur le fond secondary (#f1f5f9)", () => {
+    expect(contrast(hslVar("secondary-foreground"), "#f1f5f9")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("expose un orange lisible pour le texte (brand-accent-ink)", () => {
-    // #fa5f2e = 2.79:1 sur blanc : utilisable en aplat, pas en texte.
-    expect(css).toMatch(/--color-brand-accent-ink:\s*#c2470a/);
+  it("le rouge de marque porte du texte blanc et se lit sur blanc et sur son fond teinté", () => {
+    const brand = hex("color-brand");
+    expect(contrast("#ffffff", brand)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(brand, mix(brand, "#ffffff", 0.1))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex("color-brand-dark"), mix(brand, "#ffffff", 0.1))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("le bouton principal (primary) porte du texte blanc, en clair comme en sombre", () => {
+    expect(contrast("#ffffff", hslVar("primary"))).toBeGreaterThanOrEqual(4.5);
+    const dark = css.slice(css.indexOf(".dark {"));
+    const m = dark.match(/--primary:\s*([\d.]+) ([\d.]+)% ([\d.]+)%/)!;
+    expect(contrast("#ffffff", hslToHex(Number(m[1]), Number(m[2]), Number(m[3])))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("textes secondaires et accent-ink passent AA ; l'accent d'icône passe 3:1", () => {
+    expect(contrast(hex("color-brand-ink"), "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex("color-brand-muted"), "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex("color-brand-accent-ink"), "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex("color-brand-accent"), "#ffffff")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("la palette vient du logo FSA, plus de l'export Pinterest", () => {
+    expect(css).not.toMatch(/#e60023|#fa5f2e|#211922|353 100%/i);
+    // Même teinte que le rouge du logo (#f02b2a, ~0°).
+    expect(hex("color-brand-light").toLowerCase()).toBe("#f02b2a");
   });
 });
+
+function channel(hex: string, i: number) {
+  return parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+}
+function luminance(hex: string) {
+  const f = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(channel(hex, 0)) + 0.7152 * f(channel(hex, 1)) + 0.0722 * f(channel(hex, 2));
+}
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function mix(fg: string, bg: string, alpha: number) {
+  const c = [0, 1, 2].map((i) => Math.round(alpha * channel(fg, i) + (1 - alpha) * channel(bg, i)));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+function hslToHex(h: number, s: number, l: number) {
+  const S = s / 100, L = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = S * Math.min(L, 1 - L);
+  const f = (n: number) => L - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return `#${[0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
 
 describe("Anneau de focus global", () => {
   const css = read(path.join("app", "globals.css"));
