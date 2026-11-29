@@ -351,6 +351,14 @@ export const auth = betterAuth({
         },
         after: async (user) => {
           console.log(`[AUTH] User created successfully: ${user.email}`);
+          // Tout nouvel inscrit reçoit son code FSA personnel. L'e-mail n'est
+          // envoyé qu'à la vérification de l'adresse (cf. onEmailVerified).
+          try {
+            const { ensureUserFsaCode } = await import("@/lib/accounts/fsa-code");
+            await ensureUserFsaCode(user.id);
+          } catch (error) {
+            console.error("[AUTH] Code FSA non attribué à la création (rattrapé à la vérification):", error);
+          }
         },
       },
       update: {
@@ -359,6 +367,14 @@ export const auth = betterAuth({
           const normalized = normalizeEmailVerified({ ...(user as any) });
           (user as any).emailVerified = (normalized as any).emailVerified;
           return { data: user as any };
+        },
+        after: async (user) => {
+          // Adresse confirmée (OTP d'inscription, etc.) : code FSA personnel,
+          // rattachement des demandes sans compte, envoi du code. Idempotent.
+          if (user?.emailVerified && user.id) {
+            const { onEmailVerified } = await import("@/lib/accounts/on-email-verified");
+            await onEmailVerified(user.id);
+          }
         },
       },
     },

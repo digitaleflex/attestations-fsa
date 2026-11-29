@@ -83,6 +83,16 @@ model User {
   gender                Gender?
   resetPasswordRequired Boolean             @default(false)
   status                UserStatus          @default(ACTIVE)
+  // Code FSA PERSONNEL du candidat (même forme que le code d'attestation,
+  // `FSA-AAAA-Mmm-NNNNN-xxxxx`, mais séquence dédiée `user_fsa_code_seq`).
+  // Ce n'est PAS une attestation : le vérificateur public ne le reconnaît pas.
+  // Envoyé par mail à la vérification de l'e-mail, puis rappelé 2 fois par
+  // semaine tant que le candidat ne s'en est pas servi pour se connecter.
+  fsaCode               String?             @unique
+  fsaCodeSentAt         DateTime?
+  fsaCodeRemindersSent  Int                 @default(0)
+  fsaCodeLastReminderAt DateTime?
+  fsaCodeConfirmedAt    DateTime?
   accounts              Account[]
   attestations          Attestation[]
   auditLogs             AuditLog[]

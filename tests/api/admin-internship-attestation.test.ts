@@ -1,5 +1,7 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
+import { verifyCertificateSeal } from "@/lib/crypto/seal";
+import { attestationSealPayload } from "@/lib/attestations/proof";
 
 const db = vi.hoisted(() => ({
   internshipFindUnique: vi.fn(),
@@ -131,6 +133,42 @@ describe("POST /api/admin/internships/[id]/attestation (#137)", () => {
     };
     expect(createArgs.data.sealHash).toMatch(/^[0-9a-f]{64}$/);
     expect(createArgs.data.sealedAt).toBeInstanceOf(Date);
+  });
+
+  // Régression : l'email, le genre et `issuedAt` étaient scellés mais pas
+  // enregistrés (ou l'inverse). Le vérificateur public recalcule l'empreinte
+  // depuis la ligne : toute attestation de stage était déclarée « altérée ».
+  it("la ligne enregistrée reproduit le sceau : le vérificateur la déclare valide", async () => {
+    db.internshipFindUnique.mockResolvedValue({
+      id: "intern-1",
+      userId: "user-1",
+      email: "alice@example.com",
+      fullName: "Alice",
+      position: "Pisciculture",
+      status: "ACCEPTED",
+      createdAt: new Date("2025-12-01T00:00:00.000Z"),
+      user: { id: "user-1", gender: null, birthDate: new Date("2000-01-01"), birthPlace: "Cotonou" },
+    } as never);
+    const res = await callPost({
+      startDate: "2026-01-01",
+      endDate: "2026-06-01",
+      location: "Cotonou",
+      instructor: "M. X",
+      stageScore: 15,
+      stageObservations: "Bon <b>travail</b>",
+    });
+    expect([200, 201]).toContain(res.status);
+
+    const { data } = db.attestationCreate.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(data.email).toBe("alice@example.com");
+    expect(data.issuedAt).toBeInstanceOf(Date);
+
+    const verdict = verifyCertificateSeal(
+      attestationSealPayload({ ...data, formation: { name: "Stage" } }),
+      SEAL_SECRET,
+    );
+    expect(verdict.reason).toBeUndefined();
+    expect(verdict.valid).toBe(true);
   });
 
   // #288 — l'ancien comportement « pas de clé => attestation créée non

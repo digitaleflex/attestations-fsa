@@ -157,6 +157,25 @@ git push origin main
 
 Le workflow détecte si la DB est vide et restaure le dump automatiquement.
 
+### ✉️ Cron — code FSA personnel et rappels
+
+Chaque nouvel inscrit reçoit un **code FSA personnel** (`User.fsaCode`, même forme
+que le code d'attestation `FSA-AAAA-Mmm-NNNNN-xxxxx`, séquence dédiée). Il est
+envoyé par e-mail dès que l'adresse est confirmée, puis rappelé **deux fois par
+semaine** (6 rappels au plus, 70 h minimum entre deux envois). Les rappels
+s'arrêtent à la première connexion avec le code, à l'obtention d'une attestation,
+ou si le compte est bloqué. Ce n'est pas une attestation : `/verifier` ne le
+reconnaît pas.
+
+Endpoint interne (même `CRON_SECRET` que l'ouverture des examens), idempotent :
+
+```cron
+0 9 * * * CRON_SECRET=xxx APP_URL=https://exemple.com /home/audest/attestations-fsa/scripts/cron-fsa-code-reminders.sh >> /var/log/fsa-cron-code-reminders.log 2>&1
+```
+
+Simulation (compte sans rien envoyer) : `DRY_RUN=true CRON_SECRET=xxx ./scripts/cron-fsa-code-reminders.sh`.
+Les comptes **déjà existants** ne reçoivent aucun code tant que cela n'est pas décidé explicitement.
+
 ### ⏰ Cron — ouverture automatique des examens
 
 Les examens `SCHEDULED` passent automatiquement en `PUBLISHED` à l'heure prévue

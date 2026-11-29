@@ -19,6 +19,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
 const db = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
+  userUpdateMany: vi.fn(),
   attestationFindUnique: vi.fn(),
   attestationFindFirst: vi.fn(),
   attestationUpdate: vi.fn(),
@@ -26,7 +27,7 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { findUnique: db.userFindUnique },
+    user: { findUnique: db.userFindUnique, updateMany: db.userUpdateMany },
     attestation: {
       findUnique: db.attestationFindUnique,
       findFirst: db.attestationFindFirst,
@@ -91,12 +92,13 @@ const originalLimits = { ...memoryFallbackLimits };
 beforeEach(() => {
   __resetInMemoryRateLimitsForTests();
   vi.clearAllMocks();
-  db.userFindUnique.mockResolvedValue({
-    id: "user-1",
-    email: CANDIDATE_EMAIL,
-    name: "Alice",
-    role: "user",
-  } as never);
+  // Comme la vraie base : une recherche par `fsaCode` (code personnel) ne
+  // trouve rien par défaut ; seule la recherche par e-mail renvoie le compte.
+  db.userFindUnique.mockImplementation((async (args: { where?: { fsaCode?: string } }) =>
+    args?.where?.fsaCode
+      ? null
+      : { id: "user-1", email: CANDIDATE_EMAIL, name: "Alice", role: "user" }) as never);
+  db.userUpdateMany.mockResolvedValue({ count: 1 } as never);
   db.attestationFindFirst.mockResolvedValue(null as never);
   db.attestationFindUnique.mockResolvedValue(null as never);
   db.attestationUpdate.mockResolvedValue({ id: "att-1" } as never);
@@ -550,5 +552,77 @@ describe("#303 — garde statique anti-régression", () => {
   it("la route ne promet plus un identifiant de 5 caractères", () => {
     const source = routeExecutableSource();
     expect(source).not.toContain("au moins 5 caractères");
+  });
+});
+
+
+describe("code FSA PERSONNEL (User.fsaCode) comme identifiant de connexion", () => {
+  const PERSONAL_CODE = "FSA-2026-M11-00007-abcde";
+
+  function personalCodeUser(over: Record<string, unknown> = {}) {
+    return { id: "user-7", email: "nouvelle@example.com", role: "user", ...over };
+  }
+
+  function byPersonalCode(user: unknown) {
+    db.userFindUnique.mockImplementation((async (args: { where?: { fsaCode?: string; email?: string } }) => {
+      if (args?.where?.fsaCode === PERSONAL_CODE) return user;
+      if (args?.where?.email) return user;
+      return null;
+    }) as never);
+  }
+
+  it("request-otp : l'OTP part à l'e-mail du compte, jamais à une adresse fournie", async () => {
+    byPersonalCode(personalCodeUser());
+    const res = await call({ action: "request-otp", fsaCode: PERSONAL_CODE });
+    expect(res.status).toBe(200);
+    expect(authApi.sendVerificationOTP).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { email: "nouvelle@example.com", type: "sign-in" } }),
+    );
+    expect(db.userFindUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { fsaCode: PERSONAL_CODE } }));
+  });
+
+  it("l'attestation reste prioritaire : un code d'attestation ne cherche pas de compte", async () => {
+    db.attestationFindUnique.mockResolvedValue(makeAttestation() as never);
+    await call({ action: "request-otp", fsaCode: VALID_CODE });
+    const byCode = db.userFindUnique.mock.calls.filter(
+      (callArgs) => (callArgs[0] as { where?: { fsaCode?: string } } | undefined)?.where?.fsaCode,
+    );
+    expect(byCode).toHaveLength(0);
+  });
+
+  it("un code personnel inconnu rend la réponse générique (aucune énumération)", async () => {
+    const res = await call({ action: "request-otp", fsaCode: PERSONAL_CODE });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, emailMasked: null });
+    expect(authApi.sendVerificationOTP).not.toHaveBeenCalled();
+  });
+
+  it("le code personnel d'un administrateur n'ouvre rien : réponse générique, aucun OTP", async () => {
+    byPersonalCode(personalCodeUser({ role: "admin" }));
+    const res = await call({ action: "request-otp", fsaCode: PERSONAL_CODE });
+    expect(await res.json()).toEqual({ success: true, emailMasked: null });
+    expect(authApi.sendVerificationOTP).not.toHaveBeenCalled();
+  });
+
+  it("verify-otp réussi avec le code personnel : les rappels s'arrêtent (confirmation)", async () => {
+    byPersonalCode(personalCodeUser());
+    const res = await call({ action: "verify-otp", fsaCode: PERSONAL_CODE, otp: "123456" });
+    expect(res.status).toBe(200);
+    expect(db.userUpdateMany).toHaveBeenCalledWith({
+      where: { id: "user-7", fsaCodeConfirmedAt: null },
+      data: { fsaCodeConfirmedAt: expect.any(Date) },
+    });
+  });
+
+  it("connexion par e-mail : ne confirme PAS le code (le candidat ne s'en est pas servi)", async () => {
+    await call({ action: "verify-otp", fsaCode: CANDIDATE_EMAIL, otp: "123456" });
+    expect(db.userUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("OTP invalide : aucune confirmation", async () => {
+    byPersonalCode(personalCodeUser());
+    authApi.signInEmailOTP.mockResolvedValue(authResponse(false, 401) as never);
+    await call({ action: "verify-otp", fsaCode: PERSONAL_CODE, otp: "000000" });
+    expect(db.userUpdateMany).not.toHaveBeenCalled();
   });
 });

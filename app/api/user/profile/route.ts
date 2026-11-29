@@ -39,6 +39,7 @@ export async function GET(request: Request) {
         role: true,
         gender: true,
         emailVerified: true,
+        fsaCode: true,
         createdAt: true,
         reclamations: {
           where: { type: "CORRECTION", status: "PENDING" },

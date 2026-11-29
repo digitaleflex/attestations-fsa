@@ -301,6 +301,18 @@ export async function issueStageAttestation({
             );
           }
 
+          // Le sceau et la ligne enregistrée doivent porter EXACTEMENT les mêmes
+          // valeurs : le vérificateur public recalcule l'empreinte depuis la
+          // ligne. Avant ce correctif, l'email, le genre et `issuedAt` étaient
+          // scellés mais non enregistrés (ou l'inverse), donc toute attestation
+          // de stage était déclarée « altérée ». Une seule source pour les deux.
+          const issuedAt = now;
+          const gender = internship.user?.gender ?? null;
+          const email = internship.email ?? null;
+          const stageObservations = input.stageObservations
+            ? sanitizeInput(input.stageObservations)
+            : null;
+
           // #300 — bascule v2 : le snapshot inclut désormais tous les champs.
           const seal = sealCertificate({
             code,
@@ -309,8 +321,8 @@ export async function issueStageAttestation({
             status: "VALIDATED",
             formationId: formation.id,
             formationName: formation.name,
-            email: internship.email ?? null,
-            gender: internship.user?.gender ?? null,
+            email,
+            gender,
             birthDate,
             birthPlace,
             startDate: new Date(input.startDate),
@@ -319,8 +331,9 @@ export async function issueStageAttestation({
             instructor,
             issuingCompany,
             stageScore: input.stageScore ?? null,
-            stageObservations: input.stageObservations ?? null,
+            stageObservations,
             userId: internship.userId,
+            issuedAt,
             sealVersion: 2,
           });
           // Défense en profondeur (cf. `lib/attestations/issue.ts:264`).
@@ -338,6 +351,9 @@ export async function issueStageAttestation({
               code,
               type: "STAGE",
               fullName: internship.fullName,
+              email,
+              gender,
+              issuedAt,
               birthDate,
               birthPlace,
               formationId: formation.id,
@@ -350,7 +366,7 @@ export async function issueStageAttestation({
               // Aucune valeur par défaut inventée : sans saisie admin, la note
               // et les observations restent absentes du document.
               stageScore: input.stageScore ?? null,
-              stageObservations: input.stageObservations ? sanitizeInput(input.stageObservations) : null,
+              stageObservations,
               userId: internship.userId,
               // #300 — sceau v2 appliqué sur toutes les voies.
               sealHash: seal.sealHash,
