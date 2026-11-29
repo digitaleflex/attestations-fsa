@@ -216,7 +216,7 @@ export default function AdminProfilePage() {
         {/* Carte de profil */}
         <Card className="overflow-hidden">
           {/* En-tête coloré */}
-          <div className="h-32 bg-gradient-to-r from-brand to-brand-dark" />
+          <div className="h-32 bg-brand" />
 
           {/* Avatar et infos */}
           <div className="px-6 pb-6">
@@ -390,7 +390,7 @@ export default function AdminProfilePage() {
             {activeTab === "security" && (
               <div className="space-y-6">
                 {/* 2FA Section */}
-                <div className="bg-gradient-to-r from-brand/5 to-brand/10 border border-brand/20 rounded-xl p-6">
+                <div className="border border-brand/20 rounded-xl p-6 bg-brand/5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <div className="p-3 bg-brand/10 rounded-xl">
@@ -440,7 +440,7 @@ export default function AdminProfilePage() {
                       <Button
                         type="button"
                         variant="default"
-                        className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
+                        className="gap-2 bg-brand hover:bg-brand-dark"
                         onClick={() => router.push("/admin/2fa/setup")}
                       >
                         <ShieldCheck className="w-4 h-4" />
@@ -524,7 +524,7 @@ export default function AdminProfilePage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
+                  className="gap-2 bg-brand hover:bg-brand-dark"
                 >
                   {loading ? (
                     <>

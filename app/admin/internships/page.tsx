@@ -284,12 +284,12 @@ export default function AdminInternshipsPage() {
       </div>
 
       <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl border-none p-0 shadow-2xl">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl border-none p-0 shadow-md">
           {selected && (
             <div className="relative">
-              <div className="bg-gradient-to-r from-red-600 to-rose-700 p-8">
+              <div className="p-8 bg-brand">
                   <div className="flex items-center gap-4 text-white">
-                     <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-2xl border border-white/20">
+                     <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center font-bold text-2xl border border-white/20">
                         {selected.fullName.charAt(0)}
                      </div>
                      <div>

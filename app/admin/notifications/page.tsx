@@ -124,7 +124,7 @@ export default function AdminNotificationsPage() {
 
                 <Button 
                   disabled={isSending}
-                  className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white px-8 h-12 rounded-xl shadow-lg shadow-red-200 transition-all active:scale-95 gap-2"
+                  className="text-white px-8 h-12 rounded-xl shadow-lg shadow-red-200 transition-all active:scale-95 gap-2 bg-red-600 hover:bg-red-700"
                 >
                   {isSending ? (
                     <Loader2 className="w-5 h-5 animate-spin" />

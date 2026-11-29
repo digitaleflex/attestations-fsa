@@ -20,7 +20,7 @@ export function AdminCommandPaletteTrigger() {
       <span className="hidden lg:inline">Rechercher...</span>
       <kbd
         aria-hidden="true"
-        className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-black text-slate-500"
+        className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-bold text-slate-500"
       >
         Ctrl K
       </kbd>

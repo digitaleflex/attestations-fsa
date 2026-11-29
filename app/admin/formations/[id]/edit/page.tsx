@@ -144,7 +144,7 @@ export default function EditFormationPage() {
             {/* Nom */}
             <div>
               <Label htmlFor="name" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                📚 Nom de la formation
+                Nom de la formation
               </Label>
               <Input
                 id="name"
@@ -159,7 +159,7 @@ export default function EditFormationPage() {
             {/* Catégorie */}
             <div>
               <Label htmlFor="category" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                🏷️ Catégorie
+                Catégorie
               </Label>
               <Input
                 id="category"
@@ -174,7 +174,7 @@ export default function EditFormationPage() {
             {/* Description */}
             <div>
               <Label htmlFor="description" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                📝 Description
+                Description
               </Label>
               <textarea
                 id="description"
@@ -189,7 +189,7 @@ export default function EditFormationPage() {
             {/* Compétences */}
             <div>
               <Label htmlFor="skills" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                ⭐ Compétences acquises
+                Compétences acquises
               </Label>
               <div className="flex gap-2 mt-1.5">
                 <Input
@@ -240,11 +240,11 @@ export default function EditFormationPage() {
             {/* Preview */}
             {form.name && (
               <div className="border-t pt-6">
-                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">👁️ Aperçu</h3>
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">Aperçu</h3>
                 <Card className="p-4 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center flex-shrink-0">
-                      <span className="text-white font-bold text-sm">🎓</span>
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand">
+                      <span className="text-white font-bold text-sm"></span>
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
@@ -290,7 +290,7 @@ export default function EditFormationPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
+                className="gap-2 bg-brand hover:bg-brand-dark"
               >
                 {loading ? (
                   <>

@@ -122,7 +122,7 @@ export function VirtualUserTable({
                       <span className="flex items-center gap-2.5" title={u.email || undefined}>
                         <span
                           aria-hidden="true"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-black text-brand-dark"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand-dark"
                         >
                           {initialsOf(u)}
                         </span>

@@ -129,7 +129,7 @@ export default function AdminReclamationsPage() {
           </Card>
         ) : (
           filtered.map((reclamation: Reclamation) => (
-            <Card key={reclamation.id} className="p-4 sm:p-8 border-none shadow-xl shadow-slate-200/50 dark:shadow-none dark:ring-1 dark:ring-slate-800 hover:shadow-2xl transition-all rounded-2xl bg-white dark:bg-slate-900 group overflow-hidden relative">
+            <Card key={reclamation.id} className="p-4 sm:p-8 border-none shadow-xl dark:shadow-none dark:ring-1 dark:ring-slate-800 hover:shadow-md transition-all rounded-2xl bg-white dark:bg-slate-900 group overflow-hidden relative">
               <div className={cn(
                 "absolute top-0 left-0 w-2 h-full",
                 reclamation.status === 'PENDING' ? "bg-amber-400" : "bg-emerald-500"
@@ -212,7 +212,7 @@ export default function AdminReclamationsPage() {
                         <Button 
                           onClick={() => replyMutation.mutate({ id: reclamation.id, status: 'RESOLVED', adminReply: replies[reclamation.id] })}
                           disabled={!replies[reclamation.id] || replyMutation.isPending}
-                          className="bg-brand hover:bg-brand-dark text-white font-bold  text-xs h-12 rounded-xl gap-2 shadow-lg shadow-brand/20"
+                          className="bg-brand hover:bg-brand-dark text-white font-bold  text-xs h-12 rounded-xl gap-2 shadow-lg"
                         >
                           <CheckCircle className="w-4 h-4" /> Accepter / Valider
                         </Button>

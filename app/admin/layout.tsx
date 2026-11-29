@@ -93,7 +93,7 @@ export default async function AdminLayout({
               <AdminCommandPaletteTrigger />
               <kbd
                 aria-hidden="true"
-                className="hidden rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-black text-slate-500 md:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                className="hidden rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-bold text-slate-500 md:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
               >
                 ⌘K
               </kbd>

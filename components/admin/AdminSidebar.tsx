@@ -197,7 +197,7 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
       <SidebarContent className="flex-1 px-2 py-6 overflow-x-hidden">
         {NAV_SECTIONS.map((section) => (
           <SidebarGroup key={section.title} className="p-0 pb-4">
-            <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-black uppercase tracking-[0.15em] text-slate-400">
+            <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-bold text-slate-400">
               {section.title}
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -220,7 +220,7 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
 
       <SidebarFooter className="max-h-[50%] shrink-0 overflow-y-auto p-2">
         <SidebarGroup className="p-0">
-          <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-black uppercase tracking-[0.15em] text-slate-400">
+          <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-bold text-slate-400">
             Système
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -261,7 +261,7 @@ function SidebarHeaderContent({ state }: { state: string }) {
   const isExpanded = state === "expanded";
   return (
     <div className="flex items-center gap-3 overflow-hidden w-full">
-      <div className="shrink-0 w-8 h-8 bg-gradient-to-br from-red-500 to-rose-600 rounded-lg flex items-center justify-center shadow-sm">
+      <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center shadow-sm bg-brand">
         <span className="text-white font-bold text-xs">FSA</span>
       </div>
       {isExpanded && (

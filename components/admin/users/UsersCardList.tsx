@@ -85,7 +85,7 @@ export function UsersCardList({
                     <div className="relative shrink-0">
                       <span
                         aria-hidden="true"
-                        className="flex h-11 w-11 items-center justify-center rounded-full bg-brand/10 text-sm font-black text-brand-dark dark:text-brand"
+                        className="flex h-11 w-11 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand-dark dark:text-brand"
                       >
                         {initialsOf(u)}
                       </span>
@@ -112,11 +112,11 @@ export function UsersCardList({
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-50 dark:border-slate-800">
                   <div className="space-y-1.5">
-                    <p className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest">Rôle</p>
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Rôle</p>
                     <RoleBadge role={u.role} />
                   </div>
                   <div className="space-y-1.5 text-right">
-                    <p className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest">Statut</p>
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Statut</p>
                     <div className="flex justify-end">
                       <StatusBadge status={u.status} />
                     </div>

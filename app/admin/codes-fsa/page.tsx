@@ -140,7 +140,7 @@ export default async function FsaCodesOverviewPage() {
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
                 <dt className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">{item.label}</dt>
-                <dd className="mt-1 text-2xl font-black text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
+                <dd className="mt-1 text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
               </div>
             ))}
           </dl>
@@ -156,7 +156,7 @@ export default async function FsaCodesOverviewPage() {
               { label: "Plafond atteint", value: data.codes.exhausted },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-                <dd className="text-2xl font-black text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
+                <dd className="text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
                 <dt className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.label}</dt>
               </div>
             ))}
@@ -172,7 +172,7 @@ export default async function FsaCodesOverviewPage() {
               { label: "Plafond atteint", value: data.verification.exhausted },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-                <dd className="text-2xl font-black text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
+                <dd className="text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
                 <dt className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.label}</dt>
               </div>
             ))}

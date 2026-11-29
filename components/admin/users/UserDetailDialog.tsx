@@ -48,7 +48,7 @@ function Section({
 }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h3 className="mb-4 flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-slate-500">
+      <h3 className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-500">
         <Icon className="h-4 w-4 text-slate-400" aria-hidden="true" />
         {title}
       </h3>
@@ -60,7 +60,7 @@ function Section({
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+      <p className="text-xs font-bold text-slate-400">
         {label}
       </p>
       <p className="text-sm font-semibold text-slate-800 leading-tight break-words">
@@ -110,9 +110,9 @@ export function UserDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl [&>button]:text-slate-500 [&>button]:hover:bg-slate-100">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-md [&>button]:text-slate-500 [&>button]:hover:bg-slate-100">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-black tracking-tight text-slate-800">
+          <DialogTitle className="text-2xl font-bold tracking-tight text-slate-800">
             Détails de l&apos;utilisateur
           </DialogTitle>
           <DialogDescription className="font-medium italic text-slate-500">
@@ -125,7 +125,7 @@ export function UserDetailDialog({
           <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <div className="relative">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-lg font-black text-slate-700 shadow-sm ring-1 ring-slate-200">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-lg font-bold text-slate-700 shadow-sm ring-1 ring-slate-200">
                   {initials}
                 </div>
                 <span
@@ -136,7 +136,7 @@ export function UserDetailDialog({
                 />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-lg font-black text-slate-800">
+                <p className="truncate text-lg font-bold text-slate-800">
                   {viewingUser.name || "Sans nom"}
                 </p>
                 <p className="truncate text-sm font-medium text-slate-500">
@@ -195,7 +195,7 @@ export function UserDetailDialog({
               onClick={() => setViewTab(viewTab === "INFO" ? "AUDIT" : "INFO")}
               className={`h-12 rounded-2xl text-xs font-bold gap-2 transition-all ${
                 viewTab === "AUDIT"
-                  ? "border-brand bg-brand text-white shadow-lg shadow-brand/20 hover:bg-brand"
+                  ? "border-brand bg-brand text-white shadow-lg hover:bg-brand"
                   : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
               }`}
             >
