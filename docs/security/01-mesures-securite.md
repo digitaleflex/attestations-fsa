@@ -11,7 +11,7 @@ Ensemble des mesures de sécurité implémentées dans l'application.
 - Protection des endpoints critiques
 - Limite de 10 vérifications/heure pour `/api/verifier`
 - Limite configurable par endpoint
-- Redis distribué : service interne en production/staging (`fsa-redis`,
+- Redis distribué : service interne en production (`fsa-redis`,
   `compose.prod.yml`) ou Upstash en option. `RATE_LIMIT_FAIL_OPEN=false`
   en production : les endpoints sensibles sont fail-closed.
 

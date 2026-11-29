@@ -1,6 +1,6 @@
 # =====================================================================
 # MIGRATOR — FSA Attestations
-# Image minimale pour `prisma migrate deploy` (prod + staging).
+# Image minimale pour `prisma migrate deploy` (production).
 #
 # Pourquoi une image dédiée : l'image applicative est un build Next.js
 # "standalone" qui ne contient PAS la CLI Prisma. L'ancien montage
