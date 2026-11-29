@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     $queryRaw: async () => [{ nextval: BigInt(1) }],
+    user: { findUnique: async () => null },
     examSession: { findUnique: mocks.sessionFindUnique },
     formation: { findFirst: mocks.formationFindFirst },
     attestation: {

@@ -39,6 +39,7 @@ vi.mock("@/lib/prisma", () => {
   // transactionnel reçoit les mêmes mocks.
   const client = {
     $queryRaw: async () => [{ nextval: BigInt(1) }],
+    user: { findUnique: async () => null },
     formation: { findFirst: db.formationFindFirst, create: db.formationCreate },
     attestation: {
       count: db.attestationCount,

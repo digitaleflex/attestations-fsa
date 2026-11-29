@@ -1,6 +1,7 @@
 // Hub unique d'émission/révision/révocation des attestations de certification.
 import { prisma } from "@/lib/prisma";
 import { customAlphabet } from "nanoid";
+import { pickCodeAvoidingPersonalCodes } from "@/lib/attestations/code-collision";
 import { resolveMention, isPassed } from "@/lib/exams/scoring";
 import {
   CERTIFICATE_SEAL_VERSION,
@@ -244,7 +245,11 @@ export async function issueExamAttestation(
     const [{ nextval }] = await prisma.$queryRaw<{ nextval: bigint }[]>`
       SELECT nextval('attestation_code_seq') AS nextval
     `;
-    const code = `FSA-${year}-${month}-${String(Number(nextval)).padStart(5, "0")}-${customNanoid()}`;
+    const code = await pickCodeAvoidingPersonalCodes(
+      `FSA-${year}-${month}-${String(Number(nextval)).padStart(5, "0")}-`,
+      customNanoid,
+      async (candidate) => Boolean(await prisma.user.findUnique({ where: { fsaCode: candidate }, select: { id: true } })),
+    );
     const fullName = candidateName;
     const initial = snapshot(session, { id: formationId, name: formationName }, {
       code,
