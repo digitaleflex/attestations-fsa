@@ -61,16 +61,46 @@ describe("lib/attestations/client-download — téléchargement navigateur", () 
   });
 
   it("suit la redirection serveur dans un nouvel onglet (bucket privé, sans CORS)", () => {
-    const open = vi.fn().mockReturnValue({} as Window);
-    vi.stubGlobal("window", { open });
+    const click = vi.fn();
+    const remove = vi.fn();
+    const link = { href: "", target: "", rel: "", style: { display: "" }, click, remove };
+    const append = vi.fn();
+    vi.stubGlobal("document", { createElement: vi.fn().mockReturnValue(link), body: { appendChild: append } });
 
     expect(startOfficialPdfDownload(CODE)).toBe(true);
-    expect(open).toHaveBeenCalledWith(officialPdfDownloadPath(CODE), "_blank", "noopener,noreferrer");
+    expect(link.href).toBe(officialPdfDownloadPath(CODE));
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(append).toHaveBeenCalledWith(link);
+    expect(click).toHaveBeenCalledTimes(1);
+    // Le lien temporaire est toujours retiré du DOM.
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 
-  it("signale un code invalide et un pop-up bloqué sans autoría réseau", () => {
-    vi.stubGlobal("window", { open: vi.fn().mockReturnValue(null) });
+  it("n'utilise plus window.open : avec `noopener` il renvoie toujours null (faux « pop-up bloqué »)", () => {
+    const open = vi.fn().mockReturnValue(null);
+    const click = vi.fn();
+    const link = { href: "", target: "", rel: "", style: { display: "" }, click, remove: vi.fn() };
+    vi.stubGlobal("window", { open });
+    vi.stubGlobal("document", { createElement: vi.fn().mockReturnValue(link), body: { appendChild: vi.fn() } });
+
+    expect(startOfficialPdfDownload(CODE)).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+  });
+
+  it("refuse un code invalide sans toucher au DOM ni au réseau", () => {
+    const createElement = vi.fn();
+    vi.stubGlobal("document", { createElement, body: { appendChild: vi.fn() } });
     expect(startOfficialPdfDownload("nope")).toBe(false);
-    expect(startOfficialPdfDownload(CODE)).toBe(false);
+    expect(createElement).not.toHaveBeenCalled();
+  });
+
+  it("retire le lien même si le clic échoue", () => {
+    const remove = vi.fn();
+    const link = { href: "", target: "", rel: "", style: { display: "" }, click: vi.fn(() => { throw new Error("boom"); }), remove };
+    vi.stubGlobal("document", { createElement: vi.fn().mockReturnValue(link), body: { appendChild: vi.fn() } });
+    expect(() => startOfficialPdfDownload(CODE)).toThrow("boom");
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

@@ -243,7 +243,7 @@ export default function AttestationDetailsPage() {
   const handleDownloadAttestation = async () => {
     if (!data) return;
     if (!startOfficialPdfDownload(data.code)) {
-      toast.error("Le téléchargement a été bloqué par le navigateur : autorisez les pop-ups pour ce site.");
+      toast.error("Téléchargement impossible : le code de cette attestation est invalide.");
       return;
     }
     try {

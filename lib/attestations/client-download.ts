@@ -25,10 +25,29 @@ export function isOfficialPdfDownloadable(status: string | null | undefined): bo
 
 /**
  * Ouvre le téléchargement dans un nouvel onglet.
- * @returns `false` si le code est invalide ou si le navigateur a bloqué l'onglet.
+ *
+ * On passe par un lien `<a target="_blank">` cliqué par programme, et non par
+ * `window.open(..., "noopener,noreferrer")` : avec `noopener`, `window.open`
+ * renvoie TOUJOURS `null` (norme HTML), même quand l'onglet s'est ouvert. Le
+ * code prenait ce `null` pour un blocage et affichait « autorisez les pop-ups »
+ * à tort, quel que soit le réglage du navigateur. Un clic de lien déclenché par
+ * un geste de l'utilisateur n'est de toute façon pas traité comme un pop-up.
+ *
+ * @returns `false` uniquement si le code d'attestation est invalide. Un
+ *          blocage éventuel du navigateur n'est pas détectable ici.
  */
 export function startOfficialPdfDownload(code: string): boolean {
   if (!isAttestationCode(code)) return false;
-  const target = window.open(officialPdfDownloadPath(code), "_blank", "noopener,noreferrer");
-  return target !== null || typeof target === "undefined";
+  const link = document.createElement("a");
+  link.href = officialPdfDownloadPath(code);
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+  }
+  return true;
 }
