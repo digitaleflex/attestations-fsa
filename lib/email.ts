@@ -112,6 +112,42 @@ function fsaCodeEmailHtml(opts: { fullName: string; code: string; reminder?: { n
 
 export const emailService = {
   /**
+   * Rappel de confirmation d'adresse e-mail (compte jamais confirmé).
+   */
+  async sendVerificationReminder(to: string, fullName: string, verifyLink: string, n: number, max: number) {
+    try {
+      const name = escapeHtml(fullName || "");
+      const link = escapeHtml(verifyLink);
+      await sendEmail({
+        to,
+        subject: "Rappel : confirmez votre adresse e-mail - Ferme St André",
+        html: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #e60023; border-radius: 8px; overflow: hidden;">
+            <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-bottom: 1px solid #e2e8f0;">
+              <img src="${APP_URL}/logo-fsa.png" alt="Ferme St André" style="width: 150px;" />
+            </div>
+            <div style="padding: 32px; color: #334155; line-height: 1.6;">
+              <h2 style="color: #0f172a; margin-top: 0;">Bonjour ${name},</h2>
+              <p>Votre compte sur la plateforme de la <strong>Ferme Agro-Piscicole Cité St André</strong> existe, mais votre adresse e-mail n'est pas encore confirmée.</p>
+              <p>Confirmez-la en un clic pour accéder à votre espace et recevoir votre <strong>code FSA personnel</strong> :</p>
+              <p style="text-align: center; margin: 24px 0;"><a href="${link}" style="display: inline-block; padding: 14px 28px; background-color: #c8001e; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 10px;">Confirmer mon adresse e-mail</a></p>
+              <p style="font-size: 13px; color: #64748b;">Ce lien est valable 24 heures. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br />${link}</p>
+              <p style="font-size: 12px; color: #64748b;">Rappel ${n} sur ${max} au maximum. Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message : vous n'en recevrez plus après le dernier rappel.</p>
+            </div>
+            <div style="background-color: #f8fafc; padding: 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0;">
+              &copy; ${new Date().getFullYear()} Ferme Agro-Piscicole Cité St André. Abomey-Calavi, Bénin.
+            </div>
+          </div>
+        `,
+      });
+      return { success: true };
+    } catch (error) {
+      console.error("[EMAIL_ERROR] Verification reminder:", error);
+      return { success: false, error };
+    }
+  },
+
+  /**
    * Envoi du code FSA personnel à un nouvel inscrit (e-mail vérifié).
    */
   async sendFsaCode(to: string, fullName: string, code: string) {

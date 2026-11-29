@@ -20,6 +20,7 @@ vi.mock("@/lib/prisma", () => {
   // le client transactionnel est le même jeu de mocks.
   const tx = {
     $queryRaw: async () => [{ nextval: BigInt(1) }],
+    user: { findUnique: async () => null },
     internshipRequest: {
       findUnique: db.internshipFindUnique,
       update: db.internshipUpdate,

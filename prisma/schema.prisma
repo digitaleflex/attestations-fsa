@@ -93,6 +93,9 @@ model User {
   fsaCodeRemindersSent  Int                 @default(0)
   fsaCodeLastReminderAt DateTime?
   fsaCodeConfirmedAt    DateTime?
+  // Rappels de confirmation d'adresse e-mail (comptes jamais confirmés).
+  emailVerifyRemindersSent  Int       @default(0)
+  emailVerifyLastReminderAt DateTime?
   accounts              Account[]
   attestations          Attestation[]
   auditLogs             AuditLog[]

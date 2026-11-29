@@ -88,6 +88,7 @@ function installFakePrisma(state: FakeState, mode: Mode = "serial") {
 
   const client = {
     $queryRaw: async () => [{ nextval: BigInt(state.attestations.length + 1) }],
+    user: { findUnique: async () => null },
     internshipRequest: {
       findUnique: async () => (state.internship ? structuredClone(state.internship) : null),
       updateMany: async ({ where, data }: any) => {

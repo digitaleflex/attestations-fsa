@@ -13,6 +13,7 @@
 
 import { Prisma } from "@prisma/client";
 import { customAlphabet } from "nanoid";
+import { pickCodeAvoidingPersonalCodes } from "@/lib/attestations/code-collision";
 import { prisma } from "@/lib/prisma";
 import { sanitizeInput } from "@/lib/sanitization";
 import { getSealSecret, reportSealDisabledIfProduction, sealCertificate } from "@/lib/crypto/seal";
@@ -284,7 +285,11 @@ export async function issueStageAttestation({
           const [{ nextval }] = await tx.$queryRaw<{ nextval: bigint }[]>`
             SELECT nextval('attestation_code_seq') AS nextval
           `;
-          const code = `FSA-${year}-${month}-${String(Number(nextval)).padStart(5, "0")}-${nanoid()}`;
+          const code = await pickCodeAvoidingPersonalCodes(
+            `FSA-${year}-${month}-${String(Number(nextval)).padStart(5, "0")}-`,
+            nanoid,
+            async (candidate) => Boolean(await tx.user.findUnique({ where: { fsaCode: candidate }, select: { id: true } })),
+          );
 
           // #288 — Garde duco : le scellement est OBLIGATOIRE, y compris en dev.
           // L'écriture conditionnelle du sceau créait une attestation non
