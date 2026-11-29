@@ -26,7 +26,7 @@ export async function PATCH(
     const body = await request.json();
     const parse = FormationSchema.safeParse(body);
     if (!parse.success) {
-      return NextResponse.json({ error: 'Entrée invalide', details: parse.error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Entrée invalide', details: parse.error.issues }, { status: 400 });
     }
     const data = parse.data;
     const formation = await prisma.formation.update({

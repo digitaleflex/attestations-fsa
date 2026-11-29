@@ -151,15 +151,19 @@ export class ApiErrorImpl extends Error {
  * Formatte une erreur de validation Zod
  */
 export function formatValidationError(error: unknown): ApiError {
-  if (error && typeof error === "object" && "errors" in error) {
+  // zod 4 expose les problèmes dans `issues` (l'alias `errors` de zod 3 a
+  // disparu) ; on accepte les deux formes pour rester robuste.
+  if (error && typeof error === "object" && ("issues" in error || "errors" in error)) {
     const zodError = error as {
-      errors: Array<{ path: string[] | undefined; message: string }>;
+      issues?: Array<{ path?: PropertyKey[]; message: string }>;
+      errors?: Array<{ path?: PropertyKey[]; message: string }>;
     };
+    const issues = zodError.issues ?? zodError.errors ?? [];
     return {
       message: "Validation échouée",
       code: "VALIDATION_ERROR",
-      details: zodError.errors.map((e) => ({
-        field: e.path?.join(".") || "unknown",
+      details: issues.map((e) => ({
+        field: e.path?.map(String).join(".") || "unknown",
         message: e.message,
       })),
     };

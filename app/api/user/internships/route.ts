@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           message: "Données invalides",
-          details: parse.error.errors,
+          details: parse.error.issues,
         },
         { status: 400 },
       );

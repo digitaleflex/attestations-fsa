@@ -217,7 +217,7 @@ function AuthContent() {
     const parse = EmailSignInSchema.safeParse({ email, password });
     if (!parse.success) {
       const errors: Record<string, string> = {};
-      parse.error.errors.forEach((err) => {
+      parse.error.issues.forEach((err) => {
         if (err.path[0]) errors[err.path[0] as string] = err.message;
       });
       setFieldErrors(errors);
@@ -291,7 +291,7 @@ function AuthContent() {
     const parse = FsaCodeSchema.safeParse({ fsaCode });
     if (!parse.success) {
       const errors: Record<string, string> = {};
-      parse.error.errors.forEach((err) => {
+      parse.error.issues.forEach((err) => {
         if (err.path[0]) errors[err.path[0] as string] = err.message;
       });
       setFieldErrors(errors);
@@ -410,7 +410,7 @@ function AuthContent() {
     const parse = OtpSchema.safeParse({ otp });
     if (!parse.success) {
       const errors: Record<string, string> = {};
-      parse.error.errors.forEach((err) => {
+      parse.error.issues.forEach((err) => {
         if (err.path[0]) errors[err.path[0] as string] = err.message;
       });
       setFieldErrors(errors);
@@ -459,7 +459,7 @@ function AuthContent() {
     const parse = OtpSchema.safeParse({ otp });
     if (!parse.success) {
       const errors: Record<string, string> = {};
-      parse.error.errors.forEach((err) => {
+      parse.error.issues.forEach((err) => {
         if (err.path[0]) errors[err.path[0] as string] = err.message;
       });
       setFieldErrors(errors);

@@ -123,7 +123,7 @@ export async function POST(req: Request) {
 
     if (!parse.success) {
       return NextResponse.json(
-        { error: "Entrée invalide", details: parse.error.errors },
+        { error: "Entrée invalide", details: parse.error.issues },
         { status: 400 },
       );
     }

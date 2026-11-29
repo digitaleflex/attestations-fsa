@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
     if (!parse.success) {
       return NextResponse.json(
-        { error: "Données invalides", details: parse.error.errors },
+        { error: "Données invalides", details: parse.error.issues },
         { status: 400 }
       );
     }
