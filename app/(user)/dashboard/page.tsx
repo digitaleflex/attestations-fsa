@@ -227,7 +227,7 @@ export default function UserDashboardPage() {
       </header>
 
       {profile.formation?.name && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-bold text-slate-600 dark:text-slate-500">Formation visée</p>
           <p className="mt-1 text-sm font-semibold text-brand-ink dark:text-slate-100">{profile.formation.name}</p>
           <div className="mt-3 flex flex-wrap gap-2">
