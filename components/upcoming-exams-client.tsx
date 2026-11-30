@@ -125,7 +125,13 @@ export default function UpcomingExamsClient({ initialExams }: UpcomingExamsClien
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={
+          initialExams.length === 1
+            ? "mx-auto max-w-2xl"
+            : "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+        }
+      >
         {initialExams.map((exam, index) => (
           <ExamCard key={exam.id} exam={exam} index={index} />
         ))}

@@ -2,9 +2,15 @@
 
 export const dynamic = "force-dynamic";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,16 +21,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Clock, BookOpen, Save, WifiOff, RefreshCw } from "lucide-react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useRouter, useParams } from "next/navigation";
+import {
+  BookOpen,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  FileText,
+  PenTool,
+  RefreshCw,
+  Save,
+  WifiOff,
+} from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
 import { ExamInstructions } from "./_components/ExamInstructions";
-import { ExamPart1 } from "./_components/ExamPart1";
-import { ExamPart2 } from "./_components/ExamPart2";
-import { ExamPart3 } from "./_components/ExamPart3";
-import type { ExamData, ExamPart } from "./_components/types";
+import type { ExamData, ExamPart, Question, QuestionOption } from "./_components/types";
 
 type SaveState = "idle" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
@@ -40,11 +55,29 @@ interface DraftResponse {
   } | null;
 }
 
+function isCaseStudyPart(part: ExamPart) {
+  return part.type === "CASE_STUDY";
+}
+
+function isQcmQuestion(question: Question) {
+  return (question.options?.length ?? 0) > 0;
+}
+
+function partAnswerKeys(part: ExamPart) {
+  if (isCaseStudyPart(part)) {
+    // Legacy case-study composition uses a single "part3" key.
+    const questionIds = part.questions.map((q) => q.id);
+    return questionIds.length > 0 ? questionIds : ["part3"];
+  }
+  return part.questions.map((q) => q.id);
+}
+
 export default function ExamSessionPage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
-  const [currentPart, setCurrentPart] = useState(1);
+
+  const [currentPartIndex, setCurrentPartIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeRemaining, setTimeRemaining] = useState(3600);
   const [showInstructions, setShowInstructions] = useState(true);
@@ -54,6 +87,7 @@ export default function ExamSessionPage() {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [showCaseSubject, setShowCaseSubject] = useState<Record<string, boolean>>({});
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { data: exam, isLoading: examLoading } = useQuery({
@@ -61,6 +95,7 @@ export default function ExamSessionPage() {
     queryFn: () => apiFetch(`/api/exams/${id}`) as Promise<ExamData>,
     staleTime: 5 * 60 * 1000,
   });
+
   const draftQuery = useQuery<DraftResponse>({
     queryKey: ["exam-draft", id],
     queryFn: () => apiFetch<DraftResponse>(`/api/exams/${id}/draft`),
@@ -69,12 +104,17 @@ export default function ExamSessionPage() {
     enabled: !showInstructions && !!id,
   });
 
+  const parts = useMemo(
+    () => [...(exam?.parts ?? [])].sort((a, b) => a.order - b.order),
+    [exam?.parts],
+  );
+
   const answersRef = useRef(answers);
   const timeRef = useRef(timeRemaining);
-  const partRef = useRef(currentPart);
+  const partRef = useRef(currentPartIndex);
   answersRef.current = answers;
   timeRef.current = timeRemaining;
-  partRef.current = currentPart;
+  partRef.current = currentPartIndex;
 
   const startTimer = useCallback(() => {
     if (timerRef.current) return;
@@ -134,7 +174,9 @@ export default function ExamSessionPage() {
       router.push("/results");
     },
     onError: (error) => {
-      toast.error(error.message || "Erreur lors de la soumission. Vos réponses sont conservées.");
+      toast.error(
+        error.message || "Erreur lors de la soumission. Vos réponses sont conservées.",
+      );
       setIsSubmitting(false);
       setShowSubmitDialog(false);
     },
@@ -149,7 +191,7 @@ export default function ExamSessionPage() {
     if (!draft || Object.keys(draft.answers).length === 0) return;
     setAnswers(draft.answers);
     setTimeRemaining(draft.timeRemaining);
-    setCurrentPart(draft.currentPart);
+    setCurrentPartIndex(Math.max(0, (draft.currentPart || 1) - 1));
     toast.info("Brouillon serveur récupéré");
   }, [draftQuery.data]);
 
@@ -165,7 +207,7 @@ export default function ExamSessionPage() {
       };
       setAnswers(saved.answers || {});
       setTimeRemaining(saved.timeRemaining ?? 3600);
-      setCurrentPart(saved.currentPart || 1);
+      setCurrentPartIndex(Math.max(0, (saved.currentPart || 1) - 1));
       toast.info("Brouillon local récupéré");
     } catch {
       localStorage.removeItem(`exam-${id}-draft`);
@@ -176,9 +218,14 @@ export default function ExamSessionPage() {
     if (showInstructions || !id) return;
     localStorage.setItem(
       `exam-${id}-draft`,
-      JSON.stringify({ answers, timeRemaining, currentPart, lastSync: new Date().toISOString() }),
+      JSON.stringify({
+        answers,
+        timeRemaining,
+        currentPart: currentPartIndex + 1,
+        lastSync: new Date().toISOString(),
+      }),
     );
-  }, [answers, currentPart, id, showInstructions, timeRemaining]);
+  }, [answers, currentPartIndex, id, showInstructions, timeRemaining]);
 
   const persistDraft = useCallback(async () => {
     if (showInstructions || !id) return;
@@ -189,7 +236,7 @@ export default function ExamSessionPage() {
         body: JSON.stringify({
           answers: answersRef.current,
           timeRemaining: timeRef.current,
-          currentPart: partRef.current,
+          currentPart: partRef.current + 1,
         }),
       });
       setSaveState("saved");
@@ -248,6 +295,7 @@ export default function ExamSessionPage() {
       </div>
     );
   }
+
   if (showInstructions && exam) {
     return (
       <ExamInstructions
@@ -261,6 +309,7 @@ export default function ExamSessionPage() {
       />
     );
   }
+
   if (!exam) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -269,32 +318,19 @@ export default function ExamSessionPage() {
     );
   }
 
-  const parts = exam.parts || [];
-  const part1Questions = parts.find(
-    (part: ExamPart) => part.type === "QCM" || part.order === 1,
-  )?.questions || [];
-  const part2Questions = parts.find(
-    (part: ExamPart) => part.type === "OPEN" || part.order === 2,
-  )?.questions || [];
-  const part3 = parts.find((part: ExamPart) => part.type === "CASE_STUDY");
-  const part3Questions = part3?.questions || [];
-  const hasPart3 = exam.part3Enabled ?? !!part3;
-  const allQuestions = [...part1Questions, ...part2Questions];
-  const answeredQuestions = allQuestions.filter((question) =>
-    (answers[question.id] || "").trim(),
-  ).length;
-  const hasCompositionAnswer = Boolean((answers.part3 || "").trim());
-  const expectedAnswers = allQuestions.length + (hasPart3 ? 1 : 0);
-  const answeredCount = answeredQuestions + (hasPart3 && hasCompositionAnswer ? 1 : 0);
-  const unansweredCount = expectedAnswers - answeredCount;
-  const part1Answered = part1Questions.filter((question) =>
-    (answers[question.id] || "").trim(),
-  ).length;
-  const part2Answered = part2Questions.filter((question) =>
-    (answers[question.id] || "").trim(),
-  ).length;
-  const part3PromptCount = hasPart3 ? 1 : 0;
-  const part3Answered = hasPart3 ? Number(hasCompositionAnswer) : 0;
+  const activePart = parts[currentPartIndex];
+  const totalParts = parts.length;
+  const progressValue = totalParts <= 1 ? 100 : (currentPartIndex / (totalParts - 1)) * 100;
+
+  const partSummaries = parts.map((part) => {
+    const keys = partAnswerKeys(part);
+    const answered = keys.filter((key) => (answers[key] || "").trim()).length;
+    return { part, keys, answered, total: keys.length };
+  });
+  const answeredCount = partSummaries.reduce((sum, p) => sum + p.answered, 0);
+  const expectedAnswers = partSummaries.reduce((sum, p) => sum + p.total, 0);
+  const unansweredCount = Math.max(0, expectedAnswers - answeredCount);
+
   const saveLabel =
     saveState === "saving"
       ? "Sauvegarde en cours…"
@@ -320,7 +356,7 @@ export default function ExamSessionPage() {
             <div className="min-w-0">
               <h1 className="font-bold text-slate-800 text-sm sm:text-base truncate">{exam.name}</h1>
               <p className="text-xs sm:text-xs text-slate-500">
-                Partie {currentPart} sur {hasPart3 ? 3 : 2}
+                Partie {Math.min(currentPartIndex + 1, Math.max(totalParts, 1))} sur {totalParts}
               </p>
             </div>
           </div>
@@ -347,7 +383,7 @@ export default function ExamSessionPage() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
-          <Progress value={((currentPart - 1) / (hasPart3 ? 2 : 1)) * 100} className="h-2" />
+          <Progress value={progressValue} className="h-2" />
         </div>
       </header>
 
@@ -355,12 +391,7 @@ export default function ExamSessionPage() {
         {saveState === "offline" && <WifiOff className="inline w-3 h-3 mr-1" aria-hidden="true" />}
         {saveLabel}
         {(saveState === "error" || saveState === "offline") && (
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0 ml-1"
-            onClick={persistDraft}
-          >
+          <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={persistDraft}>
             <RefreshCw className="w-3 h-3 mr-1" aria-hidden="true" />
             Réessayer
           </Button>
@@ -368,39 +399,93 @@ export default function ExamSessionPage() {
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {currentPart === 1 && (
-          <ExamPart1
-            questions={part1Questions}
-            answers={answers}
-            totalPoints={exam.part1Points || 20}
-            onAnswerChange={handleAnswerChange}
-            onNextPart={() => setCurrentPart(2)}
-          />
-        )}
-        {currentPart === 2 && (
-          <ExamPart2
-            questions={part2Questions}
-            answers={answers}
-            totalPoints={exam.part2Points || 40}
-            hasPart3={hasPart3}
-            isSubmitting={isSubmitting}
-            onAnswerChange={handleAnswerChange}
-            onBack={() => setCurrentPart(1)}
-            onNextPart={() => setCurrentPart(3)}
-            onSubmit={requestSubmitConfirmation}
-          />
-        )}
-        {currentPart === 3 && hasPart3 && (
-          <ExamPart3
-            subject={part3?.scenario || exam.part3Subject || "Sujet non disponible"}
-            questions={part3Questions}
-            answers={answers}
-            totalPoints={exam.part3Points || 40}
-            isSubmitting={isSubmitting}
-            onAnswerChange={(value) => setAnswers((previous) => ({ ...previous, part3: value }))}
-            onBack={() => setCurrentPart(2)}
-            onSubmit={requestSubmitConfirmation}
-          />
+        {!activePart ? (
+          <Card className="p-6 bg-white shadow-sm">
+            <p className="text-slate-600">Aucune partie disponible pour cet examen.</p>
+          </Card>
+        ) : (
+          <Card className="p-6 bg-white shadow-sm">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                {isCaseStudyPart(activePart) ? (
+                  <BookOpen className="w-5 h-5 text-amber-600" />
+                ) : activePart.type === "QCM" ? (
+                  <FileText className="w-5 h-5 text-blue-600" />
+                ) : (
+                  <PenTool className="w-5 h-5 text-slate-600" />
+                )}
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-800">{activePart.title}</h2>
+                <p className="text-sm text-slate-500">
+                  {activePart.questions.length} question{activePart.questions.length > 1 ? "s" : ""} • {activePart.points} points
+                </p>
+              </div>
+            </div>
+
+            {activePart.scenario && !isCaseStudyPart(activePart) && (
+              <Alert className="bg-slate-50 border-slate-200 mb-6">
+                <BookOpen className="w-4 h-4 text-slate-600" />
+                <AlertTitle className="text-slate-800">Contexte</AlertTitle>
+                <AlertDescription className="text-slate-700 text-sm whitespace-pre-wrap">
+                  {activePart.scenario}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {isCaseStudyPart(activePart) ? (
+              <CaseStudyPart
+                part={activePart}
+                answers={answers}
+                showSubject={!!showCaseSubject[activePart.id]}
+                onShowSubject={() => setShowCaseSubject((s) => ({ ...s, [activePart.id]: true }))}
+                onAnswerChange={handleAnswerChange}
+              />
+            ) : (
+              <div className="space-y-6">
+                {activePart.questions.map((question, idx) => (
+                  <QuestionField
+                    key={question.id}
+                    question={question}
+                    index={idx}
+                    value={answers[question.id] || ""}
+                    onChange={(value) => handleAnswerChange(question.id, value)}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6 mt-6 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
+                disabled={currentPartIndex === 0}
+                className="gap-2 text-sm h-10"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Partie précédente
+              </Button>
+
+              {currentPartIndex < totalParts - 1 ? (
+                <Button
+                  onClick={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                  className="gap-2 text-sm h-10 bg-brand"
+                >
+                  Partie suivante
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              ) : (
+                <Button
+                  onClick={requestSubmitConfirmation}
+                  disabled={isSubmitting}
+                  className="gap-2 shadow-lg shadow-emerald-200 text-sm h-10 bg-emerald-600"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  {isSubmitting ? "Soumission…" : "Terminer l'examen"}
+                </Button>
+              )}
+            </div>
+          </Card>
         )}
       </main>
 
@@ -415,9 +500,9 @@ export default function ExamSessionPage() {
           <div className="rounded-md border p-4 text-sm">
             <p><strong>{answeredCount} / {expectedAnswers}</strong> réponses renseignées</p>
             <ul className="mt-3 space-y-1 text-slate-600" aria-label="Détail des réponses">
-              <li>Partie 1 — QCM : {part1Answered} / {part1Questions.length}</li>
-              <li>Partie 2 — Questions ouvertes : {part2Answered} / {part2Questions.length}</li>
-              {hasPart3 && <li>Partie 3 — Étude de cas : {part3Answered} / {part3PromptCount}</li>}
+              {partSummaries.map(({ part, answered, total }) => (
+                <li key={part.id}>{part.title} : {answered} / {total}</li>
+              ))}
             </ul>
             {unansweredCount > 0 && (
               <p className="mt-3 text-amber-700">
@@ -440,6 +525,157 @@ export default function ExamSessionPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function QuestionField({
+  question,
+  index,
+  value,
+  onChange,
+}: {
+  question: Question;
+  index: number;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  if (isQcmQuestion(question)) {
+    return (
+      <fieldset className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+        <legend className="text-base font-medium text-slate-800 mb-4">
+          <span className="font-semibold mr-2">Q{index + 1}.</span>
+          {question.text}
+        </legend>
+        <RadioGroup value={value} onValueChange={onChange} className="space-y-3">
+          {question.options?.map((option: QuestionOption, idx: number) => (
+            <div
+              key={option.id}
+              className="flex items-center space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+              onClick={() => onChange(option.id)}
+            >
+              <RadioGroupItem value={option.id} id={`question-${question.id}-option-${option.id}`} />
+              <Label htmlFor={`question-${question.id}-option-${option.id}`} className="flex-1 cursor-pointer text-sm text-slate-700">
+                <span className="font-semibold mr-2">{String.fromCharCode(65 + idx)}.</span>
+                {option.text}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+      </fieldset>
+    );
+  }
+
+  return (
+    <fieldset className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <legend className="text-sm font-semibold text-slate-700 mb-3">Question {index + 1}</legend>
+      <p className="text-base text-slate-800 mb-4">{question.text}</p>
+      <label htmlFor={`answer-${question.id}`} className="sr-only">Votre réponse à la question {index + 1}</label>
+      <Textarea
+        id={`answer-${question.id}`}
+        aria-describedby={`answer-help-${question.id}`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Rédigez votre réponse ici..."
+        rows={5}
+        className="resize-none"
+        style={{ fontSize: "16px" }}
+      />
+      <p id={`answer-help-${question.id}`} className="text-xs text-slate-400 mt-2 text-right">
+        {value.length} caractères
+      </p>
+    </fieldset>
+  );
+}
+
+function CaseStudyPart({
+  part,
+  answers,
+  showSubject,
+  onShowSubject,
+  onAnswerChange,
+}: {
+  part: ExamPart;
+  answers: Record<string, string>;
+  showSubject: boolean;
+  onShowSubject: () => void;
+  onAnswerChange: (questionId: string, value: string) => void;
+}) {
+  const usesLegacyKey = part.questions.length === 0;
+  const answerKey = usesLegacyKey ? "part3" : part.questions[0]?.id;
+  const answerValue = answerKey ? answers[answerKey] || "" : "";
+
+  if (!showSubject) {
+    return (
+      <div className="text-center py-10 sm:py-16 px-2">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-4 bg-amber-500">
+          <Eye className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+        </div>
+        <h3 className="text-lg sm:text-xl font-bold text-slate-800 mb-2">Prêt à découvrir le sujet ?</h3>
+        <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
+          Une fois le sujet affiché, vous rédigerez votre réponse directement dans la zone de texte. La sauvegarde est automatique.
+        </p>
+        <Button onClick={onShowSubject} size="lg" className="gap-2 w-full sm:w-auto h-12 sm:h-11 text-base sm:text-sm bg-amber-600">
+          <Eye className="w-5 h-5" />
+          Découvrir le sujet
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <details open className="group rounded-xl border border-slate-200 overflow-hidden">
+        <summary className="cursor-pointer flex items-center justify-between p-3 sm:p-4 bg-slate-50 select-none list-none">
+          <span className="flex items-center gap-2 font-bold text-slate-700 text-xs">
+            <BookOpen className="w-4 h-4 text-amber-600" />
+            Énoncé du sujet
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="p-3 sm:p-4 bg-white border-t border-slate-100 space-y-3">
+          <p className="text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">{part.scenario || "Sujet non disponible"}</p>
+          {part.questions.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <p className="text-xs font-bold text-slate-500 flex items-center gap-1"><FileText className="w-3 h-3" /> Questions</p>
+              {part.questions.map((q, idx) => (
+                <div key={q.id} className="p-3 bg-blue-50 rounded-lg">
+                  <p className="font-bold text-blue-900 text-xs mb-1">Q{idx + 1}</p>
+                  <p className="text-slate-700 text-sm">{q.text}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
+
+      {usesLegacyKey ? (
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Composition de l’étude de cas</legend>
+          <Label htmlFor={`case-${part.id}`} className="text-sm font-semibold text-slate-700">Votre réponse :</Label>
+          <Textarea
+            id={`case-${part.id}`}
+            value={answerValue}
+            onChange={(e) => answerKey && onAnswerChange(answerKey, e.target.value)}
+            placeholder="Rédigez votre composition ici. Structurez votre réponse en paragraphes..."
+            className="resize-y leading-relaxed p-3 sm:p-4 min-h-[55dvh] sm:min-h-[50vh]"
+            style={{ fontSize: "16px" }}
+          />
+          <p className="text-xs text-slate-400 mt-2 text-right">{answerValue.length} caractères</p>
+        </fieldset>
+      ) : (
+        <div className="space-y-6">
+          {part.questions.map((question, idx) => (
+            <QuestionField
+              key={question.id}
+              question={question}
+              index={idx}
+              value={answers[question.id] || ""}
+              onChange={(value) => onAnswerChange(question.id, value)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
