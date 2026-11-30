@@ -311,7 +311,7 @@ export default function AdminUsersPage() {
   return (
     <div className="min-w-0 space-y-6 p-4 sm:p-6">
       {/* Navigation Apprenants / CRM */}
-      <nav aria-label="Sections apprenants" className="flex gap-6 border-b border-slate-200 dark:border-slate-800">
+      <nav aria-label="Sections apprenants" className="flex gap-6 border-b border-slate-100 dark:border-slate-800">
         <Link
           href="/admin/users"
           aria-current="page"
