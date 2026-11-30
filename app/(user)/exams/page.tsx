@@ -385,7 +385,7 @@ export default function UserExamsPage() {
             return (
             <Card
               key={exam.id}
-              className="p-6 bg-white shadow-sm hover:shadow-md transition-shadow"
+              className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
             >
               <div className="space-y-4">
                 {/* Header */}
