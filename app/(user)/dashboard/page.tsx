@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -106,6 +107,7 @@ function Pill({ tone, children }: { tone: ResultTone; children: React.ReactNode 
 
 export default function UserDashboardPage() {
   const router = useRouter();
+  const [revealCode, setRevealCode] = useState(false);
 
   const {
     data: dashboardData,
@@ -212,7 +214,15 @@ export default function UserDashboardPage() {
           {profile.name || "Candidat"}
           {profile.fsaCode && (
             <>
-              {" · "}Code FSA <span className="font-mono text-slate-800">{profile.fsaCode}</span>
+              {" · "}Code FSA{" "}
+              <button
+                type="button"
+                onClick={() => setRevealCode((v) => !v)}
+                className="font-mono text-slate-800 underline decoration-dotted"
+                aria-label={revealCode ? "Masquer le code FSA" : "Révéler le code FSA"}
+              >
+                {revealCode ? profile.fsaCode : "•••••" + profile.fsaCode.slice(-5)}
+              </button>
             </>
           )}
         </p>
