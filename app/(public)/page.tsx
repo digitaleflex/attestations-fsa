@@ -189,7 +189,7 @@ export default function Home() {
                 className="flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition hover:border-brand/30 sm:p-7"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand/20 to-brand/5 text-brand shadow-sm">
                     <step.icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <span className="text-xs font-bold text-brand-muted/60">
