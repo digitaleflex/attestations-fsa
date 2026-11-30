@@ -207,8 +207,8 @@ export default function UserExamsPage() {
         className="flex w-fit items-center gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm"
       >
         {[
-          { key: "OFFICIAL", label: "Examens officiels" },
-          { key: "MOCK", label: "Examens blancs" },
+          { key: "OFFICIAL", label: "Épreuves officielles" },
+          { key: "MOCK", label: "Épreuves blanches" },
         ].map((t) => (
           <button
             key={t.key}
@@ -295,10 +295,10 @@ export default function UserExamsPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-slate-800">
-                  Examens Programmés
+                  Épreuves programmées
                 </h2>
                 <p className="text-sm text-slate-500">
-                  {scheduledData.exams.length} examen(s) à venir
+                  {scheduledData.exams.length} épreuve(s) à venir
                 </p>
               </div>
             </div>

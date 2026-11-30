@@ -79,11 +79,11 @@ export default function UserLayout({
 
   const menuItems = [
     { name: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Mes Examens", href: "/exams", icon: ClipboardList },
-    { name: "Mes Résultats", href: "/results", icon: BarChart3 },
-    { name: "Mes Certifications", href: "/attestations", icon: Award },
+    { name: "Mes épreuves", href: "/exams", icon: ClipboardList },
+    { name: "Mes résultats", href: "/results", icon: BarChart3 },
+    { name: "Mes attestations", href: "/attestations", icon: Award },
     { name: "Stages & Projets", href: "/internships", icon: Briefcase },
-    { name: "Mon Espace", href: "/profile", icon: User },
+    { name: "Mon profil", href: "/profile", icon: User },
   ];
 
   // Mode Focus pour les examens (Pas de sidebar, pas de header)
@@ -243,7 +243,7 @@ export default function UserLayout({
                       FSA
                     </div>
                     <span className="font-bold tracking-tight text-slate-800">
-                      Portail Candidat
+                      Espace candidat
                     </span>
                   </div>
                 </div>

@@ -92,7 +92,7 @@ export default function UserResultsPage() {
 
   const statCards = [
     {
-      label: "Examens passés",
+      label: "Épreuves passées",
       value: stats?.totalExams ?? 0,
       icon: BarChart3,
       tone: "text-brand bg-brand/10",
@@ -123,15 +123,15 @@ export default function UserResultsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
-            Mes Résultats
+            Mes résultats
           </h1>
           <p className="text-slate-600 text-sm font-medium mt-1">
-            Consultez vos notes et votre progression aux examens officiels.
+            Consultez vos notes et votre progression aux épreuves officielles.
           </p>
         </div>
         <Link href="/exams">
           <Button className="bg-brand hover:bg-brand-dark rounded-xl h-11 px-6 font-bold gap-2">
-            Passer un examen
+            Passer une épreuve
             <ArrowRight className="w-4 h-4" />
           </Button>
         </Link>
@@ -187,9 +187,9 @@ export default function UserResultsPage() {
             <CandidateEmptyState
               icon={<Trophy className="h-8 w-8 text-slate-500" aria-hidden="true" />}
               title="Aucun résultat pour le moment"
-              description="Vous n'avez pas encore passé d'examen. Une fois votre copie corrigée, vos notes apparaîtront ici."
+              description="Vous n'avez pas encore passé d'épreuve. Une fois votre copie corrigée, vos notes apparaîtront ici."
               primaryAction={{
-                label: "Voir les examens disponibles",
+                label: "Voir les épreuves disponibles",
                 onClick: () => router.push("/exams"),
               }}
             />

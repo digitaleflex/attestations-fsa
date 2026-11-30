@@ -151,7 +151,7 @@ export default function UserAttestationsPage() {
       <div className="space-y-8">
         <header>
           <h1 className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
-            Mes Attestations
+            Mes attestations
           </h1>
           <p className="text-slate-600 text-sm font-medium mt-1">
             Consultez et téléchargez vos documents officiels.
@@ -189,7 +189,7 @@ export default function UserAttestationsPage() {
       <Tabs defaultValue="attestations" className="w-full">
         <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 mb-8 bg-slate-100/50 p-1.5 rounded-[1.5rem]">
           <TabsTrigger value="attestations" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
-            <Award className="w-4 h-4 mr-2" /> Mes Attestations
+            <Award className="w-4 h-4 mr-2" /> Mes attestations
           </TabsTrigger>
           <TabsTrigger value="releves" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
             <FileSpreadsheet className="w-4 h-4 mr-2" /> Mes Relevés de Notes
