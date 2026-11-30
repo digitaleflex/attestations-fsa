@@ -2,20 +2,17 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ferme Agro-piscicole Saint André",
+    name: "FSA — Espace candidat",
     short_name: "FSA",
-    description:
-      "Spécialistes en Pisciculture, Agriculture et Élevage au Bénin. Formations certifiantes et stages pratiques.",
-    start_url: "/",
+    description: "Formations, examens et attestations de la Ferme Agropiscicole St André.",
+    start_url: "/dashboard",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#d2100f",
+    theme_color: "#1d4ed8",
+    orientation: "portrait",
     icons: [
-      {
-        src: "/logo-fsa.png",
-        sizes: "any",
-        type: "image/png",
-      },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
   };
 }

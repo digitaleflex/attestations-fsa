@@ -93,8 +93,8 @@ export default function Home() {
             sizes="100vw"
             className="hidden object-cover object-center md:block"
           />
-          <div className="absolute inset-0 bg-white" />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-white" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-white/95" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-3xl text-center">
