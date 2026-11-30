@@ -416,9 +416,11 @@ export default function ExamSessionPage() {
                 )}
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-800">{activePart.title}</h2>
+                <h2 className="text-xl font-bold text-slate-800">
+                  Partie {currentPartIndex + 1} - {isCaseStudyPart(activePart) ? "Étude de cas" : activePart.type === "QCM" ? "QCM" : "Questions ouvertes"}
+                </h2>
                 <p className="text-sm text-slate-500">
-                  {activePart.questions.length} question{activePart.questions.length > 1 ? "s" : ""} • {activePart.points} points
+                  {activePart.title} • {activePart.questions.length} question{activePart.questions.length > 1 ? "s" : ""} • {activePart.points} points
                 </p>
               </div>
             </div>
@@ -434,57 +436,56 @@ export default function ExamSessionPage() {
             )}
 
             {isCaseStudyPart(activePart) ? (
-              <CaseStudyPart
-                part={activePart}
+              <>
+                <CaseStudyPart
+                  part={activePart}
+                  answers={answers}
+                  showSubject={!!showCaseSubject[activePart.id]}
+                  onShowSubject={() => setShowCaseSubject((s) => ({ ...s, [activePart.id]: true }))}
+                  onAnswerChange={handleAnswerChange}
+                />
+                <PartNavigation
+                  currentPartIndex={currentPartIndex}
+                  totalParts={totalParts}
+                  isSubmitting={isSubmitting}
+                  onPrev={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
+                  onNext={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                  onSubmit={requestSubmitConfirmation}
+                />
+              </>
+            ) : activePart.type === "QCM" || (activePart.questions.length > 0 && activePart.questions.every(isQcmQuestion)) ? (
+              <QcmQuestions
+                questions={activePart.questions}
                 answers={answers}
-                showSubject={!!showCaseSubject[activePart.id]}
-                onShowSubject={() => setShowCaseSubject((s) => ({ ...s, [activePart.id]: true }))}
                 onAnswerChange={handleAnswerChange}
+                onNextPart={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                onSubmit={requestSubmitConfirmation}
+                isLastPart={currentPartIndex >= totalParts - 1}
+                isSubmitting={isSubmitting}
               />
             ) : (
-              <div className="space-y-6">
-                {activePart.questions.map((question, idx) => (
-                  <QuestionField
-                    key={question.id}
-                    question={question}
-                    index={idx}
-                    value={answers[question.id] || ""}
-                    onChange={(value) => handleAnswerChange(question.id, value)}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="space-y-6">
+                  {activePart.questions.map((question, idx) => (
+                    <QuestionField
+                      key={question.id}
+                      question={question}
+                      index={idx}
+                      value={answers[question.id] || ""}
+                      onChange={(value) => handleAnswerChange(question.id, value)}
+                    />
+                  ))}
+                </div>
+                <PartNavigation
+                  currentPartIndex={currentPartIndex}
+                  totalParts={totalParts}
+                  isSubmitting={isSubmitting}
+                  onPrev={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
+                  onNext={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                  onSubmit={requestSubmitConfirmation}
+                />
+              </>
             )}
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6 mt-6 border-t">
-              <Button
-                variant="outline"
-                onClick={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
-                disabled={currentPartIndex === 0}
-                className="gap-2 text-sm h-10"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Partie précédente
-              </Button>
-
-              {currentPartIndex < totalParts - 1 ? (
-                <Button
-                  onClick={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
-                  className="gap-2 text-sm h-10 bg-brand"
-                >
-                  Partie suivante
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              ) : (
-                <Button
-                  onClick={requestSubmitConfirmation}
-                  disabled={isSubmitting}
-                  className="gap-2 shadow-lg shadow-emerald-200 text-sm h-10 bg-emerald-600"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                  {isSubmitting ? "Soumission…" : "Terminer l'examen"}
-                </Button>
-              )}
-            </div>
           </Card>
         )}
       </main>
@@ -675,6 +676,130 @@ function CaseStudyPart({
             />
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+function QcmQuestions({
+  questions,
+  answers,
+  onAnswerChange,
+  onNextPart,
+  onSubmit,
+  isLastPart,
+  isSubmitting,
+}: {
+  questions: Question[];
+  answers: Record<string, string>;
+  onAnswerChange: (questionId: string, value: string) => void;
+  onNextPart: () => void;
+  onSubmit: () => void;
+  isLastPart: boolean;
+  isSubmitting: boolean;
+}) {
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const question = questions[currentQuestion];
+  if (!question) return null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-slate-700">
+          Question {currentQuestion + 1} sur {questions.length}
+        </p>
+        <Badge variant="outline">
+          {questions.length > 0 ? Math.round((currentQuestion / questions.length) * 100) : 0}% complété
+        </Badge>
+      </div>
+
+      <QuestionField
+        question={question}
+        index={currentQuestion}
+        value={answers[question.id] || ""}
+        onChange={(value) => onAnswerChange(question.id, value)}
+      />
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t">
+        <Button
+          variant="outline"
+          onClick={() => setCurrentQuestion((prev) => Math.max(0, prev - 1))}
+          disabled={currentQuestion === 0}
+          className="gap-2 text-sm h-10"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Précédent
+        </Button>
+
+        {currentQuestion < questions.length - 1 ? (
+          <Button
+            onClick={() => setCurrentQuestion((prev) => prev + 1)}
+            className="gap-2 text-sm h-10"
+          >
+            Suivant
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        ) : isLastPart ? (
+          <Button
+            onClick={onSubmit}
+            disabled={isSubmitting}
+            className="gap-2 shadow-lg shadow-emerald-200 text-sm h-10 bg-emerald-600"
+          >
+            <CheckCircle className="w-4 h-4" />
+            {isSubmitting ? "Soumission…" : "Terminer l'examen"}
+          </Button>
+        ) : (
+          <Button onClick={onNextPart} className="gap-2 text-sm h-10 bg-brand">
+            Partie suivante
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PartNavigation({
+  currentPartIndex,
+  totalParts,
+  isSubmitting,
+  onPrev,
+  onNext,
+  onSubmit,
+}: {
+  currentPartIndex: number;
+  totalParts: number;
+  isSubmitting: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6 mt-6 border-t">
+      <Button
+        variant="outline"
+        onClick={onPrev}
+        disabled={currentPartIndex === 0}
+        className="gap-2 text-sm h-10"
+      >
+        <ChevronLeft className="w-4 h-4" />
+        Partie précédente
+      </Button>
+
+      {currentPartIndex < totalParts - 1 ? (
+        <Button onClick={onNext} className="gap-2 text-sm h-10 bg-brand">
+          Partie suivante
+          <ChevronRight className="w-4 h-4" />
+        </Button>
+      ) : (
+        <Button
+          onClick={onSubmit}
+          disabled={isSubmitting}
+          className="gap-2 shadow-lg shadow-emerald-200 text-sm h-10 bg-emerald-600"
+        >
+          <CheckCircle className="w-4 h-4" />
+          {isSubmitting ? "Soumission…" : "Terminer l'examen"}
+        </Button>
       )}
     </div>
   );
