@@ -79,7 +79,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-2xl border border-slate-200 bg-white">
+    <section aria-labelledby={id} className="rounded-2xl border border-slate-100 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
         <h2 id={id} className="text-base font-semibold text-brand-ink">
           {title}
