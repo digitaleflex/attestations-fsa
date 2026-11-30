@@ -16,7 +16,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   notifications: "Notifications",
   attestations: "Attestations",
   reclamations: "Réclamations",
-  contacts: "Messages",
+  contacts: "Demandes",
   "codes-fsa": "Codes FSA",
   settings: "Paramètres",
   profile: "Mon profil",

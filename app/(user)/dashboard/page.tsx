@@ -9,6 +9,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CandidateErrorState, CandidateLoading } from "@/components/CandidateStates";
+import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
 import {
@@ -30,6 +31,7 @@ type Profile = {
   birthDate?: string | null;
   birthPlace?: string | null;
   reclamations?: unknown[];
+  formation?: { id?: string | null; name?: string | null } | null;
 };
 
 type AttestationRow = {
@@ -194,6 +196,16 @@ export default function UserDashboardPage() {
     <div className="mx-auto w-full max-w-3xl space-y-5">
       <ConsentBanner />
 
+      <JourneyStepper
+        steps={[
+          { id: "signup", label: "Inscription", done: true },
+          { id: "code", label: "Code FSA", done: !!profile.fsaCode },
+          { id: "exam", label: "Examen", done: exams.some((e) => e.status === "COMPLETED" || e.status === "GRADED") },
+          { id: "result", label: "Résultat", done: past.length > 0 },
+          { id: "attestation", label: "Attestation", done: attestations.length > 0 },
+        ]}
+      />
+
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-brand-ink">Tableau de bord</h1>
         <p className="text-sm text-slate-600">
@@ -205,6 +217,14 @@ export default function UserDashboardPage() {
           )}
         </p>
       </header>
+
+      {profile.formation?.name && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-bold text-slate-600 dark:text-slate-500">Formation visée</p>
+          <p className="mt-1 text-sm font-semibold text-brand-ink dark:text-slate-100">{profile.formation.name}</p>
+          <Link href="/formations" className="mt-2 inline-flex text-xs font-semibold text-brand hover:underline">Changer de formation</Link>
+        </div>
+      )}
 
       {/* 1. Ce que le candidat doit passer maintenant */}
       <Section id="next-exam" title="Votre prochaine épreuve" action={{ href: "/exams", label: "Toutes les épreuves" }}>

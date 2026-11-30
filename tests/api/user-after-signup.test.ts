@@ -3,12 +3,14 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 const db = vi.hoisted(() => ({
   userUpdate: vi.fn(),
   formationFindUnique: vi.fn(),
+  contactFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { update: db.userUpdate },
     formation: { findUnique: db.formationFindUnique },
+    contact: { findFirst: db.contactFindFirst },
   },
 }));
 
@@ -24,6 +26,7 @@ beforeEach(() => {
   deps.getCurrentUser.mockResolvedValue({ id: "user-1" } as never);
   db.userUpdate.mockResolvedValue({ id: "user-1" } as never);
   db.formationFindUnique.mockResolvedValue({ id: "formation-1" } as never);
+  db.contactFindFirst.mockResolvedValue(null as never);
 });
 
 describe("POST /api/user/after-signup", () => {
