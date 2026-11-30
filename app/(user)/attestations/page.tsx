@@ -118,8 +118,10 @@ export default function CandidateAttestationsPage() {
     switch (status) {
       case "VALIDATED": return "bg-emerald-100 text-emerald-700 border-emerald-200";
       case "CLAIMED": return "bg-blue-100 text-blue-700 border-blue-200";
-      case "REJECTED": return "bg-rose-100 text-rose-700 border-rose-200";
-      default: return "bg-amber-100 text-amber-700 border-amber-200";
+      case "REJECTED":
+      case "REVOKED": return "bg-rose-100 text-rose-700 border-rose-200";
+      case "PENDING": return "bg-amber-100 text-amber-700 border-amber-200";
+      default: return "bg-slate-100 text-slate-700 border-slate-200";
     }
   };
 
@@ -127,8 +129,10 @@ export default function CandidateAttestationsPage() {
     switch (status) {
       case "VALIDATED": return "Validée";
       case "CLAIMED": return "Récupérée";
-      case "REJECTED": return "Rejetée";
-      default: return "En attente";
+      case "REJECTED": return "Refusée";
+      case "REVOKED": return "Révoquée";
+      case "PENDING": return "En validation";
+      default: return status;
     }
   };
 
@@ -252,8 +256,10 @@ export default function CandidateAttestationsPage() {
                   <SelectContent className="rounded-xl">
                     <SelectItem value="all">Tous les statuts</SelectItem>
                     <SelectItem value="VALIDATED">Validée</SelectItem>
-                    <SelectItem value="PENDING">En attente</SelectItem>
-                    <SelectItem value="REJECTED">Rejetée</SelectItem>
+                    <SelectItem value="CLAIMED">Récupérée</SelectItem>
+                    <SelectItem value="PENDING">En validation</SelectItem>
+                    <SelectItem value="REJECTED">Refusée</SelectItem>
+                    <SelectItem value="REVOKED">Révoquée</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -488,7 +494,7 @@ export default function CandidateAttestationsPage() {
             </p>
             <Link href="/exams">
               <Button className="bg-brand hover:bg-brand-dark text-white rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-xs gap-3 shadow-lg shadow-brand/20 transition-all hover:-translate-y-1">
-                Accéder à mes examens <ChevronRight className="w-4 h-4" />
+                Accéder à mes épreuves <ChevronRight className="w-4 h-4" />
               </Button>
             </Link>
           </Card>
@@ -501,7 +507,7 @@ export default function CandidateAttestationsPage() {
             </div>
             <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Détail de mes Résultats</h3>
             <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto mb-10">
-              Consultez vos statistiques, votre progression et le détail de vos performances aux examens.
+              Consultez vos statistiques, votre progression et le détail de vos performances aux épreuves.
             </p>
             <Link href="/exams">
               <Button className="bg-brand hover:bg-brand-dark text-white rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-xs gap-3 shadow-lg shadow-brand/20 transition-all hover:-translate-y-1">
