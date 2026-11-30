@@ -414,6 +414,16 @@ export const rateLimits = {
       })
     : null,
 
+  // Actions codes FSA (dry-run / envois / révélation) — sensible, fail-closed.
+  adminFsaCodes: redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(20, "1 h"), // 20 actions / heure
+        analytics: false,
+        prefix: "ratelimit:admin-fsa-codes",
+      })
+    : null,
+
 };
 
 // ============================================================================
@@ -455,6 +465,7 @@ export const memoryFallbackLimits: Record<
   adminBulk: { max: 10, windowMs: 5 * MINUTE },
   adminNotifications: { max: 5, windowMs: 10 * MINUTE },
   adminSettings: { max: 20, windowMs: 60 * MINUTE },
+  adminFsaCodes: { max: 20, windowMs: 60 * MINUTE },
   adminUserCreate: { max: 10, windowMs: 60 * MINUTE },
 };
 
@@ -487,6 +498,8 @@ const FAIL_CLOSED_LIMIT_TYPES = new Set<string>([
   "attestationClaim",
   // Devinette de secret (code de réclamation) : jamais fail-open.
   "claimCode",
+  // Actions admin codes FSA : envois e-mail réels / révélation de codes.
+  "adminFsaCodes",
   // `publicStats` en est DÉLIBÉRÉMENT absent. Le critère d'entrée dans la
   // liste est : « l'indisponibilité du compteur listenerait-elle un endpoint
   // qu'on ne peut pas laisser passer ? »

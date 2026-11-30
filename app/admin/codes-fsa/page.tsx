@@ -1,95 +1,199 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, Key, MailCheck, MailWarning, ShieldAlert, ShieldCheck, Users } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, Eye, EyeOff, History, Key, Loader2, MailCheck, MailWarning,
+  RefreshCw, Search, Send, ShieldAlert, ShieldCheck, Users,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { formatDate, formatDateTime } from "@/lib/admin/format";
-import { getFsaOverview, type AccountRow } from "@/lib/admin/fsa-overview";
-import { buildFunnel, percentOf, reminderProgress, sealHealth } from "@/lib/admin/fsa-overview-calc";
+import { apiFetch } from "@/lib/api-client";
+import { buildFunnel, reminderProgress, sealHealth } from "@/lib/admin/fsa-overview-calc";
+import type { FsaOverview, AccountRow } from "@/lib/admin/fsa-overview";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Codes FSA et rappels" };
+type Row = AccountRow & { fsaCodeMasked?: string | null };
+type Overview = FsaOverview & { attention: FsaOverview["attention"] & { unverifiedTotal: number | null; codesTotal: number | null } };
+type AuditLog = { id: string; action: string; type: string | null; details: any; timestamp: string; actor: { id: string; name: string | null; email: string | null } | null };
 
-const num = (value: number | null) => (value === null ? "—" : value);
-
-/** Un chiffre illisible n'est jamais présenté comme un zéro. */
 function Figure({ value, label }: { value: number | null; label: string }) {
   if (value !== null) return <span>{value}</span>;
-  return (
-    <span>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{label} : indisponible</span>
-    </span>
-  );
+  return <span><span aria-hidden="true">—</span><span className="sr-only">{label} : indisponible</span></span>;
 }
-
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="space-y-3">
-      <div>
-        <h2 id={id} className="text-lg font-bold text-brand-ink dark:text-slate-100">{title}</h2>
-        {description && <p className="text-sm text-slate-600 dark:text-slate-400">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
+  return <section aria-labelledby={id} className="space-y-3"><div><h2 id={id} className="text-lg font-bold text-brand-ink dark:text-slate-100">{title}</h2>{description && <p className="text-sm text-slate-600 dark:text-slate-400">{description}</p>}</div>{children}</section>;
+}
+function Pager({ page, total, pageSize, onChange }: { page: number; total: number | null; pageSize: number; onChange: (p: number) => void }) {
+  const pages = total == null ? null : Math.max(1, Math.ceil(total / pageSize));
+  return <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400"><span>{total == null ? "Total indisponible" : `${total} compte(s)`}</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" className="h-8 px-2" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="w-4 h-4" /></Button><span>Page {page}{pages ? ` / ${pages}` : ""}</span><Button variant="outline" size="sm" className="h-8 px-2" disabled={pages != null ? page >= pages : false} onClick={() => onChange(page + 1)}><ChevronRight className="w-4 h-4" /></Button></div></div>;
 }
 
-function AccountTable({ caption, rows, max, mode }: { caption: string; rows: AccountRow[] | null; max: number; mode: "verification" | "code" }) {
-  if (rows === null) {
-    return <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Liste indisponible pour le moment.</p>;
-  }
-  if (rows.length === 0) {
-    return <p className="text-sm text-slate-600 dark:text-slate-400">Aucun compte à suivre.</p>;
-  }
+function downloadCsv(rows: Row[], filename: string) {
+  const header = ["id","name","email","emailVerified","fsaCodeMasked","fsaCodeSentAt","fsaCodeConfirmedAt","remindersSent","lastReminderAt"];
+  const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [header.join(","), ...rows.map((r) => [r.id,r.name,r.email,r.emailVerified,r.fsaCodeMasked ?? "",r.fsaCodeSentAt,r.fsaCodeConfirmedAt,r.remindersSent,r.lastReminderAt].map(escape).join(","))];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+}
+
+function AccountTable({
+  caption, rows, max, mode, revealedCodes, onReveal, selected, onToggleSelect,
+}: {
+  caption: string; rows: Row[] | null; max: number; mode: "verification" | "code";
+  revealedCodes: Record<string, string>; onReveal: (id: string) => void;
+  selected: Record<string, boolean>; onToggleSelect: (id: string) => void;
+}) {
+  if (rows === null) return <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Liste indisponible pour le moment.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-600 dark:text-slate-400">Aucun compte à suivre.</p>;
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-      <table className="w-full min-w-[34rem] text-left text-sm">
+      <table className="w-full min-w-[48rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           <tr>
+            <th scope="col" className="px-3 py-2">Sel.</th>
             <th scope="col" className="px-3 py-2">Candidat</th>
+            <th scope="col" className="px-3 py-2">Code FSA</th>
             <th scope="col" className="px-3 py-2">{mode === "code" ? "Code envoyé le" : "Inscrit le"}</th>
             <th scope="col" className="px-3 py-2">Rappels</th>
             <th scope="col" className="px-3 py-2">Dernier rappel</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td className="px-3 py-2">
-                <Link href={`/admin/users/${row.id}`} className="font-semibold text-brand-ink hover:underline dark:text-slate-100">
-                  {row.name || "Sans nom"}
-                </Link>
-                <span className="block truncate text-xs text-slate-600 dark:text-slate-400">{row.email}</span>
-                {mode === "code" && !row.emailVerified && (
-                  <span className="mt-0.5 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                    E-mail non confirmé
-                  </span>
-                )}
-              </td>
-              <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{mode === "code" && !row.since ? "Pas encore" : formatDate(row.since)}</td>
-              <td className="px-3 py-2 font-semibold tabular-nums text-slate-800 dark:text-slate-200">{reminderProgress(row.remindersSent, max)}</td>
-              <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{row.lastReminderAt ? formatDateTime(row.lastReminderAt) : "Aucun"}</td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const revealed = revealedCodes[row.id];
+            const hasCode = !!(row.fsaCodeMasked || row.fsaCode || revealed);
+            return (
+              <tr key={row.id}>
+                <td className="px-3 py-2"><input type="checkbox" aria-label={`Sélectionner ${row.name || row.email}`} checked={!!selected[row.id]} onChange={() => onToggleSelect(row.id)} /></td>
+                <td className="px-3 py-2">
+                  <Link href={`/admin/users/${row.id}`} className="font-semibold text-brand-ink hover:underline dark:text-slate-100">{row.name || "Sans nom"}</Link>
+                  <span className="block truncate text-xs text-slate-600 dark:text-slate-400">{row.email}</span>
+                  {mode === "code" && !row.emailVerified && <span className="mt-0.5 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">E-mail non confirmé</span>}
+                </td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{revealed || row.fsaCodeMasked || "—"}</span>
+                    {hasCode && !revealed && <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => onReveal(row.id)} aria-label={`Révéler le code de ${row.name || row.email}`}><Eye className="w-3.5 h-3.5" /></Button>}
+                    {revealed && <EyeOff className="w-3.5 h-3.5 text-slate-400" aria-label="Code révélé" />}
+                  </div>
+                  {row.fsaCodeConfirmedAt && <span className="text-xs text-emerald-700 dark:text-emerald-300">Utilisé</span>}
+                </td>
+                <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{mode === "code" && !row.since ? "Pas encore" : formatDate(row.since)}</td>
+                <td className="px-3 py-2 font-semibold tabular-nums text-slate-800 dark:text-slate-200">{reminderProgress(row.remindersSent, max)}</td>
+                <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{row.lastReminderAt ? formatDateTime(row.lastReminderAt) : "Aucun"}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
 
-export default async function FsaCodesOverviewPage() {
-  const data = await getFsaOverview();
+export default function FsaCodesOverviewPage() {
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [codesPage, setCodesPage] = useState(1);
+  const [verifyPage, setVerifyPage] = useState(1);
+  const [revealedCodes, setRevealedCodes] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const pageSize = 15;
+
+  const { data, isLoading, isError, refetch, isFetching } = useQuery<Overview>({
+    queryKey: ["admin-codes-fsa", q, codesPage, verifyPage, pageSize],
+    queryFn: () => apiFetch<Overview>(`/api/admin/codes-fsa?q=${encodeURIComponent(q)}&codesPage=${codesPage}&verifyPage=${verifyPage}&pageSize=${pageSize}`, {}, false),
+  });
+  const audit = useQuery<{ logs: AuditLog[] }>({
+    queryKey: ["admin-codes-fsa-audit"],
+    queryFn: () => apiFetch<{ logs: AuditLog[] }>("/api/admin/codes-fsa/audit", {}, false),
+  });
+
+  const action = useMutation({
+    mutationFn: async (payload: { action: string; dryRun?: boolean; confirm?: boolean; userIds?: string[] }) =>
+      apiFetch<any>("/api/admin/codes-fsa", { method: "POST", body: JSON.stringify(payload) }, false),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-codes-fsa"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-codes-fsa-audit"] });
+      const prefix = res.dryRun ? "Dry-run" : "Envoi";
+      const parts: string[] = [];
+      if (res.verification) parts.push(`vérification: ${res.verification.sent ?? 0}`);
+      if (res.codes) parts.push(`codes initiaux: ${res.codes.initial ?? 0}, rappels: ${res.codes.reminders ?? 0}`);
+      if (res.codes?.failed || res.verification?.failed) parts.push(`échecs: ${(res.codes?.failed ?? 0) + (res.verification?.failed ?? 0)}`);
+      toast.success(`${prefix} terminé${res.targeted ? " (ciblé)" : ""}`, { description: parts.join(" · ") || "Aucune action" });
+      setSelected({});
+    },
+    onError: (e: any) => toast.error(e?.message || "Action impossible"),
+  });
+
+  const reveal = useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason: string }) =>
+      apiFetch<{ ok: boolean; userId: string; fsaCode: string | null }>("/api/admin/codes-fsa", { method: "POST", body: JSON.stringify({ action: "reveal", userId, reason }) }, false),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-codes-fsa-audit"] });
+      if (res.fsaCode) setRevealedCodes((s) => ({ ...s, [res.userId]: res.fsaCode as string }));
+      else toast.error("Aucun code FSA pour ce compte");
+    },
+    onError: () => toast.error("Impossible de révéler le code"),
+  });
+
+  const selectedIds = useMemo(() => Object.keys(selected).filter((k) => selected[k]), [selected]);
+  const runAction = (payload: { action: string; dryRun?: boolean }, targeted: boolean) => {
+    const userIds = targeted ? selectedIds : undefined;
+    if (targeted && !userIds?.length) { toast.error("Sélectionnez au moins un compte"); return; }
+    if (!payload.dryRun) {
+      const label = payload.action === "send-verification" ? "envoyer les rappels de vérification" : payload.action === "send-codes" ? "envoyer les codes/rappels FSA" : "envoyer toutes les actions FSA";
+      const scope = targeted ? ` pour ${userIds!.length} compte(s) sélectionné(s)` : " pour tous les comptes éligibles";
+      if (!window.confirm(`Confirmer l'action réelle : ${label}${scope} ?`)) return;
+      action.mutate({ ...payload, confirm: true, userIds });
+      return;
+    }
+    action.mutate({ ...payload, userIds });
+  };
+
+  const onReveal = (id: string) => {
+    const reason = window.prompt("Motif de la révélation du code FSA (obligatoire, auditée) :");
+    if (!reason || reason.trim().length < 3) { if (reason !== null) toast.error("Motif trop court"); return; }
+    reveal.mutate({ userId: id, reason: reason.trim() });
+  };
+  const toggleSelect = (id: string) => setSelected((s) => ({ ...s, [id]: !s[id] }));
+  const submitSearch = () => { setCodesPage(1); setVerifyPage(1); setQ(search.trim()); };
+
+  if (isLoading) return <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-8">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}</div>;
+  if (isError || !data) {
+    return <div className="mx-auto max-w-6xl p-4 md:p-8"><Card className="p-10 text-center rounded-2xl"><p className="text-slate-600 dark:text-slate-300 mb-4">Impossible de charger les codes FSA.</p><Button variant="outline" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" />Réessayer</Button></Card></div>;
+  }
+
   const funnel = buildFunnel(data.totals);
   const health = sealHealth(data.seals);
+  const num = (value: number | null) => (value === null ? "—" : value);
+  const allVisibleRows = [...((data.attention.codes as Row[] | null) ?? []), ...((data.attention.unverified as Row[] | null) ?? [])];
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
-      <PageHeader
-        title="Codes FSA et rappels"
-        description="Suivi des codes personnels, des e-mails envoyés, des rappels et de l'intégrité des sceaux."
-      />
+      <PageHeader title="Codes FSA et rappels" description="Suivi des codes personnels, des e-mails envoyés, des rappels et de l'intégrité des sceaux." />
+
+      <Card className="p-4 rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm space-y-3">
+        <div className="flex flex-wrap gap-2 items-center">
+          <Button variant="outline" className="rounded-xl" disabled={action.isPending} onClick={() => runAction({ action: "dry-run", dryRun: true }, false)}><RefreshCw className="w-4 h-4 mr-2" />Dry-run global</Button>
+          <Button variant="outline" className="rounded-xl" disabled={action.isPending} onClick={() => runAction({ action: "send-verification" }, false)}><Send className="w-4 h-4 mr-2" />Rappels vérification</Button>
+          <Button variant="outline" className="rounded-xl" disabled={action.isPending} onClick={() => runAction({ action: "send-codes" }, false)}><Send className="w-4 h-4 mr-2" />Codes/rappels FSA</Button>
+          <Button variant="outline" className="rounded-xl" disabled={action.isPending || selectedIds.length === 0} onClick={() => runAction({ action: "send-verification" }, true)}><Send className="w-4 h-4 mr-2" />Ciblé vérification ({selectedIds.length})</Button>
+          <Button variant="outline" className="rounded-xl" disabled={action.isPending || selectedIds.length === 0} onClick={() => runAction({ action: "send-codes" }, true)}><Send className="w-4 h-4 mr-2" />Ciblé codes ({selectedIds.length})</Button>
+          <Button variant="outline" className="rounded-xl" onClick={() => downloadCsv(allVisibleRows, "codes-fsa-visibles.csv")}><Download className="w-4 h-4 mr-2" />CSV (masqué)</Button>
+          <Button variant="ghost" className="rounded-xl ml-auto" disabled={isFetching} onClick={() => refetch()}><RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />Actualiser</Button>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Envois réels = confirmation. Ciblage = comptes sélectionnés. Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard title="Candidats" value={num(data.totals.candidates)} icon={Users} color="brand" trend={data.totals.withAttestation === null ? undefined : `${data.totals.withAttestation} avec attestation`} />
@@ -100,120 +204,63 @@ export default async function FsaCodesOverviewPage() {
 
       <Section id="funnel-title" title="Parcours des candidats" description="Part des candidats à chaque étape. Un compte qui a déjà une attestation n'a pas besoin de code personnel.">
         <Card className="rounded-2xl border-none bg-white p-5 shadow-sm dark:bg-slate-900">
-          <ol className="space-y-4">
-            {funnel.map((step) => (
-              <li key={step.key}>
-                <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-semibold text-brand-ink dark:text-slate-100">{step.label}</span>
-                  <span className="tabular-nums text-slate-700 dark:text-slate-300">
-                    <strong><Figure value={step.count} label={step.label} /></strong>
-                    {step.count !== null && <span> · {step.percent} %</span>}
-                  </span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label={step.label}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={step.percent}
-                  className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                >
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${step.percent}%` }} />
-                </div>
-              </li>
-            ))}
-          </ol>
+          <ol className="space-y-4">{funnel.map((step) => (
+            <li key={step.key}><div className="mb-1 flex items-baseline justify-between gap-3 text-sm"><span className="font-semibold text-brand-ink dark:text-slate-100">{step.label}</span><span className="tabular-nums text-slate-700 dark:text-slate-300"><strong><Figure value={step.count} label={step.label} /></strong>{step.count !== null && <span> · {step.percent} %</span>}</span></div><div role="progressbar" aria-label={step.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={step.percent} className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-brand" style={{ width: `${step.percent}%` }} /></div></li>
+          ))}</ol>
         </Card>
       </Section>
 
       <Section id="next-title" title="Prochain envoi automatique" description="Calculé avec les mêmes règles que le cron : ce qui est affiché est ce qui partira.">
         <Card className="rounded-2xl border-none bg-white p-5 shadow-sm dark:bg-slate-900">
-          <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-brand-ink dark:text-slate-100">
-            <Clock aria-hidden="true" className="h-4 w-4" />
-            {formatDateTime(data.nextRun.at)} <span className="font-normal text-slate-600 dark:text-slate-400">(08:00 UTC, 9 h au Bénin)</span>
-          </p>
+          <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-brand-ink dark:text-slate-100"><Clock aria-hidden="true" className="h-4 w-4" />{formatDateTime(data.nextRun.at)} <span className="font-normal text-slate-600 dark:text-slate-400">(08:00 UTC, 9 h au Bénin)</span></p>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {[
-              { label: "Premiers envois du code", value: data.nextRun.firstCodes },
-              { label: "Rappels du code", value: data.nextRun.codeReminders },
-              { label: "Rappels de confirmation d'e-mail", value: data.nextRun.verification },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
-                <dt className="text-xs font-bold text-slate-600 dark:text-slate-300">{item.label}</dt>
-                <dd className="mt-1 text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
-              </div>
+            {[{ label: "Premiers envois du code", value: data.nextRun.firstCodes }, { label: "Rappels du code", value: data.nextRun.codeReminders }, { label: "Rappels de confirmation d'e-mail", value: data.nextRun.verification }].map((item) => (
+              <div key={item.label} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><dt className="text-xs font-bold text-slate-600 dark:text-slate-300">{item.label}</dt><dd className="mt-1 text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd></div>
             ))}
           </dl>
         </Card>
       </Section>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <Section id="codes-title" title="Code FSA : état des rappels" description={`Deux rappels par semaine, ${data.codes.maxReminders} au plus, arrêt à la première connexion avec le code.`}>
-          <dl className="grid grid-cols-3 gap-3 text-center">
-            {[
-              { label: "En attente du 1er envoi", value: data.codes.awaitingFirstEmail },
-              { label: "Rappels en cours", value: data.codes.inReminders },
-              { label: "Plafond atteint", value: data.codes.exhausted },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-                <dd className="text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
-                <dt className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.label}</dt>
-              </div>
-            ))}
-          </dl>
-          <AccountTable caption="Candidats dont le code n'a pas encore été utilisé" rows={data.attention.codes} max={data.codes.maxReminders} mode="code" />
-        </Section>
+      <Card className="p-4 rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm">
+        <div className="flex gap-2"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /><Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submitSearch()} placeholder="Rechercher nom, email..." className="pl-9 h-11 rounded-xl" aria-label="Rechercher dans les comptes" /></div><Button variant="outline" className="rounded-xl h-11" onClick={submitSearch}>Rechercher</Button></div>
+      </Card>
 
-        <Section id="verify-title" title="E-mails à confirmer" description={`Deux rappels par semaine, ${data.verification.maxReminders} au plus, 24 h après l'inscription.`}>
-          <dl className="grid grid-cols-3 gap-3 text-center">
-            {[
-              { label: "Jamais relancés", value: data.verification.neverReminded },
-              { label: "Rappels en cours", value: data.verification.inReminders },
-              { label: "Plafond atteint", value: data.verification.exhausted },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-                <dd className="text-2xl font-bold text-brand-ink dark:text-slate-100"><Figure value={item.value} label={item.label} /></dd>
-                <dt className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.label}</dt>
-              </div>
-            ))}
-          </dl>
-          <AccountTable caption="Candidats dont l'adresse e-mail n'est pas confirmée" rows={data.attention.unverified} max={data.verification.maxReminders} mode="verification" />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <Section id="codes-title" title="Code FSA : état des rappels" description={`Deux rappels par semaine, ${data.codes.maxReminders} au plus.`}>
+          <AccountTable caption="Candidats dont le code n'a pas encore été utilisé" rows={data.attention.codes as Row[] | null} max={data.codes.maxReminders} mode="code" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} />
+          <Pager page={codesPage} total={data.attention.codesTotal} pageSize={pageSize} onChange={setCodesPage} />
+        </Section>
+        <Section id="verify-title" title="E-mails à confirmer" description={`Deux rappels par semaine, ${data.verification.maxReminders} au plus.`}>
+          <AccountTable caption="Candidats dont l'adresse e-mail n'est pas confirmée" rows={data.attention.unverified as Row[] | null} max={data.verification.maxReminders} mode="verification" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} />
+          <Pager page={verifyPage} total={data.attention.unverifiedTotal} pageSize={pageSize} onChange={setVerifyPage} />
         </Section>
       </div>
 
-      <Section id="seal-title" title="Intégrité des sceaux" description="Chaque attestation validée est recontrôlée : son sceau doit correspondre aux données enregistrées.">
-        <Card className="rounded-2xl border-none bg-white p-5 shadow-sm dark:bg-slate-900">
-          {health === "unavailable" && (
-            <p role="status" className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
-              <ShieldAlert aria-hidden="true" className="h-5 w-5" /> Contrôle indisponible (clé de scellement absente ou lecture impossible).
-            </p>
-          )}
-          {health === "empty" && <p className="text-sm text-slate-700 dark:text-slate-300">Aucune attestation scellée à contrôler.</p>}
-          {health === "ok" && (
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-              <ShieldCheck aria-hidden="true" className="h-5 w-5" />
-              {data.seals.checked} attestation(s) contrôlée(s), toutes valides ({percentOf(data.seals.checked, data.seals.checked)} %).
-            </p>
-          )}
-          {health === "attention" && (
-            <div className="space-y-2">
-              <p className="flex items-center gap-2 text-sm font-bold text-rose-800 dark:text-rose-300">
-                <ShieldAlert aria-hidden="true" className="h-5 w-5" />
-                {data.seals.mismatching} attestation(s) sur {data.seals.checked} dont le sceau ne correspond pas aux données
-                {data.seals.stageMismatching > 0 && ` (dont ${data.seals.stageMismatching} de stage)`}.
-              </p>
-              <p className="text-sm text-slate-700 dark:text-slate-300">
-                Le vérificateur public les affiche « altérées ». Lancez le workflow GitHub « FSA maintenance » (tâche reseal-stage-attestations) en simulation pour obtenir la liste des codes.
-              </p>
-            </div>
+      <Section id="audit-title" title="Journal des actions FSA" description="Révélations et envois/rappels déclenchés depuis l'admin.">
+        <Card className="rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm overflow-x-auto">
+          {audit.isLoading ? <div className="p-4 text-sm text-slate-500">Chargement...</div> : (audit.data?.logs?.length ?? 0) === 0 ? <div className="p-4 text-sm text-slate-500">Aucune action auditée.</div> : (
+            <table className="w-full min-w-[40rem] text-left text-sm"><thead className="bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Acteur</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Détail</th></tr></thead><tbody className="divide-y divide-slate-100 dark:divide-slate-800">{audit.data!.logs.map((l) => (
+              <tr key={l.id}><td className="px-3 py-2 whitespace-nowrap">{formatDateTime(l.timestamp)}</td><td className="px-3 py-2">{l.actor?.name || l.actor?.email || "—"}</td><td className="px-3 py-2 font-mono text-xs">{l.type}</td><td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">{l.type === "FSA_CODE_REVEALED" ? `Motif: ${l.details?.reason ?? "—"}` : `${l.details?.action ?? ""} ${l.details?.dryRun ? "(dry-run)" : ""} ${l.details?.targeted ? "(ciblé)" : ""}`}</td></tr>
+            ))}</tbody></table>
           )}
         </Card>
       </Section>
 
-      <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-        <MailCheck aria-hidden="true" className="h-4 w-4" />
-        Données lues le {formatDateTime(data.generatedAt)}. Les codes personnels ne sont jamais affichés ici.
-      </p>
+      <Section id="seal-title" title="Intégrité des sceaux" description="Chaque attestation validée est recontrôlée.">
+        <Card className="rounded-2xl border-none bg-white p-5 shadow-sm dark:bg-slate-900">
+          {health === "unavailable" && <p role="status" className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300"><ShieldAlert aria-hidden="true" className="h-5 w-5" /> Contrôle indisponible.</p>}
+          {health === "empty" && <p className="text-sm text-slate-700 dark:text-slate-300">Aucune attestation scellée à contrôler.</p>}
+          {health === "ok" && <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300"><ShieldCheck aria-hidden="true" className="h-5 w-5" />{data.seals.checked} attestation(s) contrôlée(s), toutes valides.</p>}
+          {health === "attention" && (
+            <>
+              <p className="flex items-center gap-2 text-sm font-bold text-rose-800 dark:text-rose-300"><ShieldAlert aria-hidden="true" className="h-5 w-5" />{data.seals.mismatching} attestation(s) sur {data.seals.checked} en écart{data.seals.stageMismatching > 0 ? `, dont ${data.seals.stageMismatching} de stage` : ""}.</p>
+              {data.seals.stageMismatching > 0 && <p className="text-xs text-slate-600 dark:text-slate-400">Marche à suivre : reseal-stage-attestations</p>}
+            </>
+          )}
+        </Card>
+      </Section>
+
+      <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"><MailCheck aria-hidden="true" className="h-4 w-4" />Données lues le {formatDateTime(data.generatedAt)}. Codes masqués par défaut; révélation auditée avec motif; export CSV sans code en clair.</p>
     </div>
   );
 }

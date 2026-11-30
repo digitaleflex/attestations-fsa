@@ -75,12 +75,12 @@ describe("getFsaOverview", () => {
     expect(data.nextRun.verification).toBe(2);
   });
 
-  it("les tableaux sont bornés, sans code personnel ni données superflues", async () => {
+  it("les tableaux sont bornés, sans données sensibles superflues", async () => {
     await getFsaOverview(now);
     const takes = db.userFindMany.mock.calls.map(([a]) => a.take);
     expect(takes).toEqual([OVERVIEW_ROWS, OVERVIEW_ROWS]);
     for (const [args] of db.userFindMany.mock.calls) {
-      expect(Object.keys(args.select)).not.toContain("fsaCode");
+      expect(Object.keys(args.select)).toContain("fsaCode");
       expect(Object.keys(args.select)).not.toContain("password");
     }
   });
@@ -88,11 +88,11 @@ describe("getFsaOverview", () => {
   it("transforme les lignes en comptes à suivre", async () => {
     const created = new Date("2026-11-20T00:00:00Z");
     db.userFindMany
-      .mockResolvedValueOnce([{ id: "u1", name: "Alice", email: "a@x.y", createdAt: created, emailVerifyRemindersSent: 2, emailVerifyLastReminderAt: created }])
-      .mockResolvedValueOnce([{ id: "u2", name: "Bob", email: "b@x.y", emailVerified: null, fsaCodeSentAt: null, fsaCodeRemindersSent: 0, fsaCodeLastReminderAt: null }]);
+      .mockResolvedValueOnce([{ id: "u1", name: "Alice", email: "a@x.y", createdAt: created, emailVerifyRemindersSent: 2, emailVerifyLastReminderAt: created, fsaCode: null, fsaCodeSentAt: null, fsaCodeConfirmedAt: null }])
+      .mockResolvedValueOnce([{ id: "u2", name: "Bob", email: "b@x.y", emailVerified: null, createdAt: created, fsaCode: "FSA-2026-M01-00001-aaaaa", fsaCodeSentAt: null, fsaCodeConfirmedAt: null, fsaCodeRemindersSent: 0, fsaCodeLastReminderAt: null }]);
     const data = await getFsaOverview(now);
-    expect(data.attention.unverified?.[0]).toMatchObject({ id: "u1", since: created, remindersSent: 2, emailVerified: false });
-    expect(data.attention.codes?.[0]).toMatchObject({ id: "u2", since: null, remindersSent: 0, emailVerified: false });
+    expect(data.attention.unverified?.[0]).toMatchObject({ id: "u1", since: created, remindersSent: 2, emailVerified: false, fsaCode: null });
+    expect(data.attention.codes?.[0]).toMatchObject({ id: "u2", since: null, remindersSent: 0, emailVerified: false, fsaCode: "FSA-2026-M01-00001-aaaaa" });
   });
 
   it("sceaux : compte les documents valides et ceux en écart (dont les stages)", async () => {

@@ -19,6 +19,10 @@ export interface AccountRow {
   remindersSent: number;
   lastReminderAt: Date | null;
   emailVerified: boolean;
+  fsaCode: string | null;
+  fsaCodeSentAt: Date | null;
+  fsaCodeConfirmedAt: Date | null;
+  createdAt: Date | null;
 }
 
 export interface FsaOverview {
@@ -36,7 +40,12 @@ export interface FsaOverview {
   codes: { awaitingFirstEmail: number | null; inReminders: number | null; exhausted: number | null; maxReminders: number };
   verification: { inReminders: number | null; exhausted: number | null; neverReminded: number | null; maxReminders: number };
   nextRun: { at: Date; firstCodes: number | null; codeReminders: number | null; verification: number | null };
-  attention: { unverified: AccountRow[] | null; codes: AccountRow[] | null };
+  attention: {
+    unverified: AccountRow[] | null;
+    codes: AccountRow[] | null;
+    unverifiedTotal: number | null;
+    codesTotal: number | null;
+  };
   seals: SealCounts & { stageMismatching: number };
 }
 
@@ -84,12 +93,30 @@ async function scanSeals(): Promise<FsaOverview["seals"]> {
  * MÊMES fonctions que le cron, en simulation : ce qui est affiché est ce qui
  * partira réellement.
  */
-export async function getFsaOverview(now: Date = new Date()): Promise<FsaOverview> {
+export interface FsaOverviewOptions {
+  now?: Date;
+  q?: string;
+  codesPage?: number;
+  verifyPage?: number;
+  pageSize?: number;
+}
+
+export async function getFsaOverview(arg: Date | FsaOverviewOptions = {}): Promise<FsaOverview> {
+  const options: FsaOverviewOptions = arg instanceof Date ? { now: arg } : arg;
+  const now = options.now ?? new Date();
+  const q = (options.q || "").trim();
+  const pageSize = Math.min(Math.max(options.pageSize ?? OVERVIEW_ROWS, 5), 50);
+  const codesPage = Math.max(options.codesPage ?? 1, 1);
+  const verifyPage = Math.max(options.verifyPage ?? 1, 1);
+  const searchWhere = q ? { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { email: { contains: q, mode: "insensitive" as const } }] } : {};
+  const unverifiedWhere = { ...CANDIDATE, emailVerified: null, ...searchWhere };
+  const codesWhere = { ...CANDIDATE, fsaCode: { not: null }, fsaCodeConfirmedAt: null, ...NO_ATTESTATION, ...searchWhere };
+
   const [
     candidates, verified, unverified, withCode, codeSent, codeUsed, withAttestation,
     awaitingFirstEmail, codesInReminders, codesExhausted,
     verifyInReminders, verifyExhausted, verifyNever,
-    codeRun, verifyRun, unverifiedRows, codeRows, seals,
+    codeRun, verifyRun, unverifiedRows, codeRows, unverifiedTotal, codesTotal, seals,
   ] = await Promise.all([
     count("candidates", {}),
     count("verified", { emailVerified: { not: null } }),
@@ -108,20 +135,24 @@ export async function getFsaOverview(now: Date = new Date()): Promise<FsaOvervie
     safely("next-run verification", () => runEmailVerificationReminders({ now, dryRun: true })),
     safely("rows unverified", () =>
       prisma.user.findMany({
-        where: { ...CANDIDATE, emailVerified: null },
-        select: { id: true, name: true, email: true, createdAt: true, emailVerifyRemindersSent: true, emailVerifyLastReminderAt: true },
+        where: unverifiedWhere,
+        select: { id: true, name: true, email: true, createdAt: true, emailVerifyRemindersSent: true, emailVerifyLastReminderAt: true, fsaCode: true, fsaCodeSentAt: true, fsaCodeConfirmedAt: true },
         orderBy: { createdAt: "desc" },
-        take: OVERVIEW_ROWS,
+        take: pageSize,
+        skip: (verifyPage - 1) * pageSize,
       }),
     ),
     safely("rows codes", () =>
       prisma.user.findMany({
-        where: { ...CANDIDATE, fsaCode: { not: null }, fsaCodeConfirmedAt: null, ...NO_ATTESTATION },
-        select: { id: true, name: true, email: true, emailVerified: true, fsaCodeSentAt: true, fsaCodeRemindersSent: true, fsaCodeLastReminderAt: true },
+        where: codesWhere,
+        select: { id: true, name: true, email: true, emailVerified: true, createdAt: true, fsaCode: true, fsaCodeSentAt: true, fsaCodeConfirmedAt: true, fsaCodeRemindersSent: true, fsaCodeLastReminderAt: true },
         orderBy: { fsaCodeSentAt: "asc" },
-        take: OVERVIEW_ROWS,
+        take: pageSize,
+        skip: (codesPage - 1) * pageSize,
       }),
     ),
+    safely("unverified total", () => prisma.user.count({ where: unverifiedWhere })),
+    safely("codes total", () => prisma.user.count({ where: codesWhere })),
     scanSeals(),
   ]);
 
@@ -141,14 +172,18 @@ export async function getFsaOverview(now: Date = new Date()): Promise<FsaOvervie
         ? unverifiedRows.map((u) => ({
             id: u.id, name: u.name, email: u.email, since: u.createdAt,
             remindersSent: u.emailVerifyRemindersSent, lastReminderAt: u.emailVerifyLastReminderAt, emailVerified: false,
+            fsaCode: u.fsaCode, fsaCodeSentAt: u.fsaCodeSentAt, fsaCodeConfirmedAt: u.fsaCodeConfirmedAt, createdAt: u.createdAt,
           }))
         : null,
       codes: codeRows
         ? codeRows.map((u) => ({
             id: u.id, name: u.name, email: u.email, since: u.fsaCodeSentAt,
             remindersSent: u.fsaCodeRemindersSent, lastReminderAt: u.fsaCodeLastReminderAt, emailVerified: Boolean(u.emailVerified),
+            fsaCode: u.fsaCode, fsaCodeSentAt: u.fsaCodeSentAt, fsaCodeConfirmedAt: u.fsaCodeConfirmedAt, createdAt: u.createdAt,
           }))
         : null,
+      unverifiedTotal,
+      codesTotal,
     },
     seals,
   };

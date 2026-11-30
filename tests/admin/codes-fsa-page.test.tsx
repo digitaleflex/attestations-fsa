@@ -1,8 +1,19 @@
 import { vi, describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import React from "react";
 
-const data = vi.hoisted(() => ({ overview: vi.fn() }));
-vi.mock("@/lib/admin/fsa-overview", () => ({ getFsaOverview: data.overview }));
+const data = vi.hoisted(() => ({ overview: vi.fn() as any }));
+vi.mock("@/lib/api-client", () => ({ apiFetch: (...args: any[]) => data.overview(...args) }));
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQuery: (opts: any) => {
+    const key = Array.isArray(opts?.queryKey) ? opts.queryKey[0] : opts?.queryKey;
+    if (key === "admin-codes-fsa-audit") return { data: { logs: [] }, isLoading: false, isError: false, refetch: vi.fn(), isFetching: false };
+    return { data: (data.overview as any).__data, isLoading: false, isError: false, refetch: vi.fn(), isFetching: false };
+  },
+  useMutation: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("next/link", () => ({ default: ({ href, children, ...props }: any) => React.createElement("a", { href, ...props }, children) }));
 
 import Page from "../../app/admin/codes-fsa/page";
 
@@ -13,20 +24,22 @@ const base = {
   verification: { inReminders: 2, exhausted: 1, neverReminded: 2, maxReminders: 4 },
   nextRun: { at: new Date("2026-11-30T08:00:00Z"), firstCodes: 3, codeReminders: 1, verification: 2 },
   attention: {
-    unverified: [{ id: "u1", name: "Alice", email: "alice@example.com", since: new Date("2026-11-20"), remindersSent: 2, lastReminderAt: null, emailVerified: false }],
-    codes: [{ id: "u2", name: "Bob", email: "bob@example.com", since: null, remindersSent: 0, lastReminderAt: null, emailVerified: false }],
+    unverified: [{ id: "u1", name: "Alice", email: "alice@example.com", since: new Date("2026-11-20"), remindersSent: 2, lastReminderAt: null, emailVerified: false, fsaCode: null, fsaCodeMasked: null, fsaCodeSentAt: null, fsaCodeConfirmedAt: null, createdAt: new Date("2026-11-20") }],
+    codes: [{ id: "u2", name: "Bob", email: "bob@example.com", since: null, remindersSent: 0, lastReminderAt: null, emailVerified: false, fsaCode: null, fsaCodeMasked: "FSA-2026•••••ab1a2", fsaCodeSentAt: null, fsaCodeConfirmedAt: null, createdAt: new Date("2026-11-20") }],
+    unverifiedTotal: 1,
+    codesTotal: 1,
   },
   seals: { available: true, checked: 5, mismatching: 0, stageMismatching: 0 },
 };
 
-async function html(over: Record<string, unknown> = {}) {
-  data.overview.mockResolvedValue({ ...base, ...over });
-  return renderToStaticMarkup(await Page());
+function html(over: Record<string, unknown> = {}) {
+  data.overview.__data = { ...base, ...over };
+  return renderToStaticMarkup(React.createElement(Page));
 }
 
 describe("page /admin/codes-fsa", () => {
-  it("affiche l'entonnoir, le prochain envoi et les comptes à suivre", async () => {
-    const out = await html();
+  it("affiche l'entonnoir, le prochain envoi et les comptes à suivre", () => {
+    const out = html();
     expect(out).toContain("Codes FSA et rappels");
     expect(out).toContain("Parcours des candidats");
     expect(out).toContain('role="progressbar"');
@@ -38,36 +51,38 @@ describe("page /admin/codes-fsa", () => {
     expect(out).toContain("2 / 4");
   });
 
-  it("n'expose jamais un code personnel", async () => {
-    expect(await html()).not.toMatch(/FSA-\d{4}-M\d{2}-\d{5}-[0-9a-f]{5}/);
+  it("masque les codes FSA par défaut et ne rend pas le code complet", () => {
+    const out = html();
+    expect(out).not.toContain("FSA-2026-M11-00002-ab1a2");
+    expect(out).toContain("FSA-2026•••••ab1a2");
   });
 
-  it("un comptage inconnu s'affiche « indisponible », pas 0", async () => {
-    const out = await html({ totals: { ...base.totals, candidates: null }, nextRun: { ...base.nextRun, firstCodes: null } });
+  it("un comptage inconnu s'affiche « indisponible », pas 0", () => {
+    const out = html({ totals: { ...base.totals, candidates: null }, nextRun: { ...base.nextRun, firstCodes: null } });
     expect(out).toContain("Candidats inscrits : indisponible");
     expect(out).toContain("Premiers envois du code : indisponible");
   });
 
-  it("listes indisponibles : message, pas de tableau vide trompeur", async () => {
-    const out = await html({ attention: { unverified: null, codes: null } });
+  it("listes indisponibles : message, pas de tableau vide trompeur", () => {
+    const out = html({ attention: { unverified: null, codes: null } });
     expect(out).toContain("Liste indisponible");
   });
 
-  it("sceaux en écart : alerte et marche à suivre", async () => {
-    const out = await html({ seals: { available: true, checked: 5, mismatching: 2, stageMismatching: 2 } });
+  it("sceaux en écart : alerte et marche à suivre", () => {
+    const out = html({ seals: { available: true, checked: 5, mismatching: 2, stageMismatching: 2 } });
     expect(out).toContain("2 attestation(s) sur 5");
     expect(out).toContain("dont 2 de stage");
     expect(out).toContain("reseal-stage-attestations");
   });
 
-  it("sceaux indisponibles : jamais présentés comme valides", async () => {
-    const out = await html({ seals: { available: false, checked: 0, mismatching: 0, stageMismatching: 0 } });
+  it("sceaux indisponibles : jamais présentés comme valides", () => {
+    const out = html({ seals: { available: false, checked: 0, mismatching: 0, stageMismatching: 0 } });
     expect(out).toContain("Contrôle indisponible");
     expect(out).not.toContain("toutes valides");
   });
 
-  it("aucun compte à suivre", async () => {
-    const out = await html({ attention: { unverified: [], codes: [] } });
+  it("aucun compte à suivre", () => {
+    const out = html({ attention: { unverified: [], codes: [] } });
     expect(out).toContain("Aucun compte à suivre.");
   });
 });
