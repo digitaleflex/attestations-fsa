@@ -56,6 +56,7 @@ export async function POST(req: Request) {
         subject: `Inscription formation: ${formation.name}`,
         message: message ? sanitizeInput(message) : `Inscription à la formation: ${formation.name} (ID: ${formationId})`,
         category: "FORMATION_INSCRIPTION",
+        formationId,
       },
     });
 

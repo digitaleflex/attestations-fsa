@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
+  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
@@ -67,8 +68,17 @@ interface Contact {
   category: string;
   codeAttestation: string | null;
   motif: string | null;
+  formationId: string | null;
   createdAt: string;
   updatedAt: string;
+  formation?: { id: string; name: string } | null;
+  accountStatus?: {
+    hasAccount: boolean;
+    emailVerified: boolean;
+    fsaCodeGenerated: boolean;
+    fsaCodeSent: boolean;
+    fsaCodeConfirmed: boolean;
+  } | null;
 }
 
 interface ContactsResponse {
@@ -231,7 +241,7 @@ export default function AdminContactsPage() {
     },
   });
 
-  const contacts = data?.contacts ?? [];
+  const contacts = useMemo(() => data?.contacts ?? [], [data?.contacts]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -243,6 +253,7 @@ export default function AdminContactsPage() {
         contact.subject ?? "",
         contact.motif ?? "",
         contact.codeAttestation ?? "",
+        contact.formation?.name ?? "",
       ]
         .join(" ")
         .toLowerCase();
@@ -480,6 +491,30 @@ export default function AdminContactsPage() {
                     </p>
                   )}
 
+                  {contact.category === "FORMATION_INSCRIPTION" && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-medium text-slate-600 dark:text-slate-300">
+                        Formation : {contact.formation?.name ?? "Non liée"}
+                      </span>
+                      {contact.accountStatus && (
+                        <>
+                          <Badge variant="outline" className={cn("px-2 py-0.5", contact.accountStatus.hasAccount ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700")}>
+                            {contact.accountStatus.hasAccount ? "Compte créé" : "Pas de compte"}
+                          </Badge>
+                          <Badge variant="outline" className={cn("px-2 py-0.5", contact.accountStatus.emailVerified ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900")}>
+                            {contact.accountStatus.emailVerified ? "Email vérifié" : "Email non vérifié"}
+                          </Badge>
+                          <Badge variant="outline" className={cn("px-2 py-0.5", contact.accountStatus.fsaCodeGenerated ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700")}>
+                            {contact.accountStatus.fsaCodeGenerated ? "Code FSA généré" : "Code FSA non généré"}
+                          </Badge>
+                          <Badge variant="outline" className={cn("px-2 py-0.5", contact.accountStatus.fsaCodeSent ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900")}>
+                            {contact.accountStatus.fsaCodeSent ? "Code envoyé" : "Code non envoyé"}
+                          </Badge>
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
                     {contact.message}
                   </p>
@@ -611,6 +646,33 @@ export default function AdminContactsPage() {
                     <span className="font-mono text-sky-700 dark:text-sky-300">
                       Code attestation : {detailContact.codeAttestation}
                     </span>
+                  </div>
+                )}
+                {detailContact.category === "FORMATION_INSCRIPTION" && (
+                  <div className="space-y-2 text-sm text-slate-700 dark:text-slate-200">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
+                      <span>Formation : <span className="font-semibold">{detailContact.formation?.name ?? "Non liée"}</span></span>
+                    </div>
+                    {detailContact.accountStatus && (
+                      <div className="flex flex-wrap gap-2 pl-6">
+                        <Badge variant="outline" className={cn("px-2 py-0.5", detailContact.accountStatus.hasAccount ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700")}>
+                          {detailContact.accountStatus.hasAccount ? "Compte créé" : "Pas de compte"}
+                        </Badge>
+                        <Badge variant="outline" className={cn("px-2 py-0.5", detailContact.accountStatus.emailVerified ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900")}>
+                          {detailContact.accountStatus.emailVerified ? "Email vérifié" : "Email non vérifié"}
+                        </Badge>
+                        <Badge variant="outline" className={cn("px-2 py-0.5", detailContact.accountStatus.fsaCodeGenerated ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700")}>
+                          {detailContact.accountStatus.fsaCodeGenerated ? "Code FSA généré" : "Code FSA non généré"}
+                        </Badge>
+                        <Badge variant="outline" className={cn("px-2 py-0.5", detailContact.accountStatus.fsaCodeSent ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900")}>
+                          {detailContact.accountStatus.fsaCodeSent ? "Code envoyé" : "Code non envoyé"}
+                        </Badge>
+                        <Badge variant="outline" className={cn("px-2 py-0.5", detailContact.accountStatus.fsaCodeConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900" : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700")}>
+                          {detailContact.accountStatus.fsaCodeConfirmed ? "Code confirmé" : "Code non confirmé"}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">

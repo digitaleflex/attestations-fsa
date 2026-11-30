@@ -145,6 +145,7 @@ model Formation {
   attestations Attestation[]
   exams        Exam[]
   users        User[]
+  contacts     Contact[]
 }
 
 model Attestation {
@@ -493,18 +494,23 @@ model Notification {
 }
 
 model Contact {
-  id              String   @id @default(uuid())
+  id              String     @id @default(uuid())
   name            String?
   email           String?
   phone           String?
   subject         String?
   message         String
-  status          String   @default("UNREAD")
-  category        String   @default("CONTACT") // CONTACT | RDV | SUPPORT | FORMATION_INSCRIPTION | SIGNALEMENT
+  status          String     @default("UNREAD")
+  category        String     @default("CONTACT") // CONTACT | RDV | SUPPORT | FORMATION_INSCRIPTION | SIGNALEMENT
   codeAttestation String?
   motif           String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  formationId     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  formation       Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([formationId])
+  @@index([category, createdAt])
 }
 
 // Admin model removed — orphan table, no relations. Auth uses User.role = "admin" instead.

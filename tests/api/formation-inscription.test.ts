@@ -83,6 +83,7 @@ describe("POST /api/formations/inscription", () => {
         phone: "+237600000000",
         subject: "Inscription formation: Licence FSA",
         category: "FORMATION_INSCRIPTION",
+        formationId: "formation-1",
       }),
     });
     expect(emailDeps.sendGeneralNotification).toHaveBeenCalledWith(
