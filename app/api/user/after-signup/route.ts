@@ -81,6 +81,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Formation non trouvée" }, { status: 404 });
       }
       updateData.formationId = formationId;
+    } else {
+      // Rapprochement automatique : si un lead Contact existe pour cet e-mail
+      // avec une formation, on reprend la formation visée.
+      const contact = await prisma.contact.findFirst({
+        where: { email: user.email ?? undefined, category: "FORMATION_INSCRIPTION", formationId: { not: null } },
+        orderBy: { createdAt: "desc" },
+        select: { formationId: true },
+      });
+      if (contact?.formationId) updateData.formationId = contact.formationId;
     }
 
     // Les consentements ont pu être enregistrés sans aucun champ de profil :

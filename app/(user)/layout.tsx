@@ -63,27 +63,37 @@ export default function UserLayout({
   });
 
   const handleLogout = async () => {
+    let signOutOk = false;
     try {
-      // 1. Better Auth Sign Out
       await signOut();
-      // 2. Legacy API Logout
-      await fetch("/api/auth/logout", { method: "POST" });
-
-      toast.success("Déconnecté avec succès");
-      router.push("/");
+      signOutOk = true;
     } catch (err) {
-      console.error("User logout error:", err);
-      router.push("/");
+      console.error("Better Auth signOut error:", err);
     }
+
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (res.ok) signOutOk = true;
+    } catch (err) {
+      console.error("Legacy logout error:", err);
+    }
+
+    if (signOutOk) {
+      toast.success("Déconnecté avec succès");
+    } else {
+      toast.error("Déconnexion partielle. Rechargez la page si nécessaire.");
+    }
+    router.push("/");
+    router.refresh();
   };
 
   const menuItems = [
     { name: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Mes Examens", href: "/exams", icon: ClipboardList },
-    { name: "Mes Résultats", href: "/results", icon: BarChart3 },
-    { name: "Mes Certifications", href: "/attestations", icon: Award },
+    { name: "Mes épreuves", href: "/exams", icon: ClipboardList },
+    { name: "Mes résultats", href: "/results", icon: BarChart3 },
+    { name: "Mes attestations", href: "/attestations", icon: Award },
     { name: "Stages & Projets", href: "/internships", icon: Briefcase },
-    { name: "Mon Espace", href: "/profile", icon: User },
+    { name: "Mon profil", href: "/profile", icon: User },
   ];
 
   // Mode Focus pour les examens (Pas de sidebar, pas de header)
@@ -243,7 +253,7 @@ export default function UserLayout({
                       FSA
                     </div>
                     <span className="font-bold tracking-tight text-slate-800">
-                      Portail Candidat
+                      Espace candidat
                     </span>
                   </div>
                 </div>

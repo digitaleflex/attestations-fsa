@@ -50,7 +50,7 @@ const NAV_ENTRIES: PaletteEntry[] = [
   { id: "nav-attestations", group: "Navigation", label: "Attestations", icon: FileText, href: "/admin/attestations" },
   { id: "nav-reclamations", group: "Navigation", label: "Réclamations", icon: AlertCircle, href: "/admin/reclamations" },
   { id: "nav-codes-fsa", group: "Navigation", label: "Codes FSA et rappels", icon: Key, href: "/admin/codes-fsa" },
-  { id: "nav-contacts", group: "Navigation", label: "Messages", icon: Mail, href: "/admin/contacts" },
+  { id: "nav-contacts", group: "Navigation", label: "Demandes", icon: Mail, href: "/admin/contacts" },
   { id: "nav-notifications", group: "Navigation", label: "Notifications", icon: Bell, href: "/admin/notifications" },
   { id: "nav-settings", group: "Navigation", label: "Paramètres", icon: Settings, href: "/admin/settings" },
   { id: "nav-profile", group: "Navigation", label: "Mon profil", icon: User, href: "/admin/profile" },

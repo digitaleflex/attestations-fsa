@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -172,6 +172,16 @@ export default function AdminContactsPage() {
   const [detailContact, setDetailContact] = useState<Contact | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
 
+  // Pré-sélection du filtre par type depuis l'URL (?category=FORMATION_INSCRIPTION)
+  // pour permettre des raccourcis sidebar vers une file filtrée.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("category");
+    if (param && CATEGORY_OPTIONS.some((option) => option.value === param)) {
+      setCategoryFilter(param);
+    }
+  }, []);
+
   const queryKey = ["admin-contacts", categoryFilter, statusFilter];
 
   const { data, isLoading, isError, isFetching, refetch } =
@@ -273,7 +283,7 @@ export default function AdminContactsPage() {
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Messages et demandes"
+        title="Demandes et messages"
         description="Consultez les inscriptions aux formations, messages et signalements reçus."
       />
 

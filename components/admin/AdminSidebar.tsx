@@ -27,6 +27,7 @@ import {
   Home,
   AlertCircle,
   ClipboardCheck,
+  ClipboardList,
   FileCheck,
   Bell,
   Mail,
@@ -37,7 +38,7 @@ import {
   Key,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import type { PendingCounts } from "@/app/api/admin/pending-counts/route";
@@ -67,6 +68,7 @@ const NAV_SECTIONS: NavSection[] = [
     links: [
       { href: "/admin/users", label: "Candidats", icon: Users },
       { href: "/admin/formations", label: "Formations", icon: BookOpen },
+      { href: "/admin/contacts?category=FORMATION_INSCRIPTION", label: "Inscriptions formations", icon: ClipboardList },
       { href: "/admin/exams", label: "Examens", icon: ClipboardCheck },
       { href: "/admin/corrections", label: "Corrections", icon: FileCheck, pendingKey: "corrections" },
       { href: "/admin/submissions", label: "Soumissions", icon: Inbox, pendingKey: "submissions" },
@@ -80,7 +82,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/analytics", label: "Analytique", icon: BarChart3 },
       { href: "/admin/codes-fsa", label: "Codes FSA", icon: Key },
       { href: "/admin/reclamations", label: "Réclamations", icon: AlertCircle, pendingKey: "reclamations" },
-      { href: "/admin/contacts", label: "Messages", icon: Mail, pendingKey: "contacts" },
+      { href: "/admin/contacts", label: "Demandes", icon: Mail, pendingKey: "contacts" },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
     ],
   },
@@ -92,11 +94,23 @@ const SYSTEM_LINKS: NavLink[] = [
   { href: "/", label: "Site public", icon: Home },
 ];
 
-function isLinkActive(pathname: string | null, href: string): boolean {
+function isLinkActive(pathname: string | null, href: string, searchParams?: URLSearchParams | null): boolean {
   if (!pathname) return false;
-  if (href === "/admin/dashboard") return pathname === href;
+  const [baseHref, query] = href.split("?");
+  if (href === "/admin/dashboard") return pathname === href && (!searchParams || !searchParams.toString());
   if (href === "/") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (pathname !== baseHref && !pathname.startsWith(`${baseHref}/`)) return false;
+  // Lien avec paramètre de requête : actif seulement si le paramètre correspond.
+  if (query) {
+    const params = new URLSearchParams(query);
+    return params.entries().every(([k, v]) => searchParams?.get(k) === v);
+  }
+  // Lien « Demandes » (sans paramètre) : actif sur /admin/contacts sans filtre formation.
+  if (baseHref === "/admin/contacts") {
+    const cat = searchParams?.get("category");
+    return !cat || cat === "ALL";
+  }
+  return true;
 }
 
 function formatCount(n: number): string {
@@ -106,15 +120,17 @@ function formatCount(n: number): string {
 function NavItem({
   item,
   pathname,
+  searchParams,
   count,
 }: {
   item: NavLink;
   pathname: string | null;
+  searchParams?: URLSearchParams | null;
   count?: number | null;
 }) {
   const Icon = item.icon;
   const pending = typeof count === "number" && count > 0 ? count : 0;
-  const isActive = isLinkActive(pathname, item.href);
+  const isActive = isLinkActive(pathname, item.href, searchParams);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -160,6 +176,7 @@ function NavItem({
 export function AdminSidebar({ admin }: { admin: { name?: string | null; email?: string | null } | null | undefined }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { state } = useSidebar();
 
   // Compteurs « à traiter » : rafraîchis toutes les 60 s et au retour sur l'onglet.
@@ -207,6 +224,7 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
                     key={item.href}
                     item={item}
                     pathname={pathname}
+                    searchParams={searchParams}
                     count={item.pendingKey ? counts?.[item.pendingKey] : null}
                   />
                 ))}
@@ -226,7 +244,7 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
               {SYSTEM_LINKS.map((item) => (
-                <NavItem key={item.href} item={item} pathname={pathname} />
+                <NavItem key={item.href} item={item} pathname={pathname} searchParams={searchParams} />
               ))}
               <SidebarMenuItem>
                 <SidebarMenuButton

@@ -2,8 +2,6 @@
 
 import React from "react";
 
-export const dynamic = "force-dynamic";
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,6 +24,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SkeletonCard, SkeletonStats } from "@/components/SkeletonLoader";
+import { CandidateErrorState } from "@/components/CandidateStates";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import {
   Select,
@@ -49,29 +48,30 @@ export default function UserExamsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [tab, setTab] = useState<"OFFICIAL" | "MOCK">("OFFICIAL");
 
-  const { data, isLoading } = useQuery({
+  type UserExam = {
+    id: string;
+    submissionId?: string;
+    examName: string;
+    examDescription: string | null;
+    status: string;
+    score: number;
+    maxScore: number;
+    passingScore: number;
+    startedAt: string | null;
+    completedAt: string | null;
+    duration: string;
+    questionCount: number;
+    type: string;
+    isAvailable: boolean;
+    scheduledAt: string | null;
+    opensOn?: string | null;
+  };
+
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["user-exams", tab],
     queryFn: async () => {
       return apiFetch<{
-        exams: Array<{
-          id: string;
-          submissionId?: string;
-          examName: string;
-          examDescription: string | null;
-          status: string;
-          score: number;
-          maxScore: number;
-          passingScore: number;
-          startedAt: string | null;
-          completedAt: string | null;
-          duration: string;
-          questionCount: number;
-          type: string;
-          isAvailable: boolean;
-          scheduledAt: string | null;
-          /** Jour d'ouverture, stocké en UTC. Repli : déduit de `scheduledAt`. */
-          opensOn?: string | null;
-        }>;
+        exams: UserExam[];
         stats: {
           total: number;
           available: number;
@@ -114,7 +114,7 @@ export default function UserExamsPage() {
     (scheduledData?.exams ?? []).map((exam: { id: string }) => exam.id),
   );
 
-  const filteredExams = data?.exams?.filter((exam: any) => {
+  const filteredExams = data?.exams?.filter((exam: UserExam) => {
     if (statusFilter !== "all" && exam.status !== statusFilter.toUpperCase()) {
       return false;
     }
@@ -129,12 +129,12 @@ export default function UserExamsPage() {
    * questions, pas de lien. Les cartes terminées ou en cours de correction ne
    * sont jamais concernées — leur contenu est déjà connu du candidat.
    */
-  const isLockedCard = (exam: any): boolean => {
+  const isLockedCard = (exam: UserExam): boolean => {
     if (exam.status !== "AVAILABLE") return false;
     return !getScheduleView(exam, new Date()).canStart;
   };
 
-  const getSchedule = (exam: any): ScheduleView =>
+  const getSchedule = (exam: UserExam): ScheduleView =>
     getScheduleView(exam, new Date());
 
   const getStatusBadgeColor = (status: string) => {
@@ -196,6 +196,17 @@ export default function UserExamsPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <CandidateErrorState
+        onRetry={() => { void refetch(); }}
+        isRetrying={isFetching}
+        title="Impossible de charger vos épreuves"
+        description="Vérifiez votre connexion puis réessayez. Vos épreuves n'ont pas été perdues."
+      />
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Onglets Officiel / Blanc — `tablist` réel : deux boutons qui
@@ -207,8 +218,8 @@ export default function UserExamsPage() {
         className="flex w-fit items-center gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm"
       >
         {[
-          { key: "OFFICIAL", label: "Examens officiels" },
-          { key: "MOCK", label: "Examens blancs" },
+          { key: "OFFICIAL", label: "Épreuves officielles" },
+          { key: "MOCK", label: "Épreuves blanches" },
         ].map((t) => (
           <button
             key={t.key}
@@ -295,10 +306,10 @@ export default function UserExamsPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-slate-800">
-                  Examens Programmés
+                  Épreuves programmées
                 </h2>
                 <p className="text-sm text-slate-500">
-                  {scheduledData.exams.length} examen(s) à venir
+                  {scheduledData.exams.length} épreuve(s) à venir
                 </p>
               </div>
             </div>
@@ -380,7 +391,7 @@ export default function UserExamsPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredExams.map((exam: any) => {
+          {filteredExams?.map((exam: UserExam) => {
             // Une seule source de vérité pour le verrouillage de la carte.
             const schedule = getSchedule(exam);
             const locked = isLockedCard(exam);

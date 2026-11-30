@@ -88,6 +88,8 @@ export async function GET(request: Request) {
           fsaCode: true,
           createdAt: true,
           examId: true,
+          formationId: true,
+          formation: { select: { id: true, name: true } },
           reclamations: {
             where: { type: "CORRECTION", status: 'PENDING' },
             take: 1

@@ -157,7 +157,7 @@ export async function getWorkQueues(): Promise<WorkQueue[]> {
     },
     {
       key: "contacts",
-      label: "Messages non lus",
+      label: "Demandes non lues",
       href: "/admin/contacts",
       total: cont?.total ?? null,
       items: cont
