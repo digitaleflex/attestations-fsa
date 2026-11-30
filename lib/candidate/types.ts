@@ -16,6 +16,7 @@ export interface CandidateExam {
   duration: string | null;
   questionCount: number | null;
   type: string;
+  formationId?: string | null;
   isAvailable: boolean;
   scheduledAt: string | null;
   opensOn?: string | null;

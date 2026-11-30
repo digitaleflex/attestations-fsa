@@ -362,7 +362,7 @@ export default function CandidateAttestationsPage() {
                             <span className="hidden sm:inline text-slate-500" aria-hidden="true">•</span>
                             <div className="flex items-center gap-2">
                               <Clock className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                              <span>Obtenue le {new Date(att.issuedAt).toLocaleDateString("fr-FR")}</span>
+                              <span>Obtenue le {att.issuedAt ? new Date(att.issuedAt).toLocaleDateString("fr-FR") : "—"}</span>
                             </div>
                           </div>
 
