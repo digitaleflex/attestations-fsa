@@ -21,6 +21,7 @@ import {
   CandidateEmptyState,
   CandidateErrorState,
 } from "@/components/CandidateStates";
+import type { CandidateAttestation } from "@/lib/candidate/types";
 import {
   attestationVerificationPath,
   isOfficialPdfDownloadable,
@@ -40,28 +41,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type UserAttestation = {
-  id: string;
-  code: string;
-  fullName: string;
-  status: string;
-  type: string;
-  issuedAt?: string | null;
-  isLocked?: boolean;
-  formation?: { name?: string | null } | null;
-};
 
-export default function UserAttestationsPage() {
+
+export default function CandidateAttestationsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [selectedAttestation, setSelectedAttestation] = useState<UserAttestation | null>(null);
+  const [selectedAttestation, setSelectedAttestation] = useState<CandidateAttestation | null>(null);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [reportLostOpen, setReportLostOpen] = useState(false);
-  const [reportingAtt, setReportingAtt] = useState<UserAttestation | null>(null);
+  const [reportingAtt, setReportingAtt] = useState<CandidateAttestation | null>(null);
   const [reportReason, setReportReason] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
 
@@ -80,7 +72,7 @@ export default function UserAttestationsPage() {
 
   // #258 : le PDF est généré, scellé et stocké par le serveur. Le navigateur
   // ne fait que déclencher le téléchargement du document probant.
-  const handleDownload = async (att: UserAttestation) => {
+  const handleDownload = async (att: CandidateAttestation) => {
     if (!isOfficialPdfDownloadable(att.status)) {
       toast.error("Ce document n'est pas encore disponible au téléchargement.");
       return;
@@ -113,7 +105,7 @@ export default function UserAttestationsPage() {
   const hasActiveFilters =
     search.trim() !== "" || statusFilter !== "all" || typeFilter !== "all";
 
-  const filteredAttestations = (data?.attestations as UserAttestation[] | undefined)?.filter((att) => {
+  const filteredAttestations = (data?.attestations as CandidateAttestation[] | undefined)?.filter((att) => {
     const matchSearch = att.fullName.toLowerCase().includes(search.toLowerCase()) ||
       att.code.toLowerCase().includes(search.toLowerCase()) ||
       (att.formation?.name || "").toLowerCase().includes(search.toLowerCase());

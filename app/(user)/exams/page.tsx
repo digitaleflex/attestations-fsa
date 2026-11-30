@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SkeletonCard, SkeletonStats } from "@/components/SkeletonLoader";
 import { CandidateErrorState } from "@/components/CandidateStates";
+import type { CandidateExam, CandidateExamStats } from "@/lib/candidate/types";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import {
   Select,
@@ -48,37 +49,12 @@ export default function UserExamsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [tab, setTab] = useState<"OFFICIAL" | "MOCK">("OFFICIAL");
 
-  type UserExam = {
-    id: string;
-    submissionId?: string;
-    examName: string;
-    examDescription: string | null;
-    status: string;
-    score: number;
-    maxScore: number;
-    passingScore: number;
-    startedAt: string | null;
-    completedAt: string | null;
-    duration: string;
-    questionCount: number;
-    type: string;
-    isAvailable: boolean;
-    scheduledAt: string | null;
-    opensOn?: string | null;
-  };
-
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["user-exams", tab],
     queryFn: async () => {
       return apiFetch<{
-        exams: UserExam[];
-        stats: {
-          total: number;
-          available: number;
-          completed: number;
-          inProgress: number;
-          passed: number;
-        };
+        exams: CandidateExam[];
+        stats: CandidateExamStats;
       }>(`/api/user/exams?type=${tab}`);
     },
     staleTime: 2 * 60 * 1000,
@@ -114,7 +90,7 @@ export default function UserExamsPage() {
     (scheduledData?.exams ?? []).map((exam: { id: string }) => exam.id),
   );
 
-  const filteredExams = data?.exams?.filter((exam: UserExam) => {
+  const filteredExams = data?.exams?.filter((exam: CandidateExam) => {
     if (statusFilter !== "all" && exam.status !== statusFilter.toUpperCase()) {
       return false;
     }
@@ -129,12 +105,12 @@ export default function UserExamsPage() {
    * questions, pas de lien. Les cartes terminées ou en cours de correction ne
    * sont jamais concernées — leur contenu est déjà connu du candidat.
    */
-  const isLockedCard = (exam: UserExam): boolean => {
+  const isLockedCard = (exam: CandidateExam): boolean => {
     if (exam.status !== "AVAILABLE") return false;
     return !getScheduleView(exam, new Date()).canStart;
   };
 
-  const getSchedule = (exam: UserExam): ScheduleView =>
+  const getSchedule = (exam: CandidateExam): ScheduleView =>
     getScheduleView(exam, new Date());
 
   const getStatusBadgeColor = (status: string) => {
@@ -377,21 +353,26 @@ export default function UserExamsPage() {
       {/* List */}
       {!filteredExams || filteredExams.length === 0 ? (
         <Card className="p-12 bg-white shadow-sm">
-          <div className="text-center">
-            <BookOpen className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+          <div className="text-center space-y-3">
+            <BookOpen className="w-16 h-16 text-slate-300 mx-auto" aria-hidden="true" />
             <p className="text-lg font-medium text-slate-600">
-              Aucun examen trouvé
+              {statusFilter !== "all" ? "Aucune épreuve ne correspond à ce filtre" : "Aucune épreuve disponible pour le moment"}
             </p>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500">
               {statusFilter !== "all"
-                ? "Essayez de modifier vos filtres"
-                : "Les examens disponibles apparaîtront ici"}
+                ? "Modifiez ou réinitialisez le filtre pour voir vos épreuves."
+                : "Quand une épreuve sera ouverte ou annoncée, elle apparaîtra ici."}
             </p>
+            {statusFilter !== "all" && (
+              <Button variant="outline" onClick={() => setStatusFilter("all")} className="mt-2">
+                Réinitialiser le filtre
+              </Button>
+            )}
           </div>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredExams?.map((exam: UserExam) => {
+          {filteredExams?.map((exam: CandidateExam) => {
             // Une seule source de vérité pour le verrouillage de la carte.
             const schedule = getSchedule(exam);
             const locked = isLockedCard(exam);
