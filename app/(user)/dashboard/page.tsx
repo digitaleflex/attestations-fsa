@@ -222,7 +222,10 @@ export default function UserDashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-bold text-slate-600 dark:text-slate-500">Formation visée</p>
           <p className="mt-1 text-sm font-semibold text-brand-ink dark:text-slate-100">{profile.formation.name}</p>
-          <Link href="/formations" className="mt-2 inline-flex text-xs font-semibold text-brand hover:underline">Changer de formation</Link>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/exams" className="inline-flex items-center justify-center rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">Voir mes examens</Link>
+            <Link href="/profile" className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-brand-ink hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100">Modifier ma formation</Link>
+          </div>
         </div>
       )}
 
