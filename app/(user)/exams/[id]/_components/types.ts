@@ -11,8 +11,10 @@ export interface Question {
 
 export interface ExamPart {
   id: string;
+  title: string;
   order: number;
   type: string;
+  points: number;
   scenario?: string;
   mode?: string;
   questions: Question[];
