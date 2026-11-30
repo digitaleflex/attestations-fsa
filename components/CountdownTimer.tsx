@@ -204,6 +204,12 @@ export function CountdownTimer({
         TONE_STYLES[tone].rail,
       )}
     >
+      {!schedule.revealDetails && (
+        <Lock
+          className="pointer-events-none absolute -right-2 -top-2 h-20 w-20 rotate-12 text-slate-200/70"
+          aria-hidden="true"
+        />
+      )}
       <div className="space-y-5">
         {/* En-tête : titre, statut, et ce que l'on a le droit de montrer. */}
         <div className="flex flex-wrap items-start justify-between gap-3">
