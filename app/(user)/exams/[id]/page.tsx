@@ -375,9 +375,9 @@ export default function ExamSessionPage() {
               size="sm"
               onClick={requestSubmitConfirmation}
               disabled={isSubmitting}
-              className="gap-2 text-xs sm:text-sm h-8 sm:h-10"
+              className="gap-2 text-xs sm:text-sm h-11 sm:h-10 px-4"
             >
-              <Save className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
+              <Save className="w-4 h-4" aria-hidden="true" />
               {isSubmitting ? "Soumission…" : "Soumettre"}
             </Button>
           </div>
