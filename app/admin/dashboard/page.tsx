@@ -179,9 +179,9 @@ export default async function AdminDashboardPage() {
             <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-6">
               <UserPlus className="w-6 h-6 text-brand" />
             </div>
-            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Inscrits ce mois-ci</p>
-            <Figure value={data.usersStats.newThisMonth} label="Inscrits ce mois-ci" />
-            <FigureCaption value={data.usersStats.total} suffix="candidats totaux" />
+            <p className="text-sm font-medium text-brand-muted dark:text-slate-400 mb-1">Candidats</p>
+            <Figure value={data.usersStats.total} label="Candidats totaux" />
+            <FigureCaption value={data.usersStats.newThisMonth} suffix="inscrits ce mois-ci" />
           </Card>
 
           <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
