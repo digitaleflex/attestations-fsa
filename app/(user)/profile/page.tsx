@@ -1,7 +1,5 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { useState, useEffect } from "react";
 
 // Helper pour formater la date en français (jj/mm/aaaa)

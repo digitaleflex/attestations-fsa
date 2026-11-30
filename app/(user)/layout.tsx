@@ -63,18 +63,28 @@ export default function UserLayout({
   });
 
   const handleLogout = async () => {
+    let signOutOk = false;
     try {
-      // 1. Better Auth Sign Out
       await signOut();
-      // 2. Legacy API Logout
-      await fetch("/api/auth/logout", { method: "POST" });
-
-      toast.success("Déconnecté avec succès");
-      router.push("/");
+      signOutOk = true;
     } catch (err) {
-      console.error("User logout error:", err);
-      router.push("/");
+      console.error("Better Auth signOut error:", err);
     }
+
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (res.ok) signOutOk = true;
+    } catch (err) {
+      console.error("Legacy logout error:", err);
+    }
+
+    if (signOutOk) {
+      toast.success("Déconnecté avec succès");
+    } else {
+      toast.error("Déconnexion partielle. Rechargez la page si nécessaire.");
+    }
+    router.push("/");
+    router.refresh();
   };
 
   const menuItems = [

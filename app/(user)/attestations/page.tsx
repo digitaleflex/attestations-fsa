@@ -1,7 +1,5 @@
 "use client";
 
-export const dynamic = 'force-dynamic';
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,17 +40,28 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+type UserAttestation = {
+  id: string;
+  code: string;
+  fullName: string;
+  status: string;
+  type: string;
+  issuedAt?: string | null;
+  isLocked?: boolean;
+  formation?: { name?: string | null } | null;
+};
+
 export default function UserAttestationsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [selectedAttestation, setSelectedAttestation] = useState<any>(null);
+  const [selectedAttestation, setSelectedAttestation] = useState<UserAttestation | null>(null);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [reportLostOpen, setReportLostOpen] = useState(false);
-  const [reportingAtt, setReportingAtt] = useState<any>(null);
+  const [reportingAtt, setReportingAtt] = useState<UserAttestation | null>(null);
   const [reportReason, setReportReason] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
 
@@ -71,7 +80,7 @@ export default function UserAttestationsPage() {
 
   // #258 : le PDF est généré, scellé et stocké par le serveur. Le navigateur
   // ne fait que déclencher le téléchargement du document probant.
-  const handleDownload = async (att: any) => {
+  const handleDownload = async (att: UserAttestation) => {
     if (!isOfficialPdfDownloadable(att.status)) {
       toast.error("Ce document n'est pas encore disponible au téléchargement.");
       return;
@@ -82,12 +91,20 @@ export default function UserAttestationsPage() {
         toast.error("Téléchargement impossible : le code de cette attestation est invalide.");
         return;
       }
-      toast.success("Attestation officielle téléchargée.");
-      await fetch(`/api/user/attestations/${att.id}/claim`, { method: "POST" });
-      queryClient.invalidateQueries({ queryKey: ["user-attestations"] });
+      toast.success("Téléchargement du document officiel lancé.");
+      try {
+        const claimRes = await fetch(`/api/user/attestations/${att.id}/claim`, { method: "POST" });
+        if (!claimRes.ok) {
+          throw new Error("claim-failed");
+        }
+        queryClient.invalidateQueries({ queryKey: ["user-attestations"] });
+      } catch (claimError) {
+        console.error("Claim Error:", claimError);
+        toast.warning("Document téléchargé, mais le statut de récupération n'a pas pu être mis à jour. Réessayez plus tard.");
+      }
     } catch (error) {
       console.error("Download Error:", error);
-      toast.error("Erreur lors du téléchargement du document officiel");
+      toast.error("Erreur lors du téléchargement du document officiel.");
     } finally {
       setDownloading(null);
     }
@@ -96,7 +113,7 @@ export default function UserAttestationsPage() {
   const hasActiveFilters =
     search.trim() !== "" || statusFilter !== "all" || typeFilter !== "all";
 
-  const filteredAttestations = data?.attestations?.filter((att: any) => {
+  const filteredAttestations = (data?.attestations as UserAttestation[] | undefined)?.filter((att) => {
     const matchSearch = att.fullName.toLowerCase().includes(search.toLowerCase()) ||
       att.code.toLowerCase().includes(search.toLowerCase()) ||
       (att.formation?.name || "").toLowerCase().includes(search.toLowerCase());
@@ -308,7 +325,7 @@ export default function UserAttestationsPage() {
               )
             ) : (
               <div className="grid grid-cols-1 gap-6">
-                {filteredAttestations.map((att: any) => (
+                {filteredAttestations?.map((att) => (
                   <Card key={att.id} className="p-6 bg-white shadow-lg shadow-slate-200/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden border-none rounded-[2rem] group">
                     <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
                       <div className="flex items-start gap-5 flex-1 min-w-0 w-full">
