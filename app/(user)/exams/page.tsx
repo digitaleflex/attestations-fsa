@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SkeletonCard, SkeletonStats } from "@/components/SkeletonLoader";
+import { CandidateErrorState } from "@/components/CandidateStates";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import {
   Select,
@@ -66,7 +67,7 @@ export default function UserExamsPage() {
     opensOn?: string | null;
   };
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["user-exams", tab],
     queryFn: async () => {
       return apiFetch<{
@@ -192,6 +193,17 @@ export default function UserExamsPage() {
           ))}
         </div>
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <CandidateErrorState
+        onRetry={() => { void refetch(); }}
+        isRetrying={isFetching}
+        title="Impossible de charger vos épreuves"
+        description="Vérifiez votre connexion puis réessayez. Vos épreuves n'ont pas été perdues."
+      />
     );
   }
 
