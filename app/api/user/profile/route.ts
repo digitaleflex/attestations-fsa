@@ -40,6 +40,7 @@ export async function GET(request: Request) {
         gender: true,
         emailVerified: true,
         fsaCode: true,
+        formationId: true,
         createdAt: true,
         reclamations: {
           where: { type: "CORRECTION", status: "PENDING" },

@@ -49,6 +49,12 @@ export default function UserExamsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [tab, setTab] = useState<"OFFICIAL" | "MOCK">("OFFICIAL");
 
+  const { data: profile } = useQuery({
+    queryKey: ["user-profile"],
+    queryFn: () => apiFetch<{ formationId?: string | null }>("/api/user/profile"),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["user-exams", tab],
     queryFn: async () => {
@@ -392,6 +398,9 @@ export default function UserExamsPage() {
                       <h3 className="font-bold text-slate-800 text-lg leading-tight group-hover:text-brand transition-colors">
                         {exam.examName}
                       </h3>
+                      {profile?.formationId && exam.formationId === profile.formationId && (
+                        <Badge className="mt-1 bg-emerald-100 text-emerald-700 border-emerald-200">Concerné</Badge>
+                      )}
                       {locked ? (
                         // Avant l'ouverture : ni description, ni barème, ni
                         // durée, ni nombre de questions. On dit seulement
