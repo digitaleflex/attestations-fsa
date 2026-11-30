@@ -59,14 +59,16 @@ export async function runFsaCodeReminders(options: {
   now?: Date;
   dryRun?: boolean;
   limit?: number;
+  userIds?: string[];
 } = {}): Promise<ReminderRunResult> {
   const now = options.now ?? new Date();
   const dryRun = options.dryRun ?? false;
   const limit = Math.min(options.limit ?? BATCH_LIMIT, BATCH_LIMIT);
+  const userFilter = options.userIds?.length ? { id: { in: options.userIds } } : {};
   const result: ReminderRunResult = { dryRun, initial: 0, reminders: 0, failed: 0, now: now.toISOString() };
 
   const initialRows = await prisma.user.findMany({
-    where: { ...ELIGIBLE_BASE, fsaCodeSentAt: null },
+    where: { ...ELIGIBLE_BASE, ...userFilter, fsaCodeSentAt: null },
     select: SELECT,
     orderBy: { createdAt: "asc" },
     take: limit,
@@ -76,6 +78,7 @@ export async function runFsaCodeReminders(options: {
   const reminderRows = await prisma.user.findMany({
     where: {
       ...ELIGIBLE_BASE,
+      ...userFilter,
       fsaCodeSentAt: { not: null },
       fsaCodeRemindersSent: { lt: MAX_REMINDERS },
       // Dernier contact (rappel, sinon envoi initial) assez ancien.

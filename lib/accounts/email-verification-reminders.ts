@@ -32,14 +32,17 @@ export async function runEmailVerificationReminders(options: {
   now?: Date;
   dryRun?: boolean;
   limit?: number;
+  userIds?: string[];
 } = {}): Promise<VerificationReminderResult> {
   const now = options.now ?? new Date();
   const dryRun = options.dryRun ?? false;
   const limit = Math.min(options.limit ?? VERIFY_BATCH_LIMIT, VERIFY_BATCH_LIMIT);
   const gapCutoff = hoursAgo(now, MIN_VERIFY_GAP_HOURS);
+  const userFilter = options.userIds?.length ? { id: { in: options.userIds } } : {};
 
   const rows = await prisma.user.findMany({
     where: {
+      ...userFilter,
       emailVerified: null,
       email: { not: null },
       status: "ACTIVE",
