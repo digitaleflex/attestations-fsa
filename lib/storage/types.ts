@@ -42,6 +42,12 @@ export interface StorageDriver {
 
   /** Indique si un objet existe. */
   exists(key: string): Promise<boolean>;
+
+  /**
+   * Lit le contenu binaire d'un objet (ex : pièce jointe d'e-mail
+   * administratif). Réservé au serveur : ne jamais exposer tel quel.
+   */
+  get(key: string): Promise<Buffer>;
 }
 
 /** Erreur de configuration du stockage (env manquante ou combinaison interdite). */

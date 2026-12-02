@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
 const presign = vi.hoisted(() => ({ getSignedUrl: vi.fn(async () => "https://signed.test/url") }));
-const commands = vi.hoisted(() => ({ sent: [] as unknown[] }));
+const commands = vi.hoisted(() => ({ sent: [] as unknown[], bodies: [] as unknown[] }));
 
 vi.mock("@aws-sdk/client-s3", () => {
   class FakeCommand {
@@ -11,7 +11,8 @@ vi.mock("@aws-sdk/client-s3", () => {
     S3Client: class {
       send(command: unknown) {
         commands.sent.push(command);
-        return Promise.resolve({});
+        const body = commands.bodies.shift();
+        return Promise.resolve(body !== undefined ? { Body: body } : {});
       }
     },
     PutObjectCommand: FakeCommand,
@@ -38,6 +39,7 @@ function makeDriver(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   commands.sent.length = 0;
+  commands.bodies.length = 0;
   presign.getSignedUrl.mockResolvedValue("https://signed.test/url" as never);
 });
 
@@ -111,5 +113,25 @@ describe("chiffrement au repos (#153)", () => {
 
     const input = (commands.sent[0] as { input: Record<string, unknown> }).input;
     expect(input.ServerSideEncryption).toBe("AES256");
+  });
+});
+
+describe("lecture binaire (pièces jointes administratives)", () => {
+  async function* streamOf(parts: Uint8Array[]) {
+    for (const p of parts) yield p;
+  }
+
+  it("collecte le corps GetObject en Buffer", async () => {
+    commands.bodies.push(streamOf([Buffer.from("%PDF-"), Buffer.from("1.4")]));
+    const content = await makeDriver().get("temporary/doc.pdf");
+    expect(Buffer.isBuffer(content)).toBe(true);
+    expect(content.toString()).toBe("%PDF-1.4");
+    const input = (commands.sent[0] as { input: Record<string, unknown> }).input;
+    expect(input.Bucket).toBe("fsa-private");
+    expect(input.Key).toBe("temporary/doc.pdf");
+  });
+
+  it("lève une erreur lisible si le corps est absent", async () => {
+    await expect(makeDriver().get("temporary/vide.pdf")).rejects.toThrow(/illisible/);
   });
 });
