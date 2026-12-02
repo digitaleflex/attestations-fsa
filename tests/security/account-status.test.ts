@@ -306,7 +306,7 @@ describe("#304 — blocage des routes via lib/auth", () => {
     db.userFindUnique.mockResolvedValue({
       id: "u1",
       status: "SUSPENDED",
-      banExpires: new Date("2026-12-01T00:00:00.000Z"),
+      banExpires: new Date("2027-12-01T00:00:00.000Z"),
     });
     vi.spyOn(auth.api, "getSession").mockResolvedValue({
       user: { id: "u1", email: "s@exemple.com", role: "user" },
