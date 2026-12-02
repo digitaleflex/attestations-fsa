@@ -79,6 +79,15 @@ function isAdminUnauthenticatedPage(pathname: string): boolean {
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 }
+/**
+ * Routes `/api/user/*` qui doivent rester accessibles SANS session :
+ * le lien de confirmation d'e-mail est ouvert depuis la boîte mail, souvent
+ * dans un navigateur où aucune session n'existe. La route valide elle-même
+ * le jeton (usage unique, expiration, rate limit) et redirige vers les pages
+ * de succès/erreur ; le proxy ne doit pas la court-circuiter en 401 JSON.
+ */
+const USER_UNAUTHENTICATED_API_ROUTES = ["/api/user/verify-email"];
+
 const USER_ROUTES = [
   "/dashboard",
   "/exams",
@@ -203,7 +212,11 @@ export default async function proxy(request: NextRequest) {
   }
 
   const isAdminRoute = ADMIN_ROUTES.some((route) => pathname.startsWith(route));
-  const isUserRoute = USER_ROUTES.some((route) => pathname.startsWith(route));
+  const isUserRoute =
+    USER_ROUTES.some((route) => pathname.startsWith(route)) &&
+    !USER_UNAUTHENTICATED_API_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    );
 
   // Création d'un header personnalisé pour passer le pathname aux Server Components
   const requestHeaders = new Headers(request.headers);
