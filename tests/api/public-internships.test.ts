@@ -19,6 +19,7 @@ const deps = vi.hoisted(() => ({
   sendConfirmation: vi.fn(),
   put: vi.fn(async () => {}),
   getSignedUrl: vi.fn(async (key: string) => `/uploads/${key}`),
+  get: vi.fn(async () => Buffer.from("%PDF-1.4 test")),
 }));
 
 vi.mock("@/lib/rate-limit", () => ({

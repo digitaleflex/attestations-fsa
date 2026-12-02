@@ -3,7 +3,7 @@
 // explicitement monté hors de `public/`). En production, la factory
 // `lib/storage/index.ts` refuse d'écrire dans `public/uploads`.
 
-import { mkdir, writeFile, unlink, access } from "fs/promises";
+import { mkdir, writeFile, unlink, access, readFile } from "fs/promises";
 import { constants } from "fs";
 import { dirname, join, resolve, sep } from "path";
 import { assertSafeKey, type StorageDriver } from "./types";
@@ -59,5 +59,9 @@ export class LocalStorageDriver implements StorageDriver {
     } catch {
       return false;
     }
+  }
+
+  async get(key: string): Promise<Buffer> {
+    return readFile(this.resolveKey(key));
   }
 }

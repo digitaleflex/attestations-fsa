@@ -135,4 +135,19 @@ export class S3StorageDriver implements StorageDriver {
       throw error;
     }
   }
+
+  async get(key: string): Promise<Buffer> {
+    const { GetObjectCommand } = await import("@aws-sdk/client-s3");
+    const client = await this.getClient();
+    const response = await client.send(
+      new GetObjectCommand({ Bucket: this.options.bucket, Key: assertSafeKey(key) })
+    );
+    // Body : Readable stream (Node) — collecté en mémoire. Les pièces
+    // jointes administratives sont plafonnées à 5 Mo en amont.
+    const chunks: Uint8Array[] = [];
+    const body = response.Body as unknown as AsyncIterable<Uint8Array> | undefined;
+    if (!body) throw new Error(`Objet vide ou illisible: "${key}"`);
+    for await (const chunk of body) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  }
 }

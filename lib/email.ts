@@ -50,6 +50,7 @@ async function sendEmail(payload: {
   subject: string;
   html: string;
   from?: string;
+  attachments?: { filename: string; content: Buffer }[];
 }) {
   const resend = getResend();
   const { data, error } = await resend.emails.send({
@@ -57,6 +58,7 @@ async function sendEmail(payload: {
     to: payload.to,
     subject: payload.subject,
     html: payload.html,
+    ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
   });
   if (error) {
     const reason =
@@ -733,11 +735,13 @@ export const emailService = {
     fullName: string,
     title: string,
     message: string,
+    opts?: { attachments?: { filename: string; content: Buffer }[] },
   ) {
     try {
       await sendEmail({
         to,
         subject: `${title} - Ferme St André`,
+        attachments: opts?.attachments,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-top: 4px solid #ef4444; border-radius: 8px; overflow: hidden;">
             <div style="background-color: #f8fafc; padding: 24px; text-align: center; border-bottom: 1px solid #e2e8f0;">
@@ -747,8 +751,8 @@ export const emailService = {
               <h2 style="color: #0f172a; margin-top: 0;">Bonjour ${fullName},</h2>
               <h3 style="color: #ef4444; margin-bottom: 16px;">${title}</h3>
               <p style="white-space: pre-wrap;">${message}</p>
-              
-              <div style="text-align: center; margin-top: 32px;">
+${opts?.attachments?.length ? `              <p style="font-size: 13px; color: #64748b;">📎 Document(s) joint(s) : ${opts.attachments.map((a) => escapeHtml(a.filename)).join(", ")}</p>
+` : ""}              <div style="text-align: center; margin-top: 32px;">
                 <a href="${APP_URL}/dashboard" style="display: inline-block; padding: 14px 28px; background-color: #0f172a; color: white; text-decoration: none; font-weight: bold; border-radius: 10px;">
                   Accéder à mon tableau de bord
                 </a>

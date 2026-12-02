@@ -68,6 +68,7 @@ const issueOptions = {
     getSignedUrl: vi.fn().mockResolvedValue(""),
     delete: vi.fn().mockResolvedValue(undefined),
     exists: vi.fn().mockResolvedValue(true),
+    get: vi.fn().mockResolvedValue(Buffer.from("%PDF-1.4 test")),
   },
 };
 

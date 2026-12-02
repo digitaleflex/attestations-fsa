@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Edit, Ban, Unlock, KeyRound, Trash2, Loader2, MailCheck } from "lucide-react";
+import { Edit, Ban, Unlock, KeyRound, Trash2, Loader2, MailCheck, Send } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -128,6 +128,12 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
           Valider l'e-mail
         </Button>
       )}
+      <Link href={`/admin/notifications?userId=${user.id}`}>
+        <Button variant="outline" className="gap-2">
+          <Send className="h-4 w-4" aria-hidden="true" />
+          Envoyer un message
+        </Button>
+      </Link>
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button variant="destructive" className="gap-2" disabled={busy !== null}>

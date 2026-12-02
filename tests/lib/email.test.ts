@@ -258,3 +258,33 @@ describe("resendDomain", () => {
     expect(resendDomain.length).toBeGreaterThan(0);
   });
 });
+
+describe("emailService - pièces jointes", () => {
+  beforeEach(() => {
+    process.env.RESEND_API_KEY = "re_test_123";
+    mocks.send.mockResolvedValue(OK);
+  });
+
+  it("sendGeneralNotification transmet la pièce jointe à Resend et la mentionne", async () => {
+    const content = Buffer.from("%PDF-1.4 officiel");
+    const result = await emailService.sendGeneralNotification(TO, NAME, "Annonce", "Message", {
+      attachments: [{ filename: "officiel.pdf", content }],
+    });
+
+    expect(result).toEqual({ success: true });
+    const payload = mocks.send.mock.calls[0][0] as {
+      attachments?: { filename: string; content: Buffer }[];
+      html: string;
+    };
+    expect(payload.attachments).toHaveLength(1);
+    expect(payload.attachments![0].filename).toBe("officiel.pdf");
+    expect(payload.html).toContain("officiel.pdf");
+  });
+
+  it("sans pièce jointe : aucun champ attachments envoyé", async () => {
+    await emailService.sendGeneralNotification(TO, NAME, "Annonce", "Message");
+
+    const payload = mocks.send.mock.calls[0][0] as { attachments?: unknown };
+    expect(payload.attachments).toBeUndefined();
+  });
+});

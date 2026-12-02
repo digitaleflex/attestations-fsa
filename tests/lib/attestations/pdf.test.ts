@@ -19,6 +19,7 @@ function storage(): StorageDriver {
     getSignedUrl: vi.fn(async () => "https://signed.invalid"),
     delete: vi.fn(async () => undefined),
     exists: vi.fn(async () => true),
+    get: vi.fn(async () => Buffer.from("%PDF-1.4 test")),
   };
 }
 
