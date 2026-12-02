@@ -7,7 +7,7 @@
 
 | Donnée | Durée | Pilote | Effet à échéance |
 |---|---|---|---|
-| Objets uploadés non probants (`cv`, `internship`, `export`, `temporary`) | 365 j | `StoredObject.retentionUntil`, posée à l'upload (`app/api/upload/route.ts:129`) | Suppression des octets côté stockage + suppression de la ligne (`lib/jobs/retention-purge.ts`) |
+| Objets uploadés non probants (`cv`, `internship`, `identity`, `avatar`, `export`, `temporary`) | 365 j | `StoredObject.retentionUntil`, posée à l'upload (`app/api/upload/route.ts:129`) | Suppression des octets côté stockage + suppression de la ligne (`lib/jobs/retention-purge.ts`) |
 | PDF officiels (`purpose = attestation`, préfixe `attestations/`) | Illimitée | `retentionUntil` ignorée | JAMAIS purgés : pièces probantes immuables (`lib/storage/keys.ts:44-46`, `lib/storage/registry.ts:112-115`) |
 | Journal d'audit (`AuditLog`) | 365 j | `timestamp` (`AuditLog` ne porte pas de `retentionUntil`) | Suppression des lignes antérieures à la fenêtre (`lib/jobs/retention-purge.ts`) |
 | Attestations émises | Illimitée (cycle non destructif) | — | Hors scope de la purge : suppression logique + révocation uniquement (#299/#301, `prisma/schema.prisma:173-196`) |

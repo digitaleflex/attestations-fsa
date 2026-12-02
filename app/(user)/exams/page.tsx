@@ -221,7 +221,7 @@ export default function UserExamsPage() {
               setTab(t.key as "OFFICIAL" | "MOCK");
               setStatusFilter("all");
             }}
-            className={`h-10 rounded-xl px-5 text-xs font-bold transition-all ${
+            className={`h-11 min-h-11 rounded-xl px-5 text-sm font-bold transition-all ${
               tab === t.key
                 ? "bg-brand text-white shadow-md"
                 : "text-slate-500 hover:bg-slate-50"

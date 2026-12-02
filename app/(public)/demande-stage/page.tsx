@@ -218,18 +218,18 @@ export default function InternshipApplicationPage() {
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-6 py-12 flex flex-col md:flex-row gap-16 items-start animate-in slide-in-from-bottom-8 duration-700">
+    <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 px-4 py-6 animate-in slide-in-from-bottom-8 duration-700 md:flex-row md:gap-16 md:px-6 md:py-12">
       
       {/* Colonne d'informations */}
-      <div className="md:w-1/3 space-y-12">
+      <div className="w-full space-y-6 md:w-1/3 md:space-y-12">
         <div className="space-y-4">
           <div className="w-16 h-1 bg-brand rounded-full" />
-          <h1 className="text-5xl font-bold text-brand-ink leading-none">Demande de stage</h1>
-          <p className="text-xl text-brand-muted leading-relaxed">Trois étapes : vos coordonnées, votre profil, puis votre CV et vos motivations.</p>
+          <h1 className="text-4xl font-bold leading-tight text-brand-ink sm:text-5xl">Demande de stage</h1>
+          <p className="text-base leading-relaxed text-brand-muted md:text-xl">Trois étapes : vos coordonnées, votre profil, puis votre CV et vos motivations.</p>
         </div>
 
         <div className="space-y-8">
-          <div className="flex gap-4 p-6 bg-white rounded-2xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
+          <div className="flex gap-4 rounded-2xl border border-brand-line bg-white p-4 shadow-sm transition-shadow hover:shadow-md group sm:p-6">
              <div className="w-12 h-12 bg-brand/10 text-brand rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-brand-dark group-hover:text-white transition-colors duration-500">
                 <MapPin className="w-6 h-6" />
              </div>
@@ -238,7 +238,7 @@ export default function InternshipApplicationPage() {
                 <p className="text-sm text-brand-muted">Ferme Agro-Piscicole Cité St André, Abomey-Calavi, Bénin.</p>
              </div>
           </div>
-          <div className="flex gap-4 p-6 bg-white rounded-2xl border border-brand-line shadow-sm hover:shadow-md transition-all group">
+          <div className="flex gap-4 rounded-2xl border border-brand-line bg-white p-4 shadow-sm transition-shadow hover:shadow-md group sm:p-6">
              <div className="w-12 h-12 group-hover:bg-brand-dark text-brand-dark rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-brand-dark group-hover:text-white transition-colors duration-500">
                 <GraduationCap className="w-6 h-6" />
              </div>

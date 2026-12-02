@@ -337,14 +337,14 @@ export default function UserProfilePage() {
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       {/* En-tête */}
-      <Card className="p-6 text-white shadow-none bg-brand border border-brand-dark/30">
-        <div className="flex items-center gap-6">
-          <div className="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-md">
-            <User className="w-10 h-10" />
+      <Card className="border border-brand-dark/30 bg-brand p-5 text-white shadow-none sm:p-6">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 sm:h-20 sm:w-20">
+            <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
           </div>
-          <div>
-            <h1 className="text-3xl font-bold">{user?.name}</h1>
-            <p className="text-white/90">{user?.email}</p>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-bold sm:text-3xl">{user?.name}</h1>
+            <p className="break-all text-sm text-white/90 sm:text-base">{user?.email}</p>
             <Badge className="mt-3 bg-white text-brand-dark hover:bg-white/90 border-none px-3 py-1 font-bold">
               Candidat FSA
             </Badge>
@@ -353,8 +353,8 @@ export default function UserProfilePage() {
       </Card>
 
       {/* Formulaire Informations Personnelles */}
-      <Card className="p-8 bg-white shadow-none border border-slate-200 relative overflow-hidden">
-        <div className="flex items-center justify-between mb-8 border-b pb-4">
+      <Card className="relative overflow-hidden border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+        <div className="mb-8 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <User className="w-6 h-6 text-brand" />
             Détails du Profil
@@ -471,7 +471,7 @@ export default function UserProfilePage() {
 
       {/* Dossier FSA */}
       {!user?.attestations?.length && (
-        <Card className="p-8 bg-white shadow-none border border-slate-200">
+        <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
           <div className="flex items-center gap-3 mb-6 border-b pb-4">
             <Link2 className="w-6 h-6 text-brand" />
             <h3 className="text-xl font-bold text-slate-800">
@@ -519,14 +519,15 @@ export default function UserProfilePage() {
       )}
 
       {/* Section Sécurité */}
-      <Card className="p-8 bg-white shadow-none border border-slate-200">
-        <div className="flex items-center justify-between mb-8">
-          <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Lock className="w-6 h-6 text-brand" /> Sécurité & Mot de passe
+      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+            <Lock className="h-6 w-6 text-brand" aria-hidden="true" /> Sécurité & Mot de passe
           </h3>
           <Button
             variant="outline"
             onClick={() => setShowPasswordForm(!showPasswordForm)}
+            className="w-full sm:w-auto"
           >
             {showPasswordForm ? "Masquer" : "Changer mon mot de passe"}
           </Button>
@@ -535,37 +536,18 @@ export default function UserProfilePage() {
         {showPasswordForm ? (
           <form className="space-y-6 max-w-2xl animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="space-y-4">
-              <Label>Ancien mot de passe</Label>
-              <Input
-                type="password"
-                value={form.oldPassword}
-                onChange={(e) =>
-                  setForm({ ...form, oldPassword: e.target.value })
-                }
-                className="h-11"
-              />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="current-password">Ancien mot de passe</Label>
+                <Input id="current-password" type="password" autoComplete="current-password" value={form.oldPassword} onChange={(e) => setForm({ ...form, oldPassword: e.target.value })} className="h-11" />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Nouveau mot de passe</Label>
-                  <Input
-                    type="password"
-                    value={form.newPassword}
-                    onChange={(e) =>
-                      setForm({ ...form, newPassword: e.target.value })
-                    }
-                    className="h-11"
-                  />
+                  <Label htmlFor="new-password">Nouveau mot de passe</Label>
+                  <Input id="new-password" type="password" autoComplete="new-password" value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} className="h-11" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Confirmer</Label>
-                  <Input
-                    type="password"
-                    value={form.confirmPassword}
-                    onChange={(e) =>
-                      setForm({ ...form, confirmPassword: e.target.value })
-                    }
-                    className="h-11"
-                  />
+                  <Label htmlFor="confirm-password">Confirmer</Label>
+                  <Input id="confirm-password" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} className="h-11" />
                 </div>
               </div>
             </div>
@@ -592,7 +574,7 @@ export default function UserProfilePage() {
           d'accès, l'interrupteur vaut consentement ou révocation marketing,
           le lien de suppression pré-remplit la demande (le clic sur
           « Envoyer » dans le formulaire de contact vaut demande). */}
-      <Card className="p-8 bg-white shadow-none border border-slate-200">
+      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
         <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-brand" aria-hidden="true" /> Mes données
         </h3>
@@ -649,11 +631,9 @@ export default function UserProfilePage() {
                 Votre compte est anonymisé sur demande. Les attestations déjà délivrées sont conservées par obligation légale.
               </p>
             </div>
-            <Link href="/contact?subject=suppression" className="shrink-0">
-              <Button variant="outline" className="h-11 gap-2 text-rose-700 hover:text-rose-800 hover:bg-rose-50">
-                Demander la suppression
-              </Button>
-            </Link>
+            <Button asChild variant="outline" className="h-11 w-full shrink-0 gap-2 text-rose-800 hover:bg-rose-50 hover:text-rose-900 sm:w-auto">
+              <Link href="/contact?subject=suppression">Demander la suppression</Link>
+            </Button>
           </div>
         </div>
       </Card>

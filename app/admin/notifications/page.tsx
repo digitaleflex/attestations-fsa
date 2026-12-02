@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Send, 
+import {
+  Send,
   Loader2,
   Target,
   Info
@@ -110,19 +110,19 @@ export default function AdminNotificationsPage() {
 
               <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                   <input 
-                    type="checkbox" 
-                    id="sendEmail" 
+                   <input
+                    type="checkbox"
+                    id="sendEmail"
                     checked={sendEmail}
                     onChange={(e) => setSendEmail(e.target.checked)}
-                    className="w-4 h-4 text-red-600 rounded border-slate-300 focus:ring-red-500" 
+                    className="h-6 w-6 rounded border-slate-300 text-red-600 focus:ring-red-500"
                   />
                   <Label htmlFor="sendEmail" className="text-sm font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
                     Doubler par Email (Confirmation d'inscription)
                   </Label>
                 </div>
 
-                <Button 
+                <Button
                   disabled={isSending}
                   className="text-white px-8 h-12 rounded-xl shadow-lg shadow-red-200 transition-all active:scale-95 gap-2 bg-red-600 hover:bg-red-700"
                 >
@@ -144,7 +144,7 @@ export default function AdminNotificationsPage() {
                 <Target className="w-5 h-5 text-red-500" />
                 Ciblage
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="formation-target" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                   Destinataires
@@ -173,7 +173,7 @@ export default function AdminNotificationsPage() {
               <p className="text-xs text-slate-300 leading-relaxed">
                 Les notifications groupées sont un outil puissant. Pour un impact maximum :
               </p>
-              <ul className="mt-3 space-y-2 text-xs text-slate-400">
+              <ul className="mt-3 space-y-2 text-xs text-slate-300">
                 <li className="flex gap-2">
                   <div className="w-1 h-1 rounded-full bg-amber-400 mt-1.5 shrink-0" />
                   Soyez concis et clair dans vos titres.

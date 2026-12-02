@@ -17,7 +17,7 @@ describe("préfixes de stockage (#260)", () => {
   it("déclare un préfixe disjoint par usage", () => {
     const prefixes = STORAGE_PURPOSES.map((purpose) => PURPOSE_PREFIX[purpose]);
     expect(new Set(prefixes).size).toBe(prefixes.length);
-    expect(prefixes).toEqual(["cv", "stages", "attestations", "exports", "temporary"]);
+    expect(prefixes).toEqual(["cv", "stages", "identites", "avatars", "attestations", "exports", "temporary"]);
   });
 
   it("construit une clé stable sous le bon préfixe", () => {

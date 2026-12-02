@@ -46,7 +46,12 @@ export type AuditAction =
   // `lib/jobs/retention-purge.ts` à chaque passage EFFECTIF (zéro purge =
   // silence) : `newValue` porte les compteurs (`storedObjects`, `auditLogs`).
   | "RETENTION_PURGED"
-  | "ADMIN_UPDATE_PROFILE";
+  | "ADMIN_UPDATE_PROFILE"
+  | "IDENTITY_SUBMIT"
+  | "IDENTITY_VERIFY"
+  | "IDENTITY_REJECT"
+  | "AVATAR_UPDATED"
+  | "AVATAR_DELETED";
 
 /**
  * Enregistre une action administrative dans le journal d'audit

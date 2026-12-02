@@ -176,13 +176,13 @@ export default function AdminSubmissionsPage() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un candidat (nom, email)..."
+              placeholder="Rechercher un candidat…"
               className="pl-10 h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
             />
           </div>
           <div className="w-full lg:w-72">
             <Select value={examFilter} onValueChange={setExamFilter}>
-              <SelectTrigger className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
+              <SelectTrigger className="h-11 rounded-xl border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" aria-label="Filtrer par examen">
                 <SelectValue placeholder="Tous les examens" />
               </SelectTrigger>
               <SelectContent>
@@ -197,7 +197,7 @@ export default function AdminSubmissionsPage() {
           </div>
           <div className="w-full lg:w-56">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
+              <SelectTrigger className="h-11 rounded-xl border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" aria-label="Filtrer par statut">
                 <SelectValue placeholder="Tous les statuts" />
               </SelectTrigger>
               <SelectContent>

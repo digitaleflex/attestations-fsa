@@ -89,7 +89,7 @@ export default function AdminCorrectionsPage() {
       <div
         role="group"
         aria-label="Filtrer par statut"
-        className="flex gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-x-auto"
+        className="flex flex-wrap gap-2 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         {FILTERS.map(({ value, label }) => (
           <Button
@@ -98,10 +98,10 @@ export default function AdminCorrectionsPage() {
             variant={filter === value ? "default" : "ghost"}
             aria-pressed={filter === value}
             onClick={() => setFilter(value)}
-            className={`rounded-xl px-4 py-2 font-bold text-xs whitespace-nowrap ${
+            className={`min-h-11 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold ${
               filter === value
-                ? "bg-slate-900 dark:bg-slate-100 dark:text-slate-900 shadow-lg shadow-slate-200 dark:shadow-none"
-                : "text-slate-500 dark:text-slate-400"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
+                : "text-slate-600 dark:text-slate-300"
             }`}
           >
             {label}

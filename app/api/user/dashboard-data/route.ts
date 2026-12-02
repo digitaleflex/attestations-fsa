@@ -90,6 +90,9 @@ export async function GET(request: Request) {
           examId: true,
           formationId: true,
           formation: { select: { id: true, name: true } },
+          identityStatus: true,
+          identityRejectReason: true,
+          identitySubmittedAt: true,
           reclamations: {
             where: { type: "CORRECTION", status: 'PENDING' },
             take: 1

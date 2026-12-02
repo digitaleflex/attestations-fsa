@@ -32,7 +32,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 }
 function Pager({ page, total, pageSize, onChange }: { page: number; total: number | null; pageSize: number; onChange: (p: number) => void }) {
   const pages = total == null ? null : Math.max(1, Math.ceil(total / pageSize));
-  return <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400"><span>{total == null ? "Total indisponible" : `${total} compte(s)`}</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" className="h-8 px-2" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="w-4 h-4" /></Button><span>Page {page}{pages ? ` / ${pages}` : ""}</span><Button variant="outline" size="sm" className="h-8 px-2" disabled={pages != null ? page >= pages : false} onClick={() => onChange(page + 1)}><ChevronRight className="w-4 h-4" /></Button></div></div>;
+  return <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400"><span>{total == null ? "Total indisponible" : `${total} compte(s)`}</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" className="h-11 w-11 px-0" aria-label="Page précédente" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button><span>Page {page}{pages ? ` / ${pages}` : ""}</span><Button variant="outline" size="sm" className="h-11 w-11 px-0" aria-label="Page suivante" disabled={pages != null ? page >= pages : false} onClick={() => onChange(page + 1)}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button></div></div>;
 }
 
 function downloadCsv(rows: Row[], filename: string) {
@@ -55,7 +55,94 @@ function AccountTable({
   if (rows === null) return <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Liste indisponible pour le moment.</p>;
   if (rows.length === 0) return <p className="text-sm text-slate-600 dark:text-slate-400">Aucun compte à suivre.</p>;
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+    <>
+      {/* Vue mobile : une carte par compte. Le tableau à 48 rem obligeait à
+          défiler horizontalement pour lire une ligne et atteindre l'action. */}
+      <div className="space-y-3 md:hidden">
+        {rows.map((row) => {
+          const revealed = revealedCodes[row.id];
+          const hasCode = !!(row.fsaCodeMasked || row.fsaCode || revealed);
+          return (
+            <article key={row.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-6 w-6 shrink-0 accent-brand"
+                  aria-label={`Sélectionner ${row.name || row.email}`}
+                  checked={!!selected[row.id]}
+                  onChange={() => onToggleSelect(row.id)}
+                />
+                <div className="min-w-0 flex-1">
+                  <Link href={`/admin/users/${row.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-ink hover:underline dark:text-slate-100">
+                    {row.name || "Sans nom"}
+                  </Link>
+                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">{row.email}</p>
+                  {mode === "code" && !row.emailVerified && (
+                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                      E-mail non confirmé
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                <div className="col-span-2 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-slate-800/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-600 dark:text-slate-300">Code FSA</p>
+                      <p className="truncate font-mono text-sm text-slate-800 dark:text-slate-100">
+                        {revealed || row.fsaCodeMasked || "—"}
+                      </p>
+                    </div>
+                    {hasCode && !revealed && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11 shrink-0"
+                        onClick={() => onReveal(row.id)}
+                        aria-label={`Révéler le code de ${row.name || row.email}`}
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    )}
+                    {revealed && <EyeOff className="h-4 w-4 shrink-0 text-slate-500" aria-label="Code révélé" />}
+                  </div>
+                  {row.fsaCodeConfirmedAt && (
+                    <span className="mt-1 inline-block text-xs font-semibold text-emerald-700 dark:text-emerald-300">Utilisé</span>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-slate-600 dark:text-slate-300">
+                    {mode === "code" ? "Code envoyé le" : "Inscrit le"}
+                  </p>
+                  <p className="mt-0.5 text-slate-700 dark:text-slate-200">
+                    {mode === "code" && !row.since ? "Pas encore" : formatDate(row.since)}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-semibold text-slate-600 dark:text-slate-300">Rappels</p>
+                  <p className="mt-0.5 font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+                    {reminderProgress(row.remindersSent, max)}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="font-semibold text-slate-600 dark:text-slate-300">Dernier rappel</p>
+                  <p className="mt-0.5 text-slate-700 dark:text-slate-200">
+                    {row.lastReminderAt ? formatDateTime(row.lastReminderAt) : "Aucun"}
+                  </p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div
+        className="hidden overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:block dark:border-slate-800"
+        tabIndex={0}
+        role="region"
+        aria-label={`${caption} — tableau`}
+      >
       <table className="w-full min-w-[48rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -75,7 +162,7 @@ function AccountTable({
             const hasCode = !!(row.fsaCodeMasked || row.fsaCode || revealed);
             return (
               <tr key={row.id}>
-                <td className="px-3 py-2"><input type="checkbox" aria-label={`Sélectionner ${row.name || row.email}`} checked={!!selected[row.id]} onChange={() => onToggleSelect(row.id)} /></td>
+                <td className="px-3 py-2"><input type="checkbox" className="h-6 w-6 accent-brand" aria-label={`Sélectionner ${row.name || row.email}`} checked={!!selected[row.id]} onChange={() => onToggleSelect(row.id)} /></td>
                 <td className="px-3 py-2">
                   <Link href={`/admin/users/${row.id}`} className="font-semibold text-brand-ink hover:underline dark:text-slate-100">{row.name || "Sans nom"}</Link>
                   <span className="block truncate text-xs text-slate-600 dark:text-slate-400">{row.email}</span>
@@ -84,7 +171,7 @@ function AccountTable({
                 <td className="px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{revealed || row.fsaCodeMasked || "—"}</span>
-                    {hasCode && !revealed && <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => onReveal(row.id)} aria-label={`Révéler le code de ${row.name || row.email}`}><Eye className="w-3.5 h-3.5" /></Button>}
+                    {hasCode && !revealed && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" onClick={() => onReveal(row.id)} aria-label={`Révéler le code de ${row.name || row.email}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>}
                     {revealed && <EyeOff className="w-3.5 h-3.5 text-slate-400" aria-label="Code révélé" />}
                   </div>
                   {row.fsaCodeConfirmedAt && <span className="text-xs text-emerald-700 dark:text-emerald-300">Utilisé</span>}
@@ -106,8 +193,9 @@ function AccountTable({
             );
           })}
         </tbody>
-      </table>
-    </div>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -270,7 +358,12 @@ export default function FsaCodesOverviewPage() {
       </div>
 
       <Section id="audit-title" title="Journal des actions FSA" description="Révélations et envois/rappels déclenchés depuis l'admin.">
-        <Card className="rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm overflow-x-auto">
+        <Card
+          className="overflow-x-auto rounded-2xl border-slate-100 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-slate-800"
+          tabIndex={0}
+          role="region"
+          aria-label="Journal des actions FSA, tableau défilable horizontalement"
+        >
           {audit.isLoading ? <div className="p-4 text-sm text-slate-500">Chargement...</div> : (audit.data?.logs?.length ?? 0) === 0 ? <div className="p-4 text-sm text-slate-500">Aucune action auditée.</div> : (
             <table className="w-full min-w-[40rem] text-left text-sm"><thead className="bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Acteur</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Détail</th></tr></thead><tbody className="divide-y divide-slate-100 dark:divide-slate-800">{audit.data!.logs.map((l) => (
               <tr key={l.id}><td className="px-3 py-2 whitespace-nowrap">{formatDateTime(l.timestamp)}</td><td className="px-3 py-2">{l.actor?.name || l.actor?.email || "—"}</td><td className="px-3 py-2 font-mono text-xs">{l.type}</td><td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">{l.type === "FSA_CODE_REVEALED" ? `Motif: ${l.details?.reason ?? "—"}` : `${l.details?.action ?? ""} ${l.details?.dryRun ? "(dry-run)" : ""} ${l.details?.targeted ? "(ciblé)" : ""}`}</td></tr>

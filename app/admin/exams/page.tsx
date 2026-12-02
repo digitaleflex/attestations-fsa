@@ -162,14 +162,14 @@ export default function AdminExamsPage() {
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="relative group flex-1 min-w-0 md:flex-none">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="group relative w-full sm:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-brand transition-colors" />
             <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher une épreuve..."
-                className="pl-10 w-full md:w-80 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:ring-brand transition-all rounded-xl"
+                className="w-full pl-10 sm:w-80 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:ring-brand transition-all rounded-xl"
             />
           </div>
           <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -177,7 +177,7 @@ export default function AdminExamsPage() {
                 variant={view === 'grid' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setView('grid')}
-                className={`rounded-lg h-9 px-3 ${view === 'grid' ? 'bg-brand' : 'text-slate-400'}`}
+                className={`h-11 min-h-11 rounded-lg px-3 ${view === 'grid' ? 'bg-brand' : 'text-slate-600 dark:text-slate-300'}`}
             >
                 <LayoutGrid className="w-4 h-4 mr-2" />
                 Grille
@@ -186,7 +186,7 @@ export default function AdminExamsPage() {
                 variant={view === 'list' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setView('list')}
-                className={`rounded-lg h-9 px-3 ${view === 'list' ? 'bg-brand' : 'text-slate-400'}`}
+                className={`h-11 min-h-11 rounded-lg px-3 ${view === 'list' ? 'bg-brand' : 'text-slate-600 dark:text-slate-300'}`}
             >
                 <List className="w-4 h-4 mr-2" />
                 Liste
@@ -222,7 +222,7 @@ export default function AdminExamsPage() {
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" aria-label={`Actions pour ${exam.title}`} className="h-10 w-10 p-0 rounded-full hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <Button variant="ghost" size="sm" aria-label={`Actions pour ${exam.title}`} className="h-11 w-11 rounded-full p-0 hover:bg-slate-50 dark:hover:bg-slate-800">
                                 <MoreVertical className="w-5 h-5 text-slate-400" />
                             </Button>
                             </DropdownMenuTrigger>
@@ -298,7 +298,7 @@ export default function AdminExamsPage() {
                             </div>
                         </div>
                         <Link href={`/admin/exams/${exam.id}/edit`}>
-                            <Button size="sm" variant="outline" className="rounded-xl font-bold bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-800 hover:bg-brand/10 hover:text-brand-dark hover:border-brand/20 transition-all px-4">
+                            <Button size="sm" variant="outline" className="min-h-11 rounded-xl border-slate-100 bg-slate-50 px-4 font-bold transition-all hover:border-brand/20 hover:bg-brand/10 hover:text-brand-dark dark:border-slate-800 dark:bg-slate-800">
                                 Gérer
                             </Button>
                         </Link>
@@ -395,7 +395,7 @@ export default function AdminExamsPage() {
                          </div>
                          <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                               <Button variant="ghost" size="icon" aria-label={`Actions pour ${exam.title}`} className="h-8 w-8 text-slate-400">
+                               <Button variant="ghost" size="icon" aria-label={`Actions pour ${exam.title}`} className="h-11 w-11 text-slate-500">
                                   <MoreVertical className="w-4 h-4" />
                                </Button>
                             </DropdownMenuTrigger>

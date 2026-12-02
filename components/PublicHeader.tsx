@@ -22,11 +22,13 @@ import {
 } from "@/components/ui/sheet";
 
 /**
- * Hauteur de l'en-tête collant : `py-3` + logo 40px sur mobile, `py-4` +
- * logo 40px à partir de `md`. Le panneau et son voile démarrent exactement
- * sous l'en-tête, qui reste donc visible — et cliquable, donc refermable.
+ * Hauteur réelle de l'en-tête collant : le bouton 44 px impose la hauteur,
+ * soit `py-3 + 44 + 1` = 69 px sur mobile et `py-4 + 44 + 1` = 77 px à partir
+ * de `md`. Le panneau et son voile démarrent exactement dessous, sans
+ * recouvrir le bouton qui sert à refermer.
  */
-const HEADER_OFFSET = "top-16 md:top-[4.5rem]";
+const HEADER_OFFSET = "top-[69px] md:top-[77px]";
+const HEADER_HEIGHT = "max-h-[calc(100dvh_-_69px)] md:max-h-[calc(100dvh_-_77px)]";
 
 export function PublicHeader() {
   const account = useNavAccount();
@@ -52,7 +54,7 @@ export function PublicHeader() {
   if (pathname === "/inscription") {
     return (
       <header className="sticky top-0 z-50 flex w-full items-center justify-between border-b border-brand-line/80 bg-white px-4 py-3 shadow-sm md:px-10 md:py-4 lg:px-12">
-        <Link href="/" className="group flex items-center gap-2.5 rounded-xl md:gap-3" aria-label="Ferme Agro-piscicole Saint André — Accueil">
+        <Link href="/" className="group flex min-h-11 items-center gap-2.5 rounded-xl md:gap-3" aria-label="Ferme Agro-piscicole Saint André — Accueil">
           <div className="relative h-9 w-9 overflow-hidden rounded-xl shadow-sm transition-transform duration-300 group-hover:-rotate-2 md:h-10 md:w-10">
             <Image src="/logo-fsa.png" alt="" fill sizes="40px" className="object-cover" priority />
           </div>
@@ -62,13 +64,13 @@ export function PublicHeader() {
           </div>
         </Link>
         <div className="flex items-center gap-2">
-          <Link href="/" className="inline-flex h-11 items-center rounded-xl px-3 text-xs font-semibold text-slate-500 transition-colors hover:text-brand-ink">
+          <Link href="/" className="hidden h-11 items-center rounded-xl px-3 text-xs font-semibold text-slate-500 transition-colors hover:text-brand-ink sm:inline-flex">
             Retour au portail
           </Link>
           {isIn ? (
             <AccountMenu account={account} />
           ) : (
-            <Link href="/auth" className="inline-flex h-11 items-center rounded-xl bg-brand px-5 text-xs font-bold text-white transition-colors hover:bg-brand-dark">
+            <Link href="/auth" className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-xl bg-brand px-5 text-xs font-bold text-white transition-colors hover:bg-brand-dark">
               Se connecter
             </Link>
           )}
@@ -80,7 +82,7 @@ export function PublicHeader() {
   return (
     <header className="sticky top-0 z-50 flex w-full items-center justify-between border-b border-brand-line/80 bg-white px-4 py-3 shadow-sm md:px-10 md:py-4 lg:px-12">
       <div className="flex items-center gap-3">
-        <Link href="/" className="group flex items-center gap-2.5 rounded-xl md:gap-3" aria-label="Ferme Agro-piscicole Saint André — Accueil">
+        <Link href="/" className="group flex min-h-11 items-center gap-2.5 rounded-xl md:gap-3" aria-label="Ferme Agro-piscicole Saint André — Accueil">
           <div className="relative h-9 w-9 overflow-hidden rounded-xl shadow-sm transition-transform duration-300 group-hover:-rotate-2 md:h-10 md:w-10">
             <Image src="/logo-fsa.png" alt="" fill sizes="40px" className="object-cover" priority />
           </div>
@@ -145,7 +147,7 @@ export function PublicHeader() {
             // `side="bottom"` n'apporte que l'animation de glissement ; on
             // repositionne le panneau juste sous l'en-tête (design d'origine :
             // un volet déroulant, pas un tiroir plein écran).
-            className={`inset-x-0 bottom-auto ${HEADER_OFFSET} max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-brand-line bg-white p-3 shadow-md sm:p-4`}
+            className={`inset-x-0 bottom-auto ${HEADER_OFFSET} ${HEADER_HEIGHT} overflow-y-auto border-b border-brand-line bg-white p-3 shadow-md sm:p-4`}
             overlayClassName={`${HEADER_OFFSET} bg-slate-900/25`}
           >
             <SheetTitle className="sr-only">Menu principal</SheetTitle>
@@ -159,7 +161,7 @@ export function PublicHeader() {
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-bold transition-colors ${isActive(link.href) ? "bg-brand/8 text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-brand-ink"}`}
+                  className={`flex min-h-11 items-center justify-between rounded-xl px-4 py-3 text-sm font-bold transition-colors ${isActive(link.href) ? "bg-brand/8 text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-brand-ink"}`}
                 >
                   {link.label}
                   {isActive(link.href) && (

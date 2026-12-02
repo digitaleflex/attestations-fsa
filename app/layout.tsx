@@ -18,6 +18,7 @@ export const metadata = {
   description: "Gestion des attestations de formation",
   icons: {
     icon: "/favicon.ico?v=2",
+    apple: "/icon-192.png",
   },
 };
 
@@ -46,20 +47,47 @@ export default async function RootLayout({
           Aller au contenu principal
         </a>
         <Script
-          id="sw-cleanup"
+          id="sw-register"
           nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-          // Force unregister all service workers to clear old cache issues
-          if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-              for(let registration of registrations) {
-                registration.unregister();
-                console.log('[SW CLEANUP] Unregistered old service worker');
+          // Nettoyage UNE SEULE FOIS des anciens service workers/caches, puis
+          // enregistrement du worker courant. L'ancien script désinscrivait à
+          // chaque chargement : le mode standalone et les notifications push
+          // ne pouvaient donc jamais fonctionner durablement.
+          (function () {
+            if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+            var KEY = 'fsa-sw-cleanup-v1';
+            var register = function () {
+              navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+            };
+            var cleanup = function () {
+              var workers = navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                return Promise.all(registrations.map(function (registration) {
+                  return registration.unregister();
+                }));
+              });
+              var cachesCleanup = (typeof caches !== 'undefined')
+                ? caches.keys().then(function (keys) {
+                    return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+                  })
+                : Promise.resolve();
+              return Promise.all([workers, cachesCleanup]);
+            };
+            try {
+              if (!localStorage.getItem(KEY)) {
+                cleanup().finally(function () {
+                  try { localStorage.setItem(KEY, '1'); } catch (e) {}
+                  register();
+                });
+              } else {
+                register();
               }
-            });
-          }
+            } catch (e) {
+              register();
+            }
+          })();
         `,
           }}
         />

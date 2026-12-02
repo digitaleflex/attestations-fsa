@@ -104,6 +104,17 @@ export async function seedE2eData(prisma: PrismaClient): Promise<E2eSeedSummary>
     candidate.password,
   );
 
+  // Fixture : le parcours candidat E2E teste les examens, pas la vérification
+  // d'identité. Le compte semé doit donc être considéré comme vérifié, sinon
+  // `POST /api/exams/[id]/start` renvoie IDENTITY_NOT_VERIFIED.
+  await prisma.user.update({
+    where: { id: candidate.id },
+    data: {
+      identityStatus: "VERIFIED",
+      identityVerifiedAt: new Date(),
+    },
+  });
+
   const formationData = {
     name: E2E_FORMATION_NAME,
     category: "Pisciculture",

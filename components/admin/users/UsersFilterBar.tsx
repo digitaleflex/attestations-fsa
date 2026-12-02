@@ -76,7 +76,7 @@ export function UsersFilterBar({
             type="search"
             value={filters.q}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Rechercher par nom, email ou identifiant..."
+            placeholder="Rechercher un apprenant…"
             autoComplete="off"
             className="mt-1 pl-10"
           />

@@ -167,7 +167,7 @@ export default function AdminInternshipsPage() {
         <Button
           variant="outline"
           size="sm"
-          className="h-9 gap-2"
+          className="h-11 min-h-11 gap-2"
           onClick={() => {
             const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
             if (filter !== 'ALL') params.set('status', filter);
@@ -184,7 +184,7 @@ export default function AdminInternshipsPage() {
             size="sm"
             aria-pressed={filter === s}
             onClick={() => changeFilter(s)}
-            className="h-9"
+            className="h-11 min-h-11"
           >
             {s === 'ALL' ? 'Tous' : getStatusMeta('internship', s).label}
           </Button>
@@ -208,7 +208,7 @@ export default function AdminInternshipsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9"
+              className="h-11 min-h-11"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
@@ -218,7 +218,7 @@ export default function AdminInternshipsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9"
+              className="h-11 min-h-11"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >

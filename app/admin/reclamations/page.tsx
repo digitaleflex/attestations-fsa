@@ -99,7 +99,7 @@ export default function AdminReclamationsPage() {
         title="Réclamations candidats"
         description="Gérez les contestations de notes et les demandes de révision."
         action={
-          <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl gap-1 overflow-x-auto" role="group" aria-label="Filtrer les réclamations">
+          <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800" role="group" aria-label="Filtrer les réclamations">
             {["PENDING", "RESOLVED", "all"].map((f) => (
               <Button
                 key={f}
@@ -108,10 +108,10 @@ export default function AdminReclamationsPage() {
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "rounded-xl px-6 font-bold text-xs h-10 transition-all",
+                  "h-11 min-h-11 rounded-xl px-6 text-xs font-bold transition-all",
                   filter === f
-                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-md"
-                    : "text-slate-500 dark:text-slate-400"
+                    ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100"
+                    : "text-slate-600 dark:text-slate-300"
                 )}
               >
                 {f === "PENDING" ? "À traiter" : f === "RESOLVED" ? "Traitées" : "Toutes"}

@@ -321,7 +321,7 @@ export function analyzeSnapshot(snapshot: IntegritySnapshot, now = new Date()): 
     const entity = ref("storedObject", object.id);
     const prefix = object.key.split("/")[0];
     if (!ALLOWED_KEY_PREFIXES.has(prefix)) {
-      add("CRITICAL", "STORAGE.key.prefix", entity, "clé hors des préfixes autorisés cv/ stages/ attestations/ exports/ temporary/");
+      add("CRITICAL", "STORAGE.key.prefix", entity, "clé hors des préfixes autorisés cv/ stages/ identites/ avatars/ attestations/ exports/ temporary/");
     }
     if (looksLikeSignedUrl(object.key)) add("CRITICAL", "STORAGE.key.signed", entity, "une URL signée ne doit jamais être persistée");
     if (storedKeys.has(object.key)) add("CRITICAL", "STORAGE.key.duplicate", entity, "clé déjà enregistrée");
@@ -343,6 +343,18 @@ export function analyzeSnapshot(snapshot: IntegritySnapshot, now = new Date()): 
       add("WARNING", "STORAGE.internship.key.unregistered", entity, "cvKey absent du registre des objets");
     }
     if (request.userId && !snapshot.userIds.has(request.userId)) add("CRITICAL", "STORAGE.internship.user", entity, "utilisateur lié absent");
+  }
+
+  // #447 — anti-fraude : même pièce d'identité (checksum) sur plusieurs objets.
+  const identityChecksums = new Map<string, string>();
+  for (const object of snapshot.storedObjects) {
+    if (object.purpose !== "identity" || !/^[0-9a-f]{64}$/.test(object.checksum)) continue;
+    const prev = identityChecksums.get(object.checksum);
+    if (prev) {
+      add("WARNING", "STORAGE.identity.checksum.duplicate", ref("storedObject", object.id), "même pièce d'identité déjà enregistrée (vérification manuelle requise)");
+    } else {
+      identityChecksums.set(object.checksum, object.id);
+    }
   }
 
   if (!snapshot.storedObjectTablePresent) add("WARNING", "STORAGE.schema", "schema", "table StoredObject absente du modèle courant");

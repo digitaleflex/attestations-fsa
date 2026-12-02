@@ -39,7 +39,7 @@ export function PageHeader({
                 {crumb.href ? (
                   <Link
                     href={crumb.href}
-                    className="truncate rounded font-medium text-[var(--admin-text-secondary)] transition-colors hover:text-[var(--admin-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
+                    className="inline-flex min-h-11 items-center truncate rounded font-medium text-[var(--admin-text-secondary)] transition-colors hover:text-[var(--admin-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
                   >
                     {crumb.label}
                   </Link>

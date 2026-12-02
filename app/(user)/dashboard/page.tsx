@@ -81,7 +81,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="rounded-xl border border-slate-200 bg-white shadow-none">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+      <div className="flex flex-col gap-1 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
         <h2 id={id} className="flex items-center gap-2.5 text-base font-semibold text-brand-ink">
           <span aria-hidden="true" className="inline-block h-3.5 w-1.5 rounded-sm bg-brand" />
           {title}
@@ -89,7 +89,7 @@ function Section({
         {action && (
           <Link
             href={action.href}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline"
           >
             {action.label}
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

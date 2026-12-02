@@ -40,7 +40,7 @@ export function StatCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[var(--admin-text-secondary)]">
+          <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-[var(--admin-text-secondary)]">
             {title}
           </p>
           <p className="mt-1 text-2xl font-bold text-[var(--admin-text)] sm:text-3xl">

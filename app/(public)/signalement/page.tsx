@@ -39,7 +39,7 @@ export default function SignalementPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-white px-4 py-28 md:py-36">
+    <main className="relative flex min-h-dvh items-start justify-start overflow-hidden bg-white px-4 py-12 md:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       </div>
 
@@ -49,7 +49,7 @@ export default function SignalementPage() {
           <ShieldAlert aria-hidden="true" className="h-9 w-9" />
         </div>
         <div className="mb-8 text-center">
-          <p className="mb-3 text-xs font-bold text-rose-700">Service de vigilance</p>
+          <p className="mb-3 text-xs font-bold text-rose-800">Service de vigilance</p>
           <h1 className="text-3xl font-bold tracking-tight text-brand-ink">Signaler une attestation</h1>
           <p className="mt-3 text-sm font-medium leading-7 text-brand-muted">Vous avez un doute sur une attestation ? Décrivez-le à notre équipe, qui examinera votre signalement.</p>
         </div>

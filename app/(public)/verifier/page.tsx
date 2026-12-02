@@ -233,7 +233,7 @@ function VerifierContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-white relative overflow-hidden p-4 md:p-8 pt-24 md:pt-32 selection:bg-brand selection:text-white w-full font-sans">
+    <div className="min-h-dvh flex flex-col items-center justify-start bg-white relative overflow-hidden p-4 pt-10 md:p-8 md:pt-20 selection:bg-brand selection:text-white w-full font-sans">
       
       {/* Arrière-plan épuré */}
       <div className="fixed inset-0 z-0 pointer-events-none">
@@ -271,7 +271,7 @@ function VerifierContent() {
                         {...register("code")}
                         id="verification-code"
                         type="text"
-                        placeholder="Ex: FSA-2026-M01-00042-f0f9a"
+                        placeholder="FSA-2026-…"
                         className="w-full h-12 pl-12 pr-4 bg-transparent border-none rounded-lg text-base font-bold text-brand-ink placeholder:text-brand-muted placeholder:font-normal placeholder:tracking-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                         autoComplete="off"
                         disabled={loading}
@@ -433,9 +433,9 @@ function VerifierContent() {
 
         {/* Footer */}
         {!loading && (
-          <div className="text-center pt-10 text-xs text-brand-muted/70 font-bold space-y-1">
+          <div className="text-center pt-10 text-xs text-brand-muted font-semibold space-y-1">
             <p>Ferme Agro-Piscicole Cité St André</p>
-            <p className="font-normal text-brand-muted/60">Données chiffrées & certifiées</p>
+            <p className="font-normal text-brand-muted">Données chiffrées & certifiées</p>
           </div>
         )}
       </div>

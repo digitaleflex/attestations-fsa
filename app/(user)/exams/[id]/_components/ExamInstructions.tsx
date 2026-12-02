@@ -16,14 +16,14 @@ interface ExamInstructionsProps {
 
 export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart }: ExamInstructionsProps) {
   return (
-    <div className="min-h-screen p-6 bg-slate-50">
+    <div className="min-h-dvh bg-slate-50 p-4 sm:p-6">
       <div className="max-w-4xl mx-auto">
-        <Card className="p-8 bg-white shadow-lg">
+        <Card className="bg-white p-5 shadow-sm sm:p-8">
           <div className="text-center mb-8">
             <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 bg-brand">
               <BookOpen className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-slate-800 mb-2">{exam.name}</h1>
+            <h1 className="mb-2 text-2xl font-bold text-slate-800 sm:text-3xl">{exam.name}</h1>
             <p className="text-slate-600">{exam.description}</p>
           </div>
 
@@ -64,7 +64,7 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
 
             <Alert className="bg-amber-50 border-amber-200">
               <AlertCircle className="w-5 h-5 text-amber-600" />
-              <AlertTitle className="text-amber-800">⚠Important - Partie 3 : Étude de cas</AlertTitle>
+              <AlertTitle className="text-amber-800">Important — Partie 3 : Étude de cas</AlertTitle>
               <AlertDescription className="text-amber-700">
                 <div className="space-y-2 mt-2 text-sm">
                   <p><strong>Déroulement :</strong></p>
@@ -152,14 +152,14 @@ export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart 
               size="lg"
               disabled={!agreedToRules}
               className={cn(
-                "gap-3 px-12 h-14 text-lg font-bold rounded-2xl transition-all duration-300 tracking-tighter",
+                "h-14 gap-3 rounded-2xl px-8 text-base font-bold transition-all duration-300 sm:px-12 sm:text-lg",
                 agreedToRules
-                  ? "active:scale-95 shadow-xl shadow-red-200 text-white bg-red-600"
+                  ? "bg-brand text-white shadow-sm active:scale-95"
                   : "bg-slate-200 text-slate-400 grayscale cursor-not-allowed",
               )}
             >
               <CheckCircle className="w-6 h-6" />
-              DÉMARRER MON EXAMEN
+              Démarrer mon examen
             </Button>
           </div>
         </Card>

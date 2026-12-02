@@ -49,7 +49,7 @@ export function RowCheckbox({
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         aria-label={label}
-        className="h-5 w-5 shrink-0 cursor-pointer rounded-lg accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="h-6 w-6 shrink-0 cursor-pointer rounded-md accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       />
     </span>
   );

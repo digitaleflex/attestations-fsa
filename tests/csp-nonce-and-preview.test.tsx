@@ -42,7 +42,7 @@ describe("CSP — script de thème du layout racine", () => {
 
   it("le script de nettoyage du service worker reçoit aussi le nonce", async () => {
     h.nonce = "abc123nonce";
-    expect(await render()).toMatch(/<script id="sw-cleanup" nonce="abc123nonce"/);
+    expect(await render()).toMatch(/<script id="sw-register" nonce="abc123nonce"/);
   });
 
   it("sans nonce (hors proxy) : rendu sans erreur ni attribut vide", async () => {

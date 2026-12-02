@@ -51,22 +51,22 @@ const faqs = [
 
 export default function FAQPage() {
   return (
-    <div className="min-h-screen bg-white selection:bg-amber-100 selection:text-amber-900 pb-24 overflow-x-hidden">
+    <div className="min-h-screen bg-white selection:bg-brand/10 selection:text-brand-dark pb-24 overflow-x-hidden">
       {/* Decorative Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-6 pt-24 md:pt-36">
         <div className="flex flex-col items-center text-center space-y-8 mb-20">
-          <Badge className="bg-amber-50 text-amber-700 border-amber-100 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm">
-             <Sparkles className="w-3.5 h-3.5 mr-2 fill-amber-500" />
+          <Badge className="rounded-full border-brand/20 bg-brand/5 px-4 py-1.5 text-xs font-bold text-brand shadow-sm">
+             <Sparkles className="mr-2 h-3.5 w-3.5 fill-brand/50 text-brand" aria-hidden="true" />
              Aide & Support
           </Badge>
           
           <div className="space-y-4">
-            <h1 className="text-5xl md:text-7xl font-[900] text-brand-ink tracking-tight leading-[0.95]">
+            <h1 className="text-4xl font-bold leading-[0.95] tracking-tight text-brand-ink sm:text-5xl md:text-6xl">
                Des questions ? <br />
-               On a les <span className="text-transparent bg-clip-text bg-amber-600">réponses.</span>
+               On a les <span className="text-brand">réponses.</span>
             </h1>
             <p className="text-lg md:text-xl text-brand-muted font-medium max-w-2xl mx-auto leading-relaxed">
               Tout ce que vous devez savoir sur la plateforme FSA, les examens et la vérification des attestations.
@@ -78,14 +78,14 @@ export default function FAQPage() {
           {faqs.map((faq, i) => (
             <div 
               key={i} 
-              className="group p-8 md:p-10 rounded-2xl bg-white border border-brand-line shadow-md hover:shadow-md transition-all duration-500"
+              className="group rounded-2xl border border-brand-line bg-white p-5 shadow-sm transition-colors duration-300 sm:p-8"
             >
               <div className="flex gap-6">
-                <div className="w-12 h-12 shrink-0 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition-all duration-500">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
                     <HelpCircle className="w-6 h-6" />
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xl md:text-2xl font-[900] text-brand-ink group-hover:text-amber-700 transition-colors">
+                  <h3 className="text-xl font-bold text-brand-ink transition-colors group-hover:text-brand-dark md:text-2xl">
                     {faq.question}
                   </h3>
                   <p className="text-brand-muted font-medium text-base md:text-lg leading-relaxed">
@@ -98,8 +98,8 @@ export default function FAQPage() {
         </div>
 
         {/* CTA Support */}
-        <div className="mt-24 p-10 md:p-16 rounded-2xl bg-brand-ink text-white relative overflow-hidden shadow-md">
-           <div className="absolute top-0 right-0 w-1/3 h-full bg-amber-500/10 skew-x-12 transform translate-x-1/2" />
+        <div className="relative mt-16 overflow-hidden rounded-2xl bg-brand-ink p-6 text-white shadow-md sm:p-10 md:mt-24">
+           <div className="absolute right-0 top-0 h-full w-1/3 translate-x-1/2 skew-x-12 bg-brand/5" />
            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12">
               <div className="space-y-6 max-w-xl text-center md:text-left">
                 <h2 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">Vous ne trouvez pas votre réponse ?</h2>
@@ -108,7 +108,7 @@ export default function FAQPage() {
                 </p>
                 <div className="flex flex-wrap justify-center md:justify-start gap-4">
                   <Link href="/contact">
-                    <Button className="h-16 px-10 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold group shadow-xl">
+                    <Button className="h-14 rounded-2xl bg-brand px-8 font-bold text-white shadow-sm hover:bg-brand-dark">
                       Contacter le support
                       <ArrowRight className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" />
                     </Button>
@@ -116,7 +116,7 @@ export default function FAQPage() {
                 </div>
               </div>
               <div className="w-48 h-48 bg-white/5 rounded-2xl border border-white/10 flex items-center justify-center rotate-3 relative overflow-hidden">
-                  <MessageCircle className="w-20 h-20 text-amber-500/20" />
+                  <MessageCircle className="h-20 w-20 text-white/10" aria-hidden="true" />
               </div>
            </div>
         </div>

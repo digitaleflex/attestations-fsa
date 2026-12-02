@@ -69,7 +69,7 @@ export function UserActionsMenu({
           variant="ghost"
           size="icon"
           aria-label={triggerLabel}
-          className="h-11 w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="h-11 w-11 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         </Button>
@@ -79,7 +79,7 @@ export function UserActionsMenu({
           onSelect={() => onView(user)}
           className="min-h-[44px] cursor-pointer gap-3 text-sm font-medium"
         >
-          <Eye className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          <Eye className="h-4 w-4 text-slate-600 dark:text-slate-400" aria-hidden="true" />
           Voir
         </DropdownMenuItem>
         {allowEdit && (
@@ -87,7 +87,7 @@ export function UserActionsMenu({
           onSelect={() => onEdit(user)}
           className="min-h-[44px] cursor-pointer gap-3 text-sm font-medium"
         >
-          <Edit className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          <Edit className="h-4 w-4 text-slate-600 dark:text-slate-400" aria-hidden="true" />
           Modifier
         </DropdownMenuItem>
         )}
@@ -95,14 +95,14 @@ export function UserActionsMenu({
           onSelect={() => onAssign(user)}
           className="min-h-[44px] cursor-pointer gap-3 text-sm font-medium"
         >
-          <CalendarClock className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          <CalendarClock className="h-4 w-4 text-slate-600 dark:text-slate-400" aria-hidden="true" />
           Affecter un examen
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => onResetAccess(user.id)}
           className="min-h-[44px] cursor-pointer gap-3 text-sm font-medium"
         >
-          <KeyRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          <KeyRound className="h-4 w-4 text-slate-600 dark:text-slate-400" aria-hidden="true" />
           Réinitialiser l&apos;accès
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -126,7 +126,7 @@ export function UserActionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() => onDelete(user.id)}
-              className="min-h-[44px] cursor-pointer gap-3 text-sm font-bold text-rose-700 focus:text-rose-700"
+              className="min-h-[44px] cursor-pointer gap-3 text-sm font-bold text-rose-800 focus:text-rose-800 dark:text-rose-300 dark:focus:text-rose-300"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Supprimer

@@ -204,14 +204,14 @@ export default function AdminAttestationsPage() {
         />
 
         {/* Statistiques */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-brand/10 rounded-lg">
                 <FileText className="w-5 h-5 text-brand" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">Total (filtres actifs)</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Total (filtres actifs)</p>
                 <p className="text-xl font-black text-slate-900 dark:text-slate-50">{stats.total}</p>
               </div>
             </div>
@@ -222,7 +222,7 @@ export default function AdminAttestationsPage() {
                 <Check className="w-5 h-5 text-emerald-600" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">Validées</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Validées</p>
                 <p className="text-xl font-black text-emerald-600">{stats.validated}</p>
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function AdminAttestationsPage() {
                 <Loader2 className="w-5 h-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">En attente</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">En attente</p>
                 <p className="text-xl font-black text-amber-600">{stats.pending}</p>
               </div>
             </div>
@@ -244,7 +244,7 @@ export default function AdminAttestationsPage() {
                 <Trash2 className="w-5 h-5 text-rose-600" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">Rejetées</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Rejetées</p>
                 <p className="text-xl font-black text-rose-600">{stats.rejected}</p>
               </div>
             </div>
@@ -255,7 +255,7 @@ export default function AdminAttestationsPage() {
                 <Download className="w-5 h-5 text-blue-600" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">Récupérées</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Récupérées</p>
                 <p className="text-xl font-black text-blue-600">{stats.claimed}</p>
               </div>
             </div>
@@ -266,7 +266,7 @@ export default function AdminAttestationsPage() {
                 <X className="w-5 h-5 text-rose-600" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">Révoquées</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Révoquées</p>
                 <p className="text-xl font-black text-rose-600">{stats.revoked}</p>
               </div>
             </div>
@@ -289,7 +289,7 @@ export default function AdminAttestationsPage() {
                     id="attestations-search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Rechercher par nom, code ou formation..."
+                    placeholder="Rechercher un document…"
                     autoComplete="off"
                     className="pl-10 min-h-[44px]"
                   />
