@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1 : un conteneur scrollable doit être focusable au clavier ; role="region" + aria-label lui donne un nom. */
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -9,6 +10,7 @@ const Table = React.forwardRef<
   <div
     className="relative w-full overflow-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     tabIndex={0}
+    role="region"
     aria-label="Tableau défilable horizontalement"
   >
     <table
