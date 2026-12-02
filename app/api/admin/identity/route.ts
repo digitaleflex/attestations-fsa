@@ -15,36 +15,54 @@ export async function GET(request: Request) {
     if (!allowed.includes(status)) {
       return NextResponse.json({ error: "Statut invalide" }, { status: 400 });
     }
-    const users = await prisma.user.findMany({
-      where: { identityStatus: status },
-      orderBy: { identitySubmittedAt: "asc" },
-      take: 100,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        birthDate: true,
-        birthPlace: true,
-        addressStreet: true,
-        addressCity: true,
-        addressCountry: true,
-        identityDocType: true,
-        identityDocKey: true,
-        identityStatus: true,
-        identitySubmittedAt: true,
-        identityVerifiedAt: true,
-        identityRejectReason: true,
-      },
-    });
+    const q = (searchParams.get("q") || "").trim();
+    // La file « À vérifier » ne contient que les VRAIS dépôts : le statut
+    // par défaut en base est PENDING, donc sans ce filtre chaque compte
+    // jamais déposé polluait la file avec « Aperçu indisponible ».
+    const where: Record<string, unknown> = { identityStatus: status };
+    if (status === "PENDING") where.identitySubmittedAt = { not: null };
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const [total, users] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where,
+        orderBy: { identitySubmittedAt: "asc" },
+        take: 100,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          birthDate: true,
+          birthPlace: true,
+          addressStreet: true,
+          addressCity: true,
+          addressCountry: true,
+          identityDocType: true,
+          identityDocKey: true,
+          identityStatus: true,
+          identitySubmittedAt: true,
+          identityVerifiedAt: true,
+          identityRejectReason: true,
+        },
+      }),
+    ]);
     const storage = getStorage();
     const rows = await Promise.all(
       users.map(async (u) => {
         let previewUrl: string | null = null;
-        if (u.identityDocKey) {
+        let previewError = false;
+        const hasDocument = !!u.identityDocKey;
+        if (hasDocument) {
           try {
-            previewUrl = await storage.getSignedUrl(u.identityDocKey, DEFAULT_READ_URL_TTL_SECONDS);
+            previewUrl = await storage.getSignedUrl(u.identityDocKey as string, DEFAULT_READ_URL_TTL_SECONDS);
           } catch {
             previewUrl = null;
+            previewError = true;
           }
         }
         // La clé de stockage reste interne : l'admin ne reçoit qu'une URL
@@ -64,10 +82,12 @@ export async function GET(request: Request) {
           identityVerifiedAt: u.identityVerifiedAt,
           identityRejectReason: u.identityRejectReason,
           previewUrl,
+          hasDocument,
+          previewError,
         };
       })
     );
-    return NextResponse.json({ users: rows, count: rows.length });
+    return NextResponse.json({ users: rows, count: rows.length, total });
   } catch (e) {
     console.error("[ADMIN_IDENTITY_LIST_ERROR]", e);
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });

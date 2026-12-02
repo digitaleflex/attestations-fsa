@@ -5,13 +5,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
   ExternalLink,
+  FileWarning,
   Loader2,
   RefreshCw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import { Input } from "@/components/ui/input";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -51,9 +56,11 @@ type IdentityRow = {
   identitySubmittedAt: string | null;
   identityRejectReason: string | null;
   previewUrl: string | null;
+  hasDocument: boolean;
+  previewError: boolean;
 };
 
-type IdentityResponse = { users: IdentityRow[]; count: number };
+type IdentityResponse = { users: IdentityRow[]; count: number; total: number };
 
 const FILTERS: Array<{ value: IdentityStatus; label: string }> = [
   { value: "PENDING", label: "À vérifier" },
@@ -91,9 +98,12 @@ function IdentityCard({
     <Card className="rounded-2xl border border-slate-200 bg-white p-5 shadow-none">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
+          <Link
+            href={`/admin/users/${row.id}`}
+            className="truncate text-base font-bold text-brand-dark hover:underline dark:text-brand"
+          >
             {row.name || "Candidat sans nom"}
-          </p>
+          </Link>
           <p className="truncate text-sm text-slate-600 dark:text-slate-400">
             {row.email || "E-mail indisponible"}
           </p>
@@ -147,8 +157,13 @@ function IdentityCard({
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             Ouvrir la pièce (lien temporaire)
           </a>
+        ) : row.hasDocument ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <FileWarning className="h-4 w-4" aria-hidden="true" />
+            Aperçu indisponible (erreur de lecture du document)
+          </span>
         ) : (
-          <span className="text-xs font-medium text-slate-500">Aperçu indisponible</span>
+          <span className="text-xs font-medium text-slate-500">Aucune pièce déposée</span>
         )}
 
         {row.identityStatus === "PENDING" && (
@@ -180,13 +195,15 @@ function IdentityCard({
 export default function AdminIdentitiesPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = React.useState<IdentityStatus>("PENDING");
+  const [search, setSearch] = React.useState("");
+  const [q, setQ] = React.useState("");
   const [rejecting, setRejecting] = React.useState<IdentityRow | null>(null);
   const [reason, setReason] = React.useState("");
 
   const query = useQuery<IdentityResponse>({
-    queryKey: ["admin-identities", status],
+    queryKey: ["admin-identities", status, q],
     queryFn: () =>
-      apiFetch<IdentityResponse>(`/api/admin/identity?status=${status}`, {}, false),
+      apiFetch<IdentityResponse>(`/api/admin/identity?status=${status}&q=${encodeURIComponent(q)}`, {}, false),
     staleTime: 30_000,
   });
 
@@ -240,23 +257,41 @@ export default function AdminIdentitiesPage() {
         }
       />
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les identités">
-        {FILTERS.map((filter) => {
-          const active = status === filter.value;
-          return (
-            <Button
-              key={filter.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              variant={active ? "default" : "outline"}
-              onClick={() => setStatus(filter.value)}
-              className={cn("min-h-11 rounded-xl font-bold", active ? "bg-slate-900" : "")}
-            >
-              {filter.label}
-            </Button>
-          );
-        })}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les identités">
+          {FILTERS.map((filter) => {
+            const active = status === filter.value;
+            return (
+              <Button
+                key={filter.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                variant={active ? "default" : "outline"}
+                onClick={() => setStatus(filter.value)}
+                className={cn("min-h-11 rounded-xl font-bold", active ? "bg-slate-900" : "")}
+              >
+                {filter.label}
+              </Button>
+            );
+          })}
+        </div>
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") setQ(search.trim()); }}
+            placeholder="Rechercher nom, e-mail…"
+            className="h-11 rounded-xl pl-9"
+            aria-label="Rechercher dans les dossiers d'identité"
+          />
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400" role="status">
+          {typeof query.data?.total === "number"
+            ? `${query.data.total} dossier(s)${query.data.total > query.data.count ? ` — ${query.data.count} affiché(s)` : ""}`
+            : ""}
+        </p>
       </div>
 
       {query.isLoading ? (
