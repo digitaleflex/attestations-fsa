@@ -61,6 +61,7 @@ import {
   CandidateErrorState,
   CandidateLoading,
 } from "@/components/CandidateStates";
+import { IdentityVerificationCard } from "@/components/profile/IdentityVerificationCard";
 
 /**
  * #303 — Contrat de saisie du formulaire de réclamation.
@@ -449,6 +450,8 @@ export default function UserProfilePage() {
           />
         </div>
       </Card>
+
+      <IdentityVerificationCard />
 
       {/* Code FSA personnel : retrouvable ici si le courriel est perdu */}
       {user?.fsaCode && (
