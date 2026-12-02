@@ -163,7 +163,7 @@ export default function CandidateAttestationsPage() {
     return (
       <div className="space-y-8">
         <header>
-          <h1 className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
             Mes attestations
           </h1>
           <p className="text-slate-600 text-sm font-medium mt-1">
@@ -200,7 +200,7 @@ export default function CandidateAttestationsPage() {
   return (
     <div className="space-y-8 pb-20">
       <Tabs defaultValue="attestations" className="w-full">
-        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 mb-8 bg-slate-100/50 p-1.5 rounded-[1.5rem]">
+        <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-2xl bg-slate-100/50 p-1.5 sm:h-11 sm:grid-cols-3">
           <TabsTrigger value="attestations" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
             <Award className="w-4 h-4 mr-2" /> Mes attestations
           </TabsTrigger>
@@ -217,19 +217,19 @@ export default function CandidateAttestationsPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200">
                 <p className="text-sm text-slate-500 font-medium">Total</p>
-                <p className="text-3xl font-black text-slate-800 tracking-tight">{data?.stats?.total || 0}</p>
+                <p className="text-3xl font-bold text-slate-800 tracking-tight">{data?.stats?.total || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-emerald-500">
                 <p className="text-sm text-slate-500 font-medium">Validées</p>
-                <p className="text-3xl font-black text-emerald-600 tracking-tight">{data?.stats?.validated || 0}</p>
+                <p className="text-3xl font-bold text-emerald-600 tracking-tight">{data?.stats?.validated || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-amber-500">
                 <p className="text-sm text-slate-500 font-medium">En attente</p>
-                <p className="text-3xl font-black text-amber-600 tracking-tight">{data?.stats?.pending || 0}</p>
+                <p className="text-3xl font-bold text-amber-600 tracking-tight">{data?.stats?.pending || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500">
                 <p className="text-sm text-slate-500 font-medium">Rejetées</p>
-                <p className="text-3xl font-black text-rose-600 tracking-tight">{data?.stats?.rejected || 0}</p>
+                <p className="text-3xl font-bold text-rose-600 tracking-tight">{data?.stats?.rejected || 0}</p>
               </Card>
             </div>
 
@@ -237,7 +237,7 @@ export default function CandidateAttestationsPage() {
             <Card className="p-6 bg-white shadow-none rounded-xl border border-slate-200">
               <div className="flex items-center gap-2 mb-4">
                 <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
-                <span className="text-sm font-black uppercase tracking-widest text-slate-700">Filtres</span>
+                <span className="text-sm font-bold text-slate-700">Filtres</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="md:col-span-2 relative">
@@ -284,7 +284,7 @@ export default function CandidateAttestationsPage() {
                       setStatusFilter("all");
                       setTypeFilter("all");
                     }}
-                    className="gap-2 text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-slate-100"
+                    className="gap-2 text-xs font-bold rounded-xl hover:bg-slate-100"
                   >
                     <X className="w-3 h-3" />
                     Réinitialiser
@@ -332,10 +332,10 @@ export default function CandidateAttestationsPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-3 mb-2">
-                            <h3 className="font-black text-slate-900 text-lg leading-tight truncate" title={att.fullName}>
+                            <h3 className="font-bold text-slate-900 text-lg leading-tight truncate" title={att.fullName}>
                               {att.fullName}
                             </h3>
-                            <Badge className={`${att.isLocked ? "bg-slate-100 text-slate-500" : getStatusBadgeColor(att.status)} text-[10px] font-black uppercase tracking-widest px-2.5 py-1 border-none rounded-lg`}>
+                            <Badge className={`${att.isLocked ? "bg-slate-100 text-slate-500" : getStatusBadgeColor(att.status)} text-xs font-bold px-2.5 py-1 border-none rounded-lg`}>
                               {att.isLocked ? (
                                 <span className="flex items-center gap-1.5">
                                   <Lock className="w-3 h-3" /> Délibération en cours
@@ -350,7 +350,7 @@ export default function CandidateAttestationsPage() {
                           </div>
                           <p className="text-sm font-semibold text-slate-600 mb-3">
                             {att.formation?.name || "-"} <span className="text-slate-500 mx-2" aria-hidden="true">•</span>
-                            <span className="text-brand font-bold uppercase tracking-widest text-[10px]">
+                            <span className="text-brand font-bold text-xs">
                               {att.type === "FORMATION" ? "Formation" : att.type === "STAGE" ? "Stage" : "Certification"}
                             </span>
                           </p>
@@ -370,7 +370,7 @@ export default function CandidateAttestationsPage() {
                             <Button
                               variant="link"
                               size="sm"
-                              className="h-auto p-0 text-amber-600 text-[11px] font-bold uppercase tracking-widest mt-3 hover:text-amber-700 flex items-center gap-1.5"
+                              className="h-auto p-0 text-amber-600 text-xs font-bold mt-3 hover:text-amber-700 flex items-center gap-1.5"
                               onClick={() => {
                                 setReportingAtt(att);
                                 setReportLostOpen(true);
@@ -409,7 +409,7 @@ export default function CandidateAttestationsPage() {
                             disabled={(att.status !== "VALIDATED" && att.status !== "CLAIMED") || att.isLocked}
                           >
                             <Eye className="w-4 h-4" />
-                            <span className="text-[11px] uppercase tracking-widest">
+                            <span className="text-xs">
                               {att.status === "CLAIMED" ? "Revoir" : "Aperçu"}
                             </span>
                           </Button>
@@ -488,7 +488,7 @@ export default function CandidateAttestationsPage() {
             <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
               <FileSpreadsheet className="w-12 h-12 text-brand" />
             </div>
-            <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Mes Relevés de Notes</h3>
+            <h3 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Mes Relevés de Notes</h3>
             <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto mb-10">
               Retrouvez ici tous vos relevés de notes détaillés par module pour chaque session d'examen.
             </p>
@@ -505,7 +505,7 @@ export default function CandidateAttestationsPage() {
             <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
               <BarChart3 className="w-12 h-12 text-brand" />
             </div>
-            <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Détail de mes Résultats</h3>
+            <h3 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Détail de mes Résultats</h3>
             <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto mb-10">
               Consultez vos statistiques, votre progression et le détail de vos performances aux épreuves.
             </p>
@@ -520,13 +520,13 @@ export default function CandidateAttestationsPage() {
 
       {/* QR Code Dialog */}
       <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
-        <DialogContent className="rounded-3xl border-none shadow-2xl">
+        <DialogContent className="rounded-2xl border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black">Code de vérification</DialogTitle>
+            <DialogTitle className="text-xl font-bold">Code de vérification</DialogTitle>
           </DialogHeader>
           {selectedAttestation && (
             <div className="text-center space-y-6 py-4">
-              <div className="flex justify-center p-4 bg-slate-50 rounded-3xl inline-block mx-auto border border-slate-100">
+              <div className="flex justify-center p-4 bg-slate-50 rounded-2xl inline-block mx-auto border border-slate-100">
                 <QRCodeSVG
                   value={`${typeof window !== 'undefined' ? window.location.origin : ''}${attestationVerificationPath(selectedAttestation.code)}`}
                   size={200}
@@ -535,8 +535,8 @@ export default function CandidateAttestationsPage() {
                 />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-600 mb-2">Code de l'attestation</p>
-                <p className="font-mono text-2xl font-black text-slate-900 bg-slate-100 py-2 px-4 rounded-xl inline-block">{selectedAttestation.code}</p>
+                <p className="text-xs font-bold text-slate-600 mb-2">Code de l'attestation</p>
+                <p className="font-mono text-2xl font-bold text-slate-900 bg-slate-100 py-2 px-4 rounded-xl inline-block">{selectedAttestation.code}</p>
               </div>
               <p className="text-sm font-medium text-slate-500 max-w-xs mx-auto">
                 Scannez ce QR code pour vérifier l'authenticité de l'attestation sur notre plateforme.
@@ -548,9 +548,9 @@ export default function CandidateAttestationsPage() {
 
       {/* Lost Attestation Dialog */}
       <Dialog open={reportLostOpen} onOpenChange={setReportLostOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl border-none shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl font-black">
+            <DialogTitle className="flex items-center gap-3 text-xl font-bold">
               <div className="p-2 bg-amber-100 text-amber-600 rounded-xl">
                 <AlertCircle className="w-6 h-6" />
               </div>
@@ -560,12 +560,12 @@ export default function CandidateAttestationsPage() {
           <div className="space-y-5 py-2">
             <p className="text-sm font-medium text-slate-600 leading-relaxed">
               Vous avez besoin d'un duplicata ou vous rencontrez un problème avec l'attestation
-              <span className="font-black text-slate-900 ml-1">
+              <span className="font-bold text-slate-900 ml-1">
                 {reportingAtt?.fullName}
               </span> ?
             </p>
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-500">Expliquez votre situation :</label>
+              <label className="text-xs font-bold text-slate-500">Expliquez votre situation :</label>
               <textarea
                 className="w-full min-h-[120px] p-4 text-sm font-medium border-none bg-slate-50 rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none transition-all resize-none"
                 placeholder="Ex: J'ai perdu mon fichier PDF, j'aimerais qu'on me le renvoie par email..."

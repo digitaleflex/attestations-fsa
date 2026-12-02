@@ -183,13 +183,14 @@ export default function UserInternshipsPage() {
         </div>
 
         <Card className="p-4 bg-white shadow-none border border-slate-200">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-500" />
+              <Filter className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <span className="text-sm font-semibold text-slate-700">Filtrer par statut</span>
             </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-40 h-10">
+              <SelectTrigger className="h-11 w-full sm:w-40" aria-label="Filtrer les candidatures par statut">
                 <SelectValue placeholder="Tous" />
               </SelectTrigger>
               <SelectContent>
@@ -203,8 +204,8 @@ export default function UserInternshipsPage() {
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="gap-2 bg-brand hover:bg-brand-dark shadow-md transition-all">
-                  <PlusCircle className="w-4 h-4" />
+                <Button className="w-full gap-2 bg-brand shadow-md transition-all hover:bg-brand-dark sm:w-auto">
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
                   Nouvelle demande
                 </Button>
               </DialogTrigger>
@@ -213,7 +214,7 @@ export default function UserInternshipsPage() {
                   <DialogTitle className="text-2xl font-bold text-slate-800">Postuler pour un stage</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-5 py-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="univ">Université / École</Label>
                       <Input
@@ -275,6 +276,7 @@ export default function UserInternshipsPage() {
                 </form>
               </DialogContent>
             </Dialog>
+            </div>
           </div>
         </Card>
 

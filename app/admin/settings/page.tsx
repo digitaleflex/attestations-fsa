@@ -251,11 +251,12 @@ export default function SettingsPage() {
 
             <div className="space-y-6">
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <Label htmlFor="institutionName" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         Dénomination de l'établissement
-                        <HelpCircle className="w-3 h-3 text-slate-300" />
+                        <HelpCircle className="h-3 w-3 text-slate-400" aria-hidden="true" />
                     </Label>
                     <Input
+                      id="institutionName"
                       name="institutionName"
                       value={formData.institutionName || ""}
                       onChange={handleChange}
@@ -265,10 +266,11 @@ export default function SettingsPage() {
 
                 <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-3">
-                        <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Email Support</Label>
+                        <Label htmlFor="supportEmail" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Email Support</Label>
                         <div className="relative">
                             <Mail className="absolute left-4 top-4.5 w-5 h-5 text-slate-300" />
                             <Input
+                              id="supportEmail"
                               name="supportEmail"
                               type="email"
                               value={formData.supportEmail || ""}
@@ -278,9 +280,10 @@ export default function SettingsPage() {
                         </div>
                     </div>
                     <div className="space-y-3">
-                        <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Logo (Ratio 1:1 suggéré)</Label>
+                        <Label htmlFor="institutionLogo" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Logo (Ratio 1:1 suggéré)</Label>
                         <div className="flex gap-4">
                             <Input
+                            id="institutionLogo"
                             name="institutionLogo"
                             value={formData.institutionLogo || ""}
                             onChange={handleChange}
@@ -346,8 +349,9 @@ export default function SettingsPage() {
 
             <div className="space-y-6">
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Nom du Responsable</Label>
+                    <Label htmlFor="instructorName" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Nom du Responsable</Label>
                     <Input
+                      id="instructorName"
                       name="instructorName"
                       value={formData.instructorName || ""}
                       onChange={handleChange}
@@ -356,8 +360,9 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-3">
-                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Titre Officiel</Label>
+                    <Label htmlFor="instructorTitle" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Titre Officiel</Label>
                     <Input
+                      id="instructorTitle"
                       name="instructorTitle"
                       value={formData.instructorTitle || ""}
                       onChange={handleChange}
@@ -366,11 +371,12 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-4 pt-2">
-                    <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <Label htmlFor="signatureUrl" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         Signature (PNG Transparent)
-                        <PenLine className="w-3.5 h-3.5 text-brand" />
+                        <PenLine className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                     </Label>
                     <Input
+                        id="signatureUrl"
                         name="signatureUrl"
                         value={formData.signatureUrl || ""}
                         onChange={handleChange}
