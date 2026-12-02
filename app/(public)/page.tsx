@@ -13,36 +13,36 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Formations et examens FSA",
+  title: "Formations en pisciculture, élevage et agriculture — FSA",
   description:
-    "Découvrez les formations et les sessions d’examen de la Ferme Agro-Piscicole Saint-André, puis envoyez une demande de préinscription.",
+    "Formations certifiantes en pisciculture, agriculture et élevage à Abomey-Calavi. Consultez les sessions d’examen et envoyez une demande de préinscription à la Ferme Agro-Piscicole Cité St André.",
 };
 
 const steps = [
   {
     number: "01",
     icon: GraduationCap,
-    title: "Choisissez votre formation",
+    title: "Choisissez un module de pisciculture, d’élevage ou d’agriculture",
     description:
-      "Parcourez les domaines, contenus et compétences annoncés pour identifier la formation qui correspond à votre projet.",
+      "Ouvrez la fiche d’une formation, lisez son contenu et les compétences visées, puis envoyez une demande de préinscription. Cette demande ne vaut pas inscription définitive : l’équipe FSA vous recontacte.",
     href: "/formations",
     linkLabel: "Explorer les formations",
   },
   {
     number: "02",
     icon: CalendarDays,
-    title: "Consultez les sessions",
+    title: "Consultez la date, la durée et le statut de la session",
     description:
-      "Repérez la date et la durée de l’examen, et vérifiez si la session est ouverte ou encore à venir.",
+      "Les sessions affichent publiquement leur date d’ouverture, leur durée et leur statut. Une session encore à venir reste informative, sans accès au contenu de l’épreuve.",
     href: "/examens",
     linkLabel: "Voir les sessions",
   },
   {
     number: "03",
     icon: ClipboardCheck,
-    title: "Passez l’examen",
+    title: "Passez l’épreuve depuis votre espace candidat",
     description:
-      "Connectez-vous avec votre compte candidat pour accéder à la session lorsqu’elle est ouverte.",
+      "À l’heure d’ouverture, connectez-vous pour démarrer l’épreuve. Les examens officiels exigent une identité vérifiée : adresse, CNI, CIP ou acte de naissance.",
     href: "/auth",
     linkLabel: "Accéder à mon espace",
   },
@@ -51,21 +51,21 @@ const steps = [
 const reassurance = [
   {
     icon: SearchCheck,
-    title: "Des informations avant de vous engager",
+    title: "Dates, durée et statut publics",
     description:
-      "Les dates, durées et statuts des sessions sont affichés publiquement.",
+      "Chaque session publie sa date d’ouverture, sa durée et son statut avant l’épreuve.",
   },
   {
     icon: Lock,
-    title: "Un accès lié à votre compte",
+    title: "Un compte nominatif",
     description:
-      "Les sessions à venir restent informatives ; leur accès s’effectue depuis votre espace.",
+      "L’accès à une session se fait depuis votre espace candidat, avec une identité vérifiée pour les épreuves officielles.",
   },
   {
     icon: ShieldCheck,
-    title: "Une attestation contrôlable",
+    title: "Une attestation vérifiable",
     description:
-      "Une attestation obtenue pourra être vérifiée avec son code d’authenticité.",
+      "Le code d’authenticité d’une attestation permet de contrôler le document sur la page de vérification.",
   },
 ];
 
@@ -100,17 +100,18 @@ export default function Home() {
         <div className="relative z-10 mx-auto w-full max-w-3xl text-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-xs font-bold text-brand">
             <Award className="h-4 w-4" aria-hidden="true" />
-            Ferme Agro-Piscicole Saint-André · Portail officiel
+            Ferme Agro-Piscicole Cité St André · Abomey-Calavi, Bénin
           </p>
 
           <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
-            Votre parcours de certification,{" "}
-            <span className="text-brand">en toute clarté.</span>
+            Se former à la pisciculture, à l’élevage et à l’agriculture{" "}
+            <span className="text-brand">à Abomey-Calavi.</span>
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-            Choisissez une formation, consultez les sessions disponibles et
-            présentez-vous à l’examen depuis votre espace candidat.
+            La Ferme Agro-Piscicole Cité St André propose des formations
+            certifiantes en pisciculture, agriculture et élevage. Consultez les
+            fiches, les sessions d’examen et préinscrivez-vous en ligne.
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
@@ -158,6 +159,17 @@ export default function Home() {
               Contact
             </Link>
           </nav>
+
+          <p className="mt-1 text-xs font-medium text-brand-muted">
+            Abomey-Calavi, Bénin ·{" "}
+            <a href="tel:+2290191076093" className="underline-offset-4 hover:text-brand hover:underline">
+              +229 01 91 07 60 93
+            </a>{" "}
+            ·{" "}
+            <a href="mailto:contact@fermestandre.com" className="underline-offset-4 hover:text-brand hover:underline">
+              contact@fermestandre.com
+            </a>
+          </p>
         </div>
       </section>
 
@@ -174,11 +186,12 @@ export default function Home() {
               id="parcours-title"
               className="mt-3 text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl"
             >
-              Vous savez quoi faire à chaque étape.
+              Choisir, vérifier la session, passer l’épreuve.
             </h2>
             <p className="mt-4 text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-              Les informations publiques vous aident à choisir. La connexion
-              intervient uniquement au moment d’accéder à votre espace candidat.
+              Les fiches de formation et les sessions sont publiques. La
+              connexion intervient pour déposer une demande ou accéder à votre
+              espace candidat.
             </p>
           </div>
 
@@ -219,13 +232,13 @@ export default function Home() {
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             <p className="text-xs font-bold text-brand">
-              Une information fiable
+              Avant la préinscription
             </p>
             <h2
               id="reassurance-title"
               className="mt-3 text-2xl font-bold tracking-tight text-brand-ink sm:text-3xl"
             >
-              Vérifiez avant de poursuivre.
+              Ce que vous pouvez vérifier vous-même.
             </h2>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
