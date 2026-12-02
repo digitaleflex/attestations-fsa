@@ -243,6 +243,7 @@ export default function UserResultsPage() {
                 return (
                   <Card
                     key={result.id}
+                    data-testid="result-card"
                     className="rounded-xl border border-slate-200 bg-white shadow-none overflow-hidden"
                   >
                     <CardContent className="p-6">
