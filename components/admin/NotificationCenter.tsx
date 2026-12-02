@@ -94,7 +94,7 @@ export default function NotificationCenter() {
           }
           className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:border-brand-line hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white ring-2 ring-white shadow-sm">
               {unreadCount > 99 ? "99+" : unreadCount}
@@ -106,7 +106,7 @@ export default function NotificationCenter() {
       <DropdownMenuContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] bg-white shadow-md border-slate-100 rounded-2xl p-0 overflow-hidden sm:w-80 md:w-96 dark:bg-slate-900 dark:border-slate-800" align="end">
         <DropdownMenuLabel className="p-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-amber-400" />
+            <Bell className="w-4 h-4 text-amber-400" aria-hidden="true" />
             <h3 className="font-bold text-sm tracking-tight">Centre de Notifications</h3>
           </div>
           {unreadCount > 0 && (
@@ -120,7 +120,7 @@ export default function NotificationCenter() {
             {allNotifications.length === 0 ? (
                 <div className="py-12 px-4 text-center">
                     <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Check className="w-6 h-6 text-slate-300" />
+                        <Check className="w-6 h-6 text-slate-300" aria-hidden="true" />
                     </div>
                     <p className="text-sm font-bold text-slate-800">Tout est à jour !</p>
                     <p className="text-xs text-slate-400 mt-1">Aucune nouvelle alerte pour le moment.</p>
@@ -130,13 +130,13 @@ export default function NotificationCenter() {
                     <Link key={`${notif.type}-${notif.id}`} href={notif.link} onClick={() => setIsOpen(false)}>
                         <div className="px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-none flex items-start gap-3 group">
                             <div className={`p-2 rounded-xl shrink-0 transition-transform ${notif.iconClass}`}>
-                                <notif.icon className="w-4 h-4" />
+                                <notif.icon className="w-4 h-4" aria-hidden="true" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold text-slate-900 mb-0.5">{notif.title}</p>
                                 <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{notif.message}</p>
                                 <p className="text-xs font-bold text-slate-400 mt-1.5 flex items-center gap-1.5">
-                                    <ClockIcon className="w-2.5 h-2.5" />
+                                    <ClockIcon className="w-2.5 h-2.5" aria-hidden="true" />
                                     {formatDistanceToNow(notif.time, { addSuffix: true, locale: fr })}
                                 </p>
                             </div>
@@ -151,7 +151,7 @@ export default function NotificationCenter() {
             <div className="p-3 bg-slate-50 border-t border-slate-100">
                 <Link href="/admin/notifications" onClick={() => setIsOpen(false)}>
                     <Button variant="ghost" className="w-full text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center gap-2">
-                        <Info className="w-3 h-3" />
+                        <Info className="w-3 h-3" aria-hidden="true" />
                         Voir toutes les alertes
                     </Button>
                 </Link>

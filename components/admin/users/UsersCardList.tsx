@@ -91,9 +91,9 @@ export function UsersCardList({
                       </span>
                       <span
                         aria-hidden="true"
-                        title={activeRecently ? "Actif (moins de 7 jours)" : "Inactif (plus de 7 jours)"}
                         className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white dark:ring-slate-900 ${activeRecently ? "bg-emerald-500" : "bg-slate-300"}`}
                       />
+                      <span className="sr-only">{activeRecently ? "Actif" : "Inactif"}</span>
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-slate-800 dark:text-slate-100 truncate">{u.name || "-"}</h3>
@@ -135,7 +135,8 @@ export function UsersCardList({
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-slate-500 dark:text-slate-400">Dernière activité</span>
                     <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                      <span className={`h-2 w-2 rounded-full ${activeRecently ? "bg-emerald-500" : "bg-slate-300"}`} />
+                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${activeRecently ? "bg-emerald-500" : "bg-slate-300"}`} />
+                      <span className="sr-only">{activeRecently ? "Actif, " : "Inactif, "}</span>
                       {formatDate(u.updatedAt, "-")}
                     </span>
                   </div>

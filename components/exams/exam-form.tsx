@@ -378,7 +378,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
         </div>
       )}
 
-      <Card className="p-8 shadow-xl border-slate-100 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <Card className="p-4 sm:p-8 shadow-xl border-slate-100 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {step === 0 && (
           <StepGeneral formData={formData} updateFormData={updateFormData} />
         )}
@@ -400,18 +400,18 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
 
         {/* Navigation Buttons */}
         {step < 4 && (
-          <div className="flex items-center justify-between pt-8 border-t mt-8 bg-white dark:bg-slate-900 sticky bottom-0">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-8 border-t mt-8 bg-white dark:bg-slate-900 sticky bottom-0 pb-[env(safe-area-inset-bottom)]">
             <Button
               variant="ghost"
               onClick={handlePrev}
               disabled={step === 0}
-              className="h-11 px-6 gap-2"
+              className="h-11 px-6 gap-2 w-full sm:w-auto"
             >
               <ChevronLeft className="w-4 h-4" /> Précédent
             </Button>
             <Button
               onClick={handleNext}
-              className="h-11 px-8 gap-2 bg-slate-800 hover:bg-slate-900"
+              className="h-11 px-8 gap-2 bg-slate-800 hover:bg-slate-900 w-full sm:w-auto"
             >
               Suivant <ChevronRight className="w-4 h-4" />
             </Button>

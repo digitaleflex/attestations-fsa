@@ -85,7 +85,7 @@ export default function NewAttestationPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         setForm((prev) => ({ ...prev, ...parsed }));
-        toast.info("📝 Brouillon restauré automatiquement");
+        toast.info("Brouillon restauré automatiquement");
       }
     } catch {
       // Ignore parse errors
@@ -168,7 +168,7 @@ export default function NewAttestationPage() {
         // Force immediate save
         if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
-          toast.success("💾 Brouillon sauvegardé !");
+          toast.success("Brouillon sauvegardé !");
         }
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "r") {
@@ -865,13 +865,13 @@ export default function NewAttestationPage() {
           </div>
 
           {/* Footer avec actions */}
-          <div className="flex gap-3 mt-8 pt-6 border-t dark:border-slate-700">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 mt-8 pt-6 border-t dark:border-slate-700">
             <Button
               type="button"
               variant="outline"
               onClick={handleReset}
               disabled={loading}
-              className="gap-2"
+              className="gap-2 min-h-11 w-full sm:w-auto"
             >
               <RotateCcw className="w-4 h-4" />
               Réinitialiser
@@ -880,7 +880,7 @@ export default function NewAttestationPage() {
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="gap-2 bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
+              className="gap-2 min-h-11 w-full sm:w-auto bg-gradient-to-r from-brand to-brand-dark hover:from-brand-dark hover:to-brand-dark"
             >
               {loading ? (
                 <>

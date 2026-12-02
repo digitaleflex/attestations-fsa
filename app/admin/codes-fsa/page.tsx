@@ -316,7 +316,7 @@ export default function FsaCodesOverviewPage() {
         <p className="text-xs text-slate-500 dark:text-slate-400">Bouton « Renvoyer » sur chaque ligne = renvoi immédiat à ce compte (délai de 70 h contourné). Ciblé = comptes sélectionnés, même effet. Global = tous les comptes éligibles, délai respecté : un « 0 envoyé » signifie qu'aucun compte n'est dû. Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Candidats" value={num(data.totals.candidates)} icon={Users} color="brand" trend={data.totals.withAttestation === null ? undefined : `${data.totals.withAttestation} avec attestation`} />
         <StatCard title="Codes attribués" value={num(data.totals.withCode)} icon={Key} color="success" trend={data.totals.codeSent === null ? undefined : `${data.totals.codeSent} envoyés par e-mail`} />
         <StatCard title="Codes utilisés" value={num(data.totals.codeUsed)} icon={CheckCircle2} color="success" trend="connexion avec le code" />

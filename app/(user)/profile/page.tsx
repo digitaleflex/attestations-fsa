@@ -160,6 +160,29 @@ export default function UserProfilePage() {
   const [claimCode, setClaimCode] = useState("");
   const [isClaiming, setIsClaiming] = useState(false);
 
+  // Photo de profil (GET /api/user/profile expose déjà avatarUrl).
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isAvatarSaving, setIsAvatarSaving] = useState(false);
+
+  // Identité : adresse structurée + pièce CNI/CIP/Acte.
+  const [identity, setIdentity] = useState<any>(null);
+  const [idStreet, setIdStreet] = useState("");
+  const [idCity, setIdCity] = useState("");
+  const [idCountry, setIdCountry] = useState("Bénin");
+  const [idDocType, setIdDocType] = useState("CNI");
+  const [idFile, setIdFile] = useState<File | null>(null);
+  const [isIdentitySaving, setIsIdentitySaving] = useState(false);
+  useEffect(() => {
+    fetch("/api/user/identity").then((r) => r.ok ? r.json() : null).then((d) => {
+      if (!d) return;
+      setIdentity(d);
+      if (d.addressStreet) setIdStreet(d.addressStreet);
+      if (d.addressCity) setIdCity(d.addressCity);
+      if (d.addressCountry) setIdCountry(d.addressCountry);
+      if (d.identityDocType) setIdDocType(d.identityDocType);
+    }).catch(() => {});
+  }, []);
+
   const {
     data: user,
     isLoading,
@@ -193,6 +216,8 @@ export default function UserProfilePage() {
   });
 
   useEffect(() => {
+    const a = (user as any)?.avatarUrl as string | undefined;
+    if (a) setAvatarUrl(a);
     if (user) {
       setForm({
         name: user.name || "",
@@ -267,6 +292,70 @@ export default function UserProfilePage() {
     }
   };
 
+  const handleAvatarChange = async (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Image JPG/PNG/WebP requise."); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("Photo trop lourde (max 5 Mo)."); return; }
+    setIsAvatarSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("purpose", "avatar");
+      const up = await fetch("/api/upload", { method: "POST", body: fd });
+      const uj = await up.json();
+      if (!up.ok) throw new Error(uj.error || "Upload impossible");
+      const res = await fetch("/api/user/avatar", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarKey: uj.key }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Mise à jour impossible");
+      setAvatarUrl(j.avatarUrl ?? null);
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      toast.success("Photo de profil mise à jour !");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Envoi impossible"); }
+    finally { setIsAvatarSaving(false); }
+  };
+  const handleAvatarRemove = async () => {
+    setIsAvatarSaving(true);
+    try {
+      const res = await fetch("/api/user/avatar", { method: "DELETE" });
+      if (!res.ok) throw new Error("Suppression impossible");
+      setAvatarUrl(null);
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      toast.success("Photo supprimée.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Suppression impossible"); }
+    finally { setIsAvatarSaving(false); }
+  };
+  const handleIdentitySubmit = async () => {
+    if (!idStreet.trim() || !idCity.trim()) { toast.error("Rue et ville requises."); return; }
+    if (!idFile && !identity?.identityDocKey) { toast.error("Joignez votre pièce (CNI/CIP/acte de naissance)."); return; }
+    setIsIdentitySaving(true);
+    try {
+      let key = identity?.identityDocKey as string | undefined;
+      if (idFile) {
+        const fd = new FormData();
+        fd.append("file", idFile);
+        fd.append("purpose", "identity");
+        const up = await fetch("/api/upload", { method: "POST", body: fd });
+        const uj = await up.json();
+        if (!up.ok) throw new Error(uj.error || "Upload impossible");
+        key = uj.key;
+      }
+      const res = await fetch("/api/user/identity", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ addressStreet: idStreet.trim(), addressCity: idCity.trim(), addressCountry: idCountry.trim() || "Bénin", identityDocType: idDocType, identityDocKey: key }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || j.message || "Envoi impossible");
+      toast.success("Pièce transmise. Vérification sous 48h.");
+      const ref = await fetch("/api/user/identity").then((r) => r.json()).catch(() => null);
+      if (ref) setIdentity(ref);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Envoi impossible"); }
+    finally { setIsIdentitySaving(false); }
+  };
   const handleClaimCode = async () => {
     const code = claimCode.trim();
     if (code.length < MIN_CLAIM_CODE_LENGTH) {
@@ -340,8 +429,29 @@ export default function UserProfilePage() {
       {/* En-tête */}
       <Card className="border border-brand-dark/30 bg-brand p-5 text-white shadow-none sm:p-6">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 sm:h-20 sm:w-20">
-            <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 sm:h-20 sm:w-20">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Photo de profil" width={80} height={80} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+              )}
+            </div>
+            <label className="cursor-pointer text-xs font-bold text-white/90 underline underline-offset-2 hover:text-white">
+              {isAvatarSaving ? "Envoi..." : avatarUrl ? "Changer la photo" : "Ajouter une photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={isAvatarSaving}
+                onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ""; void handleAvatarChange(f); }}
+              />
+            </label>
+            {avatarUrl && (
+              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-white/70 underline underline-offset-2 hover:text-white">
+                Supprimer
+              </button>
+            )}
           </div>
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-bold sm:text-3xl">{user?.name}</h1>
@@ -520,6 +630,59 @@ export default function UserProfilePage() {
           </div>
         </Card>
       )}
+
+      {/* Identite : adresse + piece CNI/CIP/Acte */}
+      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+        <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+          <ShieldCheck className="w-6 h-6 text-brand" aria-hidden="true" /> Identite verifiee
+        </h3>
+        <p className="text-sm text-slate-500 mt-1 mb-4">
+          Adresse complete + piece (CNI, CIP ou acte de naissance). Obligatoire pour les epreuves officielles et les attestations. Verification sous 48h.
+        </p>
+        {identity?.identityStatus === "VERIFIED" ? (
+          <p className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-sm font-semibold text-emerald-800">
+            Identite verifiee. Adresse : {[identity?.addressStreet, identity?.addressCity, identity?.addressCountry].filter(Boolean).join(", ")}.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="id-street">Rue / quartier</Label>
+              <Input id="id-street" value={idStreet} onChange={(e) => setIdStreet(e.target.value)} placeholder="Ex : Rue 12, Godomey" className="h-11" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="id-city">Ville / commune</Label>
+              <Input id="id-city" value={idCity} onChange={(e) => setIdCity(e.target.value)} placeholder="Ex : Abomey-Calavi" className="h-11" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="id-country">Pays</Label>
+              <Input id="id-country" value={idCountry} onChange={(e) => setIdCountry(e.target.value)} className="h-11" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="id-doctype">Type de piece</Label>
+              <select id="id-doctype" value={idDocType} onChange={(e) => setIdDocType(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium">
+                <option value="CNI">CNI - Carte identite nationale</option>
+                <option value="CIP">CIP - Certificat Identification Personnelle</option>
+                <option value="ACTE_NAISSANCE">Acte de naissance</option>
+                <option value="PASSEPORT">Passeport</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="id-file">Piece (PDF/JPG/PNG, max 5 Mo)</Label>
+              <Input id="id-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setIdFile(e.target.files?.[0] ?? null)} className="h-11" />
+            </div>
+            {identity?.identityStatus === "REJECTED" && identity?.identityRejectReason && (
+              <p className="md:col-span-2 rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm font-medium text-rose-800">
+                Piece refusee : {identity.identityRejectReason}. Deposez une piece lisible.
+              </p>
+            )}
+            <div className="md:col-span-2">
+              <Button onClick={handleIdentitySubmit} disabled={isIdentitySaving} className="h-11 bg-brand hover:bg-brand-dark font-bold">
+                {isIdentitySaving ? "Envoi..." : "Envoyer pour verification"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
 
       {/* Section Sécurité */}
       <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">

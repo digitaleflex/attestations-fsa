@@ -30,6 +30,8 @@ type Profile = {
   fsaCode?: string | null;
   birthDate?: string | null;
   birthPlace?: string | null;
+  identityStatus?: string | null;
+  identityRejectReason?: string | null;
   reclamations?: unknown[];
   formation?: { id?: string | null; name?: string | null } | null;
 };
@@ -201,6 +203,8 @@ export default function UserDashboardPage() {
     birthPlace: profile.birthPlace,
     correctionPending: (profile.reclamations?.length ?? 0) > 0,
     unreadAnnouncements: dashboardData?.notifications?.unreadCount ?? unread.length,
+    identityStatus: (profile as { identityStatus?: string | null }).identityStatus ?? null,
+    identityRejectReason: (profile as { identityRejectReason?: string | null }).identityRejectReason ?? null,
   });
 
   return (

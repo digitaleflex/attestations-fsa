@@ -6,6 +6,7 @@ import { emailService } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
 import { createAuditLog } from '@/lib/audit';
 import { applyRateLimit } from '@/lib/rate-limit';
+import { sanitizeInput } from '@/lib/sanitization';
 import { getStorage } from '@/lib/storage';
 import { requireOwnedObject } from '@/lib/storage/registry';
 import { MAX_FILE_SIZE } from '@/lib/storage/validation';
@@ -69,7 +70,12 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Requête invalide", details: parsed.error.flatten() }, { status: 400 });
   }
-  const { title, message, formationId, userIds, sendEmail, attachmentKey, attachmentName } = parsed.data;
+  // Assainit avant stockage (XSS stocké) et envoi e-mail.
+  const rawTitle = parsed.data.title;
+  const rawMessage = parsed.data.message;
+  const { formationId, userIds, sendEmail, attachmentKey, attachmentName } = parsed.data;
+  const title = sanitizeInput(rawTitle);
+  const message = sanitizeInput(rawMessage);
 
   try {
     interface TargetUser {
@@ -89,6 +95,20 @@ export async function POST(request: Request) {
 
     if (users.length === 0) {
       return NextResponse.json({ error: "Aucun candidat trouvé pour cette sélection" }, { status: 404 });
+    }
+
+    // Plafond anti-blast-radius sur les envois larges (non ciblés) : au-delà,
+    // l'admin affine la sélection (formation ou liste de 50 max).
+    const MAX_BULK_RECIPIENTS = 2000;
+    if (!targeted && users.length > MAX_BULK_RECIPIENTS) {
+      return NextResponse.json(
+        {
+          error: "Sélection trop large",
+          code: "BULK_TOO_LARGE",
+          message: `Sélectionnez une formation ou une liste ciblée : l'envoi groupé est limité à ${MAX_BULK_RECIPIENTS} destinataires (${users.length} trouvés).`,
+        },
+        { status: 400 },
+      );
     }
 
     // Pièce jointe : objet `temporary` appartenant à l'admin, PDF ≤ 5 Mo.

@@ -72,9 +72,9 @@ export function VirtualUserTable({
   return (
     <Card className="bg-white dark:bg-slate-900 hidden lg:block overflow-hidden">
       <div className="overflow-x-auto">
-        <div className="min-w-[1080px]">
-          <div className="flex items-center border-b bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-            <div className="w-14">
+        <div className="min-w-[1080px]" role="table" aria-label="Liste des apprenants">
+          <div role="row" className="flex items-center border-b bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+            <div className="w-14" role="columnheader">
               <RowCheckbox
                 checked={allVisibleSelected}
                 indeterminate={someVisibleSelected}
@@ -82,14 +82,14 @@ export function VirtualUserTable({
                 label="Tout sélectionner"
               />
             </div>
-            <div className="flex-1"><SortButton field="name" label="Nom" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
-            <div className="hidden 2xl:block flex-1"><SortButton field="email" label="Email" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
-            <div className="w-24">Statut</div>
-            <div className="w-24">Rôle</div>
-            <div className="w-24">Vérifié</div>
-            <div className="w-28"><SortButton field="createdAt" label="Inscrit le" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
-            <div className="hidden xl:block w-28"><SortButton field="updatedAt" label="Activité" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
-            <div className="w-32 text-right">Actions</div>
+            <div className="flex-1" role="columnheader"><SortButton field="name" label="Nom" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
+            <div className="hidden 2xl:block flex-1" role="columnheader"><SortButton field="email" label="Email" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
+            <div className="w-24" role="columnheader">Statut</div>
+            <div className="w-24" role="columnheader">Rôle</div>
+            <div className="w-24" role="columnheader">Vérifié</div>
+            <div className="w-28" role="columnheader"><SortButton field="createdAt" label="Inscrit le" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
+            <div className="hidden xl:block w-28" role="columnheader"><SortButton field="updatedAt" label="Activité" sort={sort as SortField} direction={direction as SortDirection} onToggle={onToggleSort as (f: SortField) => void} /></div>
+            <div className="w-32 text-right" role="columnheader">Actions</div>
           </div>
 
           <div ref={parentRef} style={{ height: "600px", overflow: "auto" }}>
@@ -108,18 +108,21 @@ export function VirtualUserTable({
                       width: "100%",
                       transform: `translateY(${vi.start}px)`,
                     }}
+                    role="row"
+                    aria-rowindex={vi.index + 2}
+                    aria-selected={selectedIds.includes(u.id)}
                     className="flex items-center border-b px-2 py-2 hover:bg-slate-50/60 dark:hover:bg-slate-800/60"
                     data-selected={selectedIds.includes(u.id) || undefined}
                   >
-                    <div className="w-14">
+                    <div className="w-14" role="gridcell">
                       <RowCheckbox
                         checked={selectedIds.includes(u.id)}
                         onChange={(checked) => onToggleOne(u.id, checked)}
                         label={`Sélectionner ${u.name || u.email || "cet utilisateur"}`}
                       />
                     </div>
-                    <div className="flex-1 font-medium">
-                      <span className="flex items-center gap-2.5" title={u.email || undefined}>
+                    <div className="flex-1 font-medium" role="gridcell">
+                      <span className="flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand-dark"
@@ -127,15 +130,19 @@ export function VirtualUserTable({
                           {initialsOf(u)}
                         </span>
                         {u.name || "-"}
+                        <span className="sr-only">{u.email || ""}</span>
                       </span>
                     </div>
-                    <div className="hidden 2xl:block flex-1 max-w-56 truncate" title={u.email || undefined}>{u.email || "-"}</div>
-                    <div className="w-24 whitespace-nowrap"><StatusBadge status={u.status} /></div>
-                    <div className="w-24 whitespace-nowrap"><RoleBadge role={u.role} /></div>
-                    <div className="w-24 whitespace-nowrap"><VerifiedBadge verified={Boolean(u.emailVerified)} /></div>
-                    <div className="w-28 text-sm text-slate-500">{formatDate(u.createdAt, "-")}</div>
-                    <div className="hidden xl:block w-28 text-sm text-slate-500" title={formatDateTime(u.updatedAt, "-")}>{formatDate(u.updatedAt, "-")}</div>
-                    <div className="w-32 text-right">
+                    <div className="hidden 2xl:block flex-1 max-w-56 truncate" role="gridcell">{u.email || "-"}</div>
+                    <div className="w-24 whitespace-nowrap" role="gridcell"><StatusBadge status={u.status} /></div>
+                    <div className="w-24 whitespace-nowrap" role="gridcell"><RoleBadge role={u.role} /></div>
+                    <div className="w-24 whitespace-nowrap" role="gridcell"><VerifiedBadge verified={Boolean(u.emailVerified)} /></div>
+                    <div className="w-28 text-sm text-slate-500" role="gridcell">{formatDate(u.createdAt, "-")}</div>
+                    <div className="hidden xl:block w-28 text-sm text-slate-500" role="gridcell">
+                      {formatDate(u.updatedAt, "-")}
+                      <span className="sr-only">{formatDateTime(u.updatedAt, "-")}</span>
+                    </div>
+                    <div className="w-32 text-right" role="gridcell">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"

@@ -153,8 +153,8 @@ export default function AdminExamsPage() {
         title="Gestion des examens"
         description="Créez, planifiez et suivez les épreuves académiques"
         action={
-          <Link href="/admin/exams/new">
-            <Button className="gap-2 bg-brand hover:bg-brand-dark text-white font-bold px-6 rounded-xl">
+          <Link href="/admin/exams/new" className="block w-full sm:w-auto">
+            <Button className="gap-2 bg-brand hover:bg-brand-dark text-white font-bold px-6 rounded-xl min-h-11 w-full sm:w-auto">
               <Plus className="w-5 h-5" aria-hidden="true" />
               Nouvel examen
             </Button>

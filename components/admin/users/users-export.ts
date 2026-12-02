@@ -1,6 +1,3 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import type { User } from "@/types";
 import { formatDate } from "@/lib/admin/format";
@@ -41,7 +38,12 @@ export function exportUsersCSV(users: User[]) {
   toast.success("Export CSV généré");
 }
 
-export function exportUsersPDF(users: User[]) {
+export async function exportUsersPDF(users: User[]) {
+  // Chargement différé : jspdf (~350 ko) hors du bundle initial.
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const doc = new jsPDF();
   doc.setFontSize(16);
   doc.text("Liste des apprenants", 14, 15);
@@ -61,12 +63,14 @@ export function exportUsersPDF(users: User[]) {
 const BOLD = { font: { bold: true } };
 
 /** Les styles de cellule SheetJS (`s`) ne figurent pas dans le type `CellObject` d'origine. */
-function boldCell(ws: XLSX.WorkSheet, ref: string) {
-  const cell = ws[ref] as (XLSX.CellObject & { s?: typeof BOLD }) | undefined;
+function boldCell(ws: import("xlsx").WorkSheet, ref: string) {
+  const cell = ws[ref] as (import("xlsx").CellObject & { s?: typeof BOLD }) | undefined;
   if (cell) cell.s = BOLD;
 }
 
-export function exportUsersExcel(users: User[], stats: UsersStats) {
+export async function exportUsersExcel(users: User[], stats: UsersStats) {
+  // Chargement différé : xlsx (~1 Mo) hors du bundle initial.
+  const XLSX = await import("xlsx");
   // Feuille 1 : Apprenants
   const rows: ExportRow[] = users.map((u) => ({
     ...toRow(u),

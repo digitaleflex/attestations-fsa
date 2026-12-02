@@ -193,13 +193,14 @@ export function UserDetailDialog({
             <Button
               variant="outline"
               onClick={() => setViewTab(viewTab === "INFO" ? "AUDIT" : "INFO")}
+              aria-expanded={viewTab === "AUDIT"}
               className={`h-12 rounded-2xl text-xs font-bold gap-2 transition-all ${
                 viewTab === "AUDIT"
                   ? "border-brand bg-brand text-white shadow-lg hover:bg-brand"
                   : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
               }`}
             >
-              <Activity className={`h-4 w-4 ${viewTab === "AUDIT" ? "text-white" : "text-slate-500"}`} />
+              <Activity className={`h-4 w-4 ${viewTab === "AUDIT" ? "text-white" : "text-slate-500"}`} aria-hidden="true" />
               {viewTab === "AUDIT" ? "Voir Profil Complet" : "Historique d'Audit"}
             </Button>
           </div>
