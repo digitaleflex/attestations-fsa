@@ -169,6 +169,7 @@ describe("PATCH /api/admin/users/[id]/identity — décision", () => {
       where: { id: "user-1" },
       data: {
         identityStatus: "REJECTED",
+        identityVerifiedAt: null,
         identityRejectReason: "La photo de la pièce est illisible.",
       },
     });
