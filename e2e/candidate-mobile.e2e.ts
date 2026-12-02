@@ -22,6 +22,8 @@ test.describe("Parcours candidat mobile", () => {
 
     await nav.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/\/attestations$/);
-    await expect(page.getByRole("heading", { name: "Mes attestations" })).toBeVisible();
+    // « Mes attestations » est un onglet (role="tab"), pas un titre : la
+    // page n'a pas de h1 portant ce libellé.
+    await expect(page.getByRole("tab", { name: "Mes attestations" })).toBeVisible();
   });
 });
