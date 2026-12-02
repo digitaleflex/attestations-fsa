@@ -52,6 +52,7 @@ function stubSubmission(overrides: Record<string, unknown> = {}) {
         part1Enabled: true,
         part2Enabled: false,
         part3Enabled: false,
+        internshipEnabled: true,
         totalPoints: 20,
       },
       ...overrides,
