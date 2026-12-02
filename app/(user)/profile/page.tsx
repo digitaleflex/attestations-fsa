@@ -448,7 +448,7 @@ export default function UserProfilePage() {
               />
             </label>
             {avatarUrl && (
-              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-white/70 underline underline-offset-2 hover:text-white">
+              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-white underline underline-offset-2 hover:text-white/90">
                 Supprimer
               </button>
             )}
