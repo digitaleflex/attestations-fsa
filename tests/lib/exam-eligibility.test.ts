@@ -99,6 +99,33 @@ describe("checkExamEligibility", () => {
     ).resolves.toMatchObject({ eligible: false });
   });
 
+  it("dispense l'identité quand l'examen l'autorise (inscription toujours exigée)", async () => {
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" });
+    await expect(
+      checkExamEligibility({
+        userId: "user-1",
+        examId: "official-1",
+        examType: "OFFICIAL",
+        requireIdentityVerification: false,
+      }),
+    ).resolves.toMatchObject({ eligible: false, code: "EXAM_NOT_ENROLLED" });
+    // Pas de lecture d'identité : seul l'enrollment est contrôlé.
+    expect(db.enrollmentFindUnique).toHaveBeenCalled();
+  });
+
+  it("accepte un OFFICIAL dispensé avec inscription ACTIVE, identité non vérifiée", async () => {
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" });
+    db.enrollmentFindUnique.mockResolvedValue({ id: "e1", status: "ACTIVE" });
+    await expect(
+      checkExamEligibility({
+        userId: "user-1",
+        examId: "official-1",
+        examType: "OFFICIAL",
+        requireIdentityVerification: false,
+      }),
+    ).resolves.toEqual({ eligible: true });
+  });
+
   it("accepte MOCK sans requête d'enrollment", async () => {
     await expect(
       checkExamEligibility({

@@ -61,6 +61,10 @@ export interface ExamFormData {
   parts: Part[];
   randomizeQuestions?: boolean;
   showResults?: boolean;
+  /** Dispense de vérification d'identité (défaut : exigée). */
+  requireIdentityVerification?: boolean;
+  /** Correction auto Partie 1 QCM (défaut : oui). */
+  part1AutoGrade?: boolean;
 }
 
 export const DEFAULT_PARTS: Part[] = [

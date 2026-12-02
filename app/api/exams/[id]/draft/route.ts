@@ -42,6 +42,8 @@ async function ensureEligible(request: Request, examId: string, userId: string) 
       select: {
         id: true,
         type: true,
+        requireIdentityVerification: true,
+        part1AutoGrade: true,
         status: true,
         scheduledAt: true,
         opensOn: true,
@@ -63,6 +65,7 @@ async function ensureEligible(request: Request, examId: string, userId: string) 
     examId: exam.id,
     examType: exam.type,
     isAdmin: adminUser !== null,
+    requireIdentityVerification: exam.requireIdentityVerification !== false,
   });
   return eligibility.eligible
     ? null

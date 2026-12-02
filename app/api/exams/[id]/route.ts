@@ -42,6 +42,8 @@ export async function GET(
         duration: true,
         formationId: true,
         type: true,
+        requireIdentityVerification: true,
+        part1AutoGrade: true,
         scheduledAt: true,
         opensOn: true,
         passingScore: true,
@@ -113,6 +115,7 @@ export async function GET(
         examId: exam.id,
         examType: exam.type,
         isAdmin: adminUser !== null,
+        requireIdentityVerification: exam.requireIdentityVerification !== false,
       });
       if (!eligibility.eligible) {
         return enrollmentForbiddenResponse(eligibility);
@@ -154,6 +157,8 @@ export async function PATCH(
       passingScore,
       randomizeQuestions,
       showResults,
+      requireIdentityVerification,
+      part1AutoGrade,
       type
     } = body;
 
@@ -243,6 +248,8 @@ export async function PATCH(
         passingScore: (passingScore !== undefined && passingScore !== null) ? parseInt(passingScore.toString()) : undefined,
         randomizeQuestions: randomizeQuestions === true,
         showResults: showResults === true,
+        requireIdentityVerification: requireIdentityVerification === false ? false : requireIdentityVerification === true ? true : undefined,
+        part1AutoGrade: part1AutoGrade === false ? false : part1AutoGrade === true ? true : undefined,
         type: type || undefined,
         totalPoints: Math.round(totalPoints),
         part1Enabled: enabledParts.some(p => p.type === "QCM"),

@@ -35,22 +35,27 @@ export async function checkExamEligibility(input: {
   examId: string;
   examType: "OFFICIAL" | "MOCK";
   isAdmin?: boolean;
+  /** Dispense par examen (défaut : exigée). */
+  requireIdentityVerification?: boolean;
 }): Promise<ExamEligibility> {
   if (input.isAdmin === true || input.examType === "MOCK") {
     return { eligible: true };
   }
 
-  // Identité vérifiée exigée pour tout OFFICIAL (CNI/CIP/Acte).
-  const identity = await prisma.user.findUnique({
-    where: { id: input.userId },
-    select: { identityStatus: true },
-  });
-  if (identity?.identityStatus !== "VERIFIED") {
-    return {
-      eligible: false,
-      code: "IDENTITY_NOT_VERIFIED",
-      message: "Faites vérifier votre identité (adresse + CNI/CIP/acte de naissance) dans votre profil avant l'épreuve officielle.",
-    };
+  // Identité vérifiée exigée pour tout OFFICIAL (CNI/CIP/Acte), sauf
+  // dispense explicite par examen (`requireIdentityVerification: false`).
+  if (input.requireIdentityVerification !== false) {
+    const identity = await prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { identityStatus: true },
+    });
+    if (identity?.identityStatus !== "VERIFIED") {
+      return {
+        eligible: false,
+        code: "IDENTITY_NOT_VERIFIED",
+        message: "Faites vérifier votre identité (adresse + CNI/CIP/acte de naissance) dans votre profil avant l'épreuve officielle.",
+      };
+    }
   }
 
   const enrollment = await prisma.examEnrollment.findUnique({

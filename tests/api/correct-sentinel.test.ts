@@ -238,3 +238,60 @@ describe("POST /api/admin/submissions/[id]/correct — transitions et barème (#
     );
   });
 });
+
+describe("POST /api/admin/submissions/[id]/correct — Partie 1 manuelle (auto désactivée)", () => {
+  const manualExam = {
+    id: "exam-1",
+    title: "Examen FSA",
+    type: "OFFICIAL",
+    part1Enabled: true,
+    part1AutoGrade: false,
+    part2Enabled: false,
+    part3Enabled: false,
+    part1Points: 20,
+    part2Points: 0,
+    part3Points: 0,
+    passingScore: 50,
+  };
+
+  it("400 si la Partie 1 n'est pas notée en première correction", async () => {
+    db.sessionFindUnique.mockResolvedValue(
+      makeSubmission({ exam: manualExam }),
+    );
+
+    const res = await callCorrect({});
+    const json = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(json.error).toMatch(/Partie 1 non corrigée/);
+    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    expect(deps.issueExamAttestation).not.toHaveBeenCalled();
+  });
+
+  it("200 avec une Partie 1 notée manuellement (barème respecté)", async () => {
+    db.sessionFindUnique.mockResolvedValue(
+      makeSubmission({ exam: manualExam }),
+    );
+
+    const res = await callCorrect({ part1Score: 15 });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "GRADED", scorePart1: 15 }),
+      }),
+    );
+    expect(json.submission.scorePart1).toBe(15);
+  });
+
+  it("400 si la Partie 1 manuelle dépasse le barème", async () => {
+    db.sessionFindUnique.mockResolvedValue(
+      makeSubmission({ exam: manualExam }),
+    );
+
+    const res = await callCorrect({ part1Score: 999 });
+    expect(res.status).toBe(400);
+    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+  });
+});

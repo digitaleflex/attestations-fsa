@@ -10,6 +10,8 @@ const ExamSchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED']).default('DRAFT'),
   type: z.enum(['OFFICIAL', 'MOCK']).default('OFFICIAL'),
   scheduledAt: z.string().optional().nullable(),
+  requireIdentityVerification: z.boolean().default(true),
+  part1AutoGrade: z.boolean().default(true),
   parts: z.array(z.object({
     title: z.string(),
     type: z.string(),
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Entrée invalide', details: parse.error.issues }, { status: 400 });
     }
 
-    const { title, description, status, type, scheduledAt, parts } = parse.data;
+    const { title, description, status, type, scheduledAt, parts, requireIdentityVerification, part1AutoGrade } = parse.data;
 
     const exam = await prisma.exam.create({
       data: {
@@ -79,6 +81,8 @@ export async function POST(request: NextRequest) {
         description,
         status,
         type,
+        requireIdentityVerification,
+        part1AutoGrade,
         scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
         // #130 m5 — champs legacy calculés depuis les parts réelles (pas 20/40/40)
         part1Enabled: parts.some((p) => p.type === "QCM"),

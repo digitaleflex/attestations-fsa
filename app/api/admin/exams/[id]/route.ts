@@ -111,6 +111,8 @@ export async function PATCH(
       passingScore,
       randomizeQuestions,
       showResults,
+      requireIdentityVerification,
+      part1AutoGrade,
       type,
     } = body;
 
@@ -133,6 +135,8 @@ export async function PATCH(
       "passingScore",
       "randomizeQuestions",
       "showResults",
+      "requireIdentityVerification",
+      "part1AutoGrade",
       "type",
     ] as const;
     if (
@@ -240,6 +244,8 @@ export async function PATCH(
         // #130 m6 — PATCH partiel : ne pas écraser les booléens absents du body
         randomizeQuestions: randomizeQuestions === undefined ? undefined : randomizeQuestions === true,
         showResults: showResults === undefined ? undefined : showResults === true,
+        requireIdentityVerification: requireIdentityVerification === undefined ? undefined : requireIdentityVerification !== false,
+        part1AutoGrade: part1AutoGrade === undefined ? undefined : part1AutoGrade !== false,
         type: type || undefined,
         totalPoints: Math.round(totalPoints),
         part1Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "QCM"),

@@ -67,6 +67,14 @@ Contrôlé sur les **quatre** points d'entrée du flux : `GET /api/exams/[id]`,
 | `OFFICIAL` | admin | — | autorisé (contournement **explicite**, `isAdmin: true`) |
 | `MOCK` | candidat | — | autorisé, **sans lecture de l'inscription** |
 
+L'identité vérifiée (`VERIFIED`) est exigée **avant** l'inscription pour tout
+`OFFICIAL`, sauf dispense : `Exam.requireIdentityVerification = false`
+(case « Identité vérifiée exigée » décochée) saute uniquement le contrôle
+d'identité — l'inscription reste exigée. Ni les `MOCK` ni les admins ne sont
+concernés. Même logique côté correction Partie 1 : `Exam.part1AutoGrade =
+false` désactive la correction automatique du QCM (la note Partie 1 devient
+exigible en première correction, comme Parties 2/3).
+
 ### Comportement MOCK (documenté)
 
 Un examen `MOCK` est un entraînement : il reste ouvert à tous les candidats

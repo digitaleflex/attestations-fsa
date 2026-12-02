@@ -45,6 +45,8 @@ export async function POST(
         status: true,
         duration: true,
         type: true,
+        requireIdentityVerification: true,
+        part1AutoGrade: true,
         scheduledAt: true,
         opensOn: true,
       },
@@ -70,6 +72,7 @@ export async function POST(
       examId: exam.id,
       examType: exam.type,
       isAdmin: adminUser !== null,
+      requireIdentityVerification: exam.requireIdentityVerification !== false,
     });
     if (!eligibility.eligible) {
       return enrollmentForbiddenResponse(eligibility);
