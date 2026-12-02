@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Permet de relancer la CI sur une branche sans nouveau commit (utile quand
+  # GitHub n'a pas émis l'événement pull_request).
+  workflow_dispatch:
 
 jobs:
   quality:
