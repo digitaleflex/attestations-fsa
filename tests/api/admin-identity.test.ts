@@ -24,6 +24,7 @@ vi.mock("@/lib/prisma", () => ({
       findMany: db.userFindMany,
       findUnique: db.userFindUnique,
       update: db.userUpdate,
+      count: vi.fn(async () => 0),
     },
     examSession: {
       findMany: db.sessionFindMany,
@@ -47,9 +48,9 @@ import { GET } from "../../app/api/admin/identity/route";
 import { PATCH } from "../../app/api/admin/users/[id]/identity/route";
 import { makeRequest } from "../helpers/request";
 
-function callGet(status = "PENDING") {
+function callGet(status = "PENDING", extra = "") {
   return GET(
-    new Request(`http://localhost/api/admin/identity?status=${status}`),
+    new Request(`http://localhost/api/admin/identity?status=${status}${extra}`),
   );
 }
 
@@ -132,6 +133,53 @@ describe("GET /api/admin/identity — file de revue", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.users[0].previewUrl).toBeNull();
+    expect(body.users[0].hasDocument).toBe(true);
+    expect(body.users[0].previewError).toBe(true);
+  });
+
+  it("file À vérifier : seuls les vrais dépôts (jamais les comptes jamais déposés)", async () => {
+    db.userFindMany.mockResolvedValue([] as never);
+
+    const res = await callGet("PENDING");
+    expect(res.status).toBe(200);
+    // Le statut par défaut en base est PENDING : sans ce filtre, chaque
+    // compte jamais déposé polluait la file avec « Aperçu indisponible ».
+    expect(db.userFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ identitySubmittedAt: { not: null } }),
+      }),
+    );
+    const body = await res.json();
+    expect(body.total).toBeDefined();
+  });
+
+  it("recherche par nom ou e-mail", async () => {
+    db.userFindMany.mockResolvedValue([] as never);
+
+    const res = await callGet("PENDING", "&q=alice");
+    expect(res.status).toBe(200);
+    expect(db.userFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            { name: { contains: "alice", mode: "insensitive" } },
+            { email: { contains: "alice", mode: "insensitive" } },
+          ]),
+        }),
+      }),
+    );
+  });
+
+  it("sans pièce : hasDocument faux, sans tentative de signature", async () => {
+    db.userFindMany.mockResolvedValue([
+      { id: "user-9", name: "Sans pièce", identityDocKey: null, identityStatus: "VERIFIED" },
+    ] as never);
+
+    const res = await callGet("VERIFIED");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.users[0]).toMatchObject({ hasDocument: false, previewUrl: null, previewError: false });
+    expect(db.getSignedUrl).not.toHaveBeenCalled();
   });
 });
 
