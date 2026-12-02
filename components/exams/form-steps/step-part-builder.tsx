@@ -33,6 +33,7 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
       text: "",
       type,
       points: part.type === 'QCM' ? 2 : 10,
+      isRequired: true,
       options: type === 'SINGLE_CHOICE' ? [
         { text: "", isCorrect: true },
         { text: "", isCorrect: false }
@@ -220,6 +221,16 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                           className="w-14 h-6 text-center text-xs font-bold"
                         />
                       </div>
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={q.isRequired !== false}
+                          onChange={(e) => updateQuestion(qIdx, { isRequired: e.target.checked })}
+                          className="h-4 w-4 shrink-0 accent-brand"
+                          aria-label={`Question ${qIdx + 1} obligatoire`}
+                        />
+                        Obligatoire
+                      </label>
                     </div>
                   </div>
                   <Button

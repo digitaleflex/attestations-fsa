@@ -335,8 +335,8 @@ export default function AdminExamsPage() {
                                   <p className="font-bold text-slate-900 dark:text-slate-100 leading-tight">{exam.title}</p>
                                   <p className="text-xs font-bold text-slate-400 mt-1 italic flex items-center gap-2">
                                      <Users className="w-3 h-3" /> {exam._count.sessions} candidats {exam.session && `• SESSION ${exam.session}`}
-                                     <Badge variant="outline" className={`${exam.type === 'MOCK' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-amber-50 text-amber-600 border-amber-100'} p-0 px-1.5 text-xs h-4 font-bold`}>
-                                       {exam.type === 'MOCK' ? 'BLANC' : 'OFFICIEL'}
+                                     <Badge variant="outline" title={exam.type === 'MOCK' ? "Épreuve d'entraînement : ne délivre pas d'attestation" : "Épreuve officielle : peut délivrer une attestation"} className={`${exam.type === 'MOCK' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-amber-50 text-amber-600 border-amber-100'} p-0 px-1.5 text-xs h-4 font-bold`}>
+                                       {exam.type === 'MOCK' ? 'ENTRAÎNEMENT' : 'OFFICIELLE'}
                                      </Badge>
                                   </p>
                                </div>

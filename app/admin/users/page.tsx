@@ -350,8 +350,22 @@ export default function AdminUsersPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard title="Total apprenants" value={stats.total} icon={Users} color="brand" />
         <StatCard title="Comptes actifs" value={stats.active} icon={CheckCircle2} color="success" />
-        <StatCard title="Comptes vérifiés" value={stats.verified} icon={ShieldCheck} color="success" />
-        <StatCard title="Non vérifiés" value={stats.unverified} icon={AlertTriangle} color="warning" />
+        <StatCard
+          title="Comptes vérifiés"
+          value={stats.verified}
+          icon={ShieldCheck}
+          color="success"
+          onSelect={() => updateFilters({ verified: "true" })}
+          selected={filters.verified === "true"}
+        />
+        <StatCard
+          title="Non vérifiés"
+          value={stats.unverified}
+          icon={AlertTriangle}
+          color="warning"
+          onSelect={() => updateFilters({ verified: "false" })}
+          selected={filters.verified === "false"}
+        />
       </div>
 
       <UserCreateDialog

@@ -7,6 +7,8 @@ export interface Question {
   id: string;
   text: string;
   options?: QuestionOption[];
+  /** Question facultative si false ; obligatoire par défaut. */
+  isRequired?: boolean | null;
 }
 
 export interface ExamPart {

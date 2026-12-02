@@ -78,6 +78,7 @@ export async function GET(
                 type: true,
                 points: true,
                 order: true,
+                isRequired: true,
                 // ⚠️ isCorrect / feedback NEVER exposed to candidates
                 options: {
                   select: {
