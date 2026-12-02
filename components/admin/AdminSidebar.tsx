@@ -33,6 +33,7 @@ import {
   LogOut,
   Mail,
   Settings,
+  ShieldCheck,
   User,
   Users,
   X,
@@ -79,6 +80,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Administration",
     links: [
+      { href: "/admin/identities", label: "Identités", icon: ShieldCheck, pendingKey: "identities" },
       { href: "/admin/attestations", label: "Attestations", icon: FileText, pendingKey: "attestations" },
       { href: "/admin/codes-fsa", label: "Codes FSA", icon: Key },
       { href: "/admin/reclamations", label: "Réclamations", icon: AlertCircle, pendingKey: "reclamations" },

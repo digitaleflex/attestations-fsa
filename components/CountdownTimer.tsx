@@ -40,6 +40,10 @@ export interface CountdownTimerProps {
   examDescription?: string | null;
   /** Durée en secondes. Masquée tant que l'examen n'est pas ouvert. */
   duration?: number | null;
+  /** État d'identité du candidat connecté ; `null` pour un visiteur anonyme. */
+  identityVerified?: boolean | null;
+  /** Un examen OFFICIEL exige une identité vérifiée avant démarrage. */
+  identityRequired?: boolean;
 }
 
 type Tone = "locked" | "soon" | "imminent" | "open";
@@ -175,6 +179,8 @@ export function CountdownTimer({
   examName,
   examDescription,
   duration,
+  identityVerified = null,
+  identityRequired = false,
 }: CountdownTimerProps) {
   // Un seul `now` par rendu : sans cela, l'ouverture peut tomber entre deux
   // appels et faire clignoter la carte.
@@ -191,6 +197,9 @@ export function CountdownTimer({
     schedule.phase === "ANNOUNCED" ? "Début de l'épreuve" : "Ouverture de l'épreuve",
   );
 
+  const identityBlocked =
+    identityRequired === true && identityVerified === false;
+  const canStart = schedule.canStart && !identityBlocked;
   const StatusIcon = STATUS_ICON[tone];
   const durationLabel = formatDurationMinutes(duration);
   const targetLabel =
@@ -326,7 +335,19 @@ export function CountdownTimer({
         {/* Action. Le lien n'existe qu'une fois le démarrage autorisé : le DOM
             ne doit jamais contenir `/exams/{id}` pour un examen verrouillé. */}
         <div className="border-t pt-4">
-          {schedule.canStart ? (
+          {identityBlocked ? (
+            <Link
+              href="/profile"
+              className={buttonVariants({
+                variant: "outline",
+                className: "h-12 w-full gap-2 rounded-xl border-brand/30 font-bold text-brand-dark",
+              })}
+              aria-label="Vérifier mon identité pour accéder à cette épreuve"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Vérifier mon identité
+            </Link>
+          ) : canStart ? (
             // Un lien, PAS un bouton imbriqué dans un lien : imbriquer deux
             // éléments interactifs produit un nœud que le clavier ne sait pas
             // focuser et que VoiceOver annonce deux fois. Le style vient de
@@ -356,9 +377,17 @@ export function CountdownTimer({
         </div>
 
         {/* Pourquoi c'est verrouillé — un bouton désactivé seul n'explique rien. */}
-        {!schedule.canStart && (
+        {!canStart && (
           <p id={`locked-${examId}`} className="text-xs leading-relaxed text-slate-500">
-            {schedule.phase === "ANNOUNCED" ? (
+            {identityBlocked ? (
+              <>
+                Votre identité doit être vérifiée avant de pouvoir démarrer cette
+                épreuve officielle.{" "}
+                <Link href="/profile" className="font-bold text-brand-dark underline underline-offset-4">
+                  Déposer ma pièce d&apos;identité
+                </Link>
+              </>
+            ) : schedule.phase === "ANNOUNCED" ? (
               <>
                 L&apos;épreuve est visible mais le démarrage est réservé à l&apos;heure
                 prévue du{" "}

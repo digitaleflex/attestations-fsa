@@ -9,6 +9,7 @@ import { onEmailVerified } from "@/lib/accounts/on-email-verified";
 import { createNotification } from "@/lib/notifications";
 import { VISIBLE_EXAM_STATUSES } from "@/lib/exams/availability";
 import { revokeUserSessions } from "@/lib/account-status";
+import { getStorage } from "@/lib/storage";
 import {
   grantExamEnrollment,
   revokeExamEnrollment,
@@ -189,6 +190,11 @@ export async function PATCH(
         role: true,
         email: true,
         emailVerified: true,
+        name: true,
+        birthDate: true,
+        birthPlace: true,
+        address: true,
+        identityStatus: true,
         examId: true,
         examScheduledAt: true,
       }
@@ -302,6 +308,35 @@ export async function PATCH(
     // vérification antérieure (la preuve d'origine garde sa date).
     if (data.verifyEmail === true && !currentUser.emailVerified) {
       updateData.emailVerified = new Date();
+    }
+
+    // Une identité déjà vérifiée ne reste pas VERIFIED si l'administration
+    // modifie elle-même un champ constitutif : la décision doit être reprise.
+    const sameDate = (a: Date | null | undefined, b: unknown) => {
+      if (!b) return a == null;
+      const parsed = b instanceof Date ? b : new Date(String(b));
+      if (Number.isNaN(parsed.getTime())) return false;
+      return Boolean(
+        a &&
+          a.getFullYear() === parsed.getFullYear() &&
+          a.getMonth() === parsed.getMonth() &&
+          a.getDate() === parsed.getDate(),
+      );
+    };
+    const adminIdentityChanged =
+      currentUser.identityStatus === "VERIFIED" &&
+      Boolean(
+        (data.name !== undefined && data.name !== currentUser.name) ||
+        (data.birthPlace !== undefined && data.birthPlace !== currentUser.birthPlace) ||
+        (data.address !== undefined && data.address !== currentUser.address) ||
+        (data.birthDate !== undefined && !sameDate(currentUser.birthDate, data.birthDate)),
+      );
+    if (adminIdentityChanged) {
+      updateData.identityStatus = "PENDING";
+      updateData.identityVerifiedAt = null;
+      updateData.identitySubmittedAt = new Date();
+      updateData.identityRejectReason =
+        "Informations d'identité modifiées par l'administration : nouvelle vérification requise.";
     }
     if (touchesExam) {
       if (resolvedExamId !== undefined) updateData.examId = resolvedExamId;
@@ -570,10 +605,22 @@ const ANONYMIZATION_DATA = {
   image: null,
   password: null,
   address: null,
+  addressStreet: null,
+  addressCity: null,
+  addressCountry: null,
   birthDate: null,
   birthPlace: null,
   phone: null,
   gender: null,
+  identityDocType: null,
+  identityDocKey: null,
+  identitySubmittedAt: null,
+  identityVerifiedAt: null,
+  identityStatus: "REJECTED",
+  identityRejectReason: "Compte anonymisé (effacement RGPD)",
+  avatarKey: null,
+  fsaCode: null,
+  fsaCodeConfirmedAt: null,
   examId: null,
   examScheduledAt: null,
   formationId: null,
@@ -698,6 +745,24 @@ export async function DELETE(
         purgedVerifications = verifications?.count ?? 0;
       }
 
+      // 2.5 Purge des objets personnels (pièce d'identité, avatar, CV,
+      //    exports temporaires). Les PDF d'attestations restent probants et
+      //    ne sont jamais supprimés. Les clés sont retenues pour supprimer
+      //    les fichiers physiques APRÈS le commit.
+      const personalObjects = await tx.storedObject.findMany({
+        where: {
+          ownerUserId: id,
+          purpose: { in: ["identity", "avatar", "cv", "internship", "export", "temporary"] },
+        },
+        select: { key: true },
+      });
+      const purgedObjects = await tx.storedObject.deleteMany({
+        where: {
+          ownerUserId: id,
+          purpose: { in: ["identity", "avatar", "cv", "internship", "export", "temporary"] },
+        },
+      });
+
       // 3. Anonymisation de la ligne `User`. La ligne SURVIT : c'est la clé
       //    étrangère de l'historique probant (ExamSession / AuditLog /
       //    CorrectionRequest / Reclamation, toutes en RESTRICT).
@@ -736,6 +801,7 @@ export async function DELETE(
               accounts: purgedAccounts?.count ?? 0,
               twoFactors: purgedTwoFactors?.count ?? 0,
               emailVerifications: purgedVerifications,
+              storedObjects: purgedObjects?.count ?? 0,
             },
             preserved: {
               attestations: attestationsKept,
@@ -759,6 +825,7 @@ export async function DELETE(
           attestationsOfficiales: attestationsOfficial,
           examSessions: examSessionsKept,
         },
+        purgedObjectKeys: personalObjects.map((o: { key: string }) => o.key),
       };
     });
 
@@ -773,6 +840,18 @@ export async function DELETE(
         { error: "Impossible d'effacer le dernier administrateur actif." },
         { status: 409 }
       );
+    }
+
+    // Les métadonnées sont supprimées en base ; on nettoie aussi les fichiers
+    // physiques. Un échec de stockage ne doit pas annuler l'anonymisation :
+    // les clés ne sont plus référencées et aucun endpoint ne peut les signer.
+    const storage = getStorage();
+    for (const key of result.purgedObjectKeys) {
+      try {
+        await storage.delete(key);
+      } catch (storageError) {
+        console.error("[ADMIN] Purge stockage incomplète:", storageError);
+      }
     }
 
     // Aucune donnée personnelle en clair dans les journaux.

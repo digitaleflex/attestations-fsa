@@ -32,6 +32,7 @@ export async function GET(request: Request) {
         identityDocKey: true,
         identityStatus: true,
         identitySubmittedAt: true,
+        identityVerifiedAt: true,
         identityRejectReason: true,
       },
     });
@@ -46,7 +47,24 @@ export async function GET(request: Request) {
             previewUrl = null;
           }
         }
-        return { ...u, previewUrl };
+        // La clé de stockage reste interne : l'admin ne reçoit qu'une URL
+        // signée à durée courte, jamais un identifiant réutilisable.
+        return {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          birthDate: u.birthDate,
+          birthPlace: u.birthPlace,
+          addressStreet: u.addressStreet,
+          addressCity: u.addressCity,
+          addressCountry: u.addressCountry,
+          identityDocType: u.identityDocType,
+          identityStatus: u.identityStatus,
+          identitySubmittedAt: u.identitySubmittedAt,
+          identityVerifiedAt: u.identityVerifiedAt,
+          identityRejectReason: u.identityRejectReason,
+          previewUrl,
+        };
       })
     );
     return NextResponse.json({ users: rows, count: rows.length });
