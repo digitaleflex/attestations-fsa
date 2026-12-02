@@ -18,6 +18,7 @@ const db = vi.hoisted(() => ({
   sessionFindFirst: vi.fn(),
   sessionUpdateMany: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -32,6 +33,7 @@ vi.mock("@/lib/prisma", () => ({
       updateMany: db.sessionUpdateMany,
     },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 
@@ -144,6 +146,8 @@ beforeEach(() => {
     id: "enrollment-1",
     status: "ACTIVE",
   } as never);
+  // Identité vérifiée par défaut : on isole le contrôle testé de la vérification d'identité.
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
   db.examFindUnique.mockResolvedValue(openExam() as never);
   stubStartedSession();
 });

@@ -233,6 +233,34 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                   </Button>
                 </div>
 
+                {q.type === 'OPEN' && (
+                  <div className="pl-4 sm:pl-12 space-y-3">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                        <PenTool className="w-4 h-4" />
+                        Corrigé type (admin uniquement, jamais visible candidat)
+                      </Label>
+                      <Textarea
+                        placeholder="Réponse attendue, calcul détaillé, valeur et tolérance..."
+                        value={q.modelAnswer || ""}
+                        onChange={(e) => updateQuestion(qIdx, { modelAnswer: e.target.value })}
+                        className="min-h-[90px] bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900 rounded-xl resize-y text-sm font-medium"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        Consignes de notation (barème, tolérance, avis IC...)
+                      </Label>
+                      <Textarea
+                        placeholder="Ex : 1 pt calcul + 1 pt avis ; tolérance ±1% ; IC < 2 bon..."
+                        value={q.gradingNotes || ""}
+                        onChange={(e) => updateQuestion(qIdx, { gradingNotes: e.target.value })}
+                        className="min-h-[60px] rounded-xl resize-y text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {(q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE') && (
                   <div className="pl-4 sm:pl-12 space-y-2">
                     {q.options?.map((opt, oIdx) => (

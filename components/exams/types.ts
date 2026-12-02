@@ -15,6 +15,10 @@ export interface Question {
   points: number;
   order: number;
   options?: QuestionOption[];
+  // Corrigé type admin : réponse attendue + consignes de notation.
+  // Jamais exposé au candidat (routes candidat en select explicite).
+  modelAnswer?: string;
+  gradingNotes?: string;
 }
 
 export interface Part {

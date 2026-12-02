@@ -215,26 +215,26 @@ export default function CandidateAttestationsPage() {
         <TabsContent value="attestations" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="p-4 bg-white shadow-sm rounded-2xl border-none shadow-slate-200/50">
+              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200">
                 <p className="text-sm text-slate-500 font-medium">Total</p>
                 <p className="text-3xl font-black text-slate-800 tracking-tight">{data?.stats?.total || 0}</p>
               </Card>
-              <Card className="p-4 bg-white shadow-sm rounded-2xl border-none shadow-slate-200/50 border-l-4 border-l-emerald-500">
+              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-emerald-500">
                 <p className="text-sm text-slate-500 font-medium">Validées</p>
                 <p className="text-3xl font-black text-emerald-600 tracking-tight">{data?.stats?.validated || 0}</p>
               </Card>
-              <Card className="p-4 bg-white shadow-sm rounded-2xl border-none shadow-slate-200/50 border-l-4 border-l-amber-500">
+              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-amber-500">
                 <p className="text-sm text-slate-500 font-medium">En attente</p>
                 <p className="text-3xl font-black text-amber-600 tracking-tight">{data?.stats?.pending || 0}</p>
               </Card>
-              <Card className="p-4 bg-white shadow-sm rounded-2xl border-none shadow-slate-200/50 border-l-4 border-l-rose-500">
+              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500">
                 <p className="text-sm text-slate-500 font-medium">Rejetées</p>
                 <p className="text-3xl font-black text-rose-600 tracking-tight">{data?.stats?.rejected || 0}</p>
               </Card>
             </div>
 
             {/* Filters */}
-            <Card className="p-6 bg-white shadow-xl shadow-slate-200/50 rounded-3xl border-none">
+            <Card className="p-6 bg-white shadow-none rounded-xl border border-slate-200">
               <div className="flex items-center gap-2 mb-4">
                 <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
                 <span className="text-sm font-black uppercase tracking-widest text-slate-700">Filtres</span>
@@ -324,10 +324,10 @@ export default function CandidateAttestationsPage() {
             ) : (
               <div className="grid grid-cols-1 gap-6">
                 {filteredAttestations?.map((att) => (
-                  <Card key={att.id} className="p-6 bg-white shadow-lg shadow-slate-200/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden border-none rounded-[2rem] group">
+                  <Card key={att.id} className="p-6 bg-white shadow-none overflow-hidden border border-slate-200 rounded-xl group">
                     <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
                       <div className="flex items-start gap-5 flex-1 min-w-0 w-full">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center flex-shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+                        <div className="w-14 h-14 rounded-xl bg-brand flex items-center justify-center flex-shrink-0">
                           <Award className="w-7 h-7 text-white" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -357,7 +357,7 @@ export default function CandidateAttestationsPage() {
                           <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs font-medium text-slate-500 bg-slate-50 p-3 sm:p-2 sm:bg-transparent rounded-xl sm:rounded-none">
                             <div className="flex items-center gap-2">
                               <QrCode className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                              <span>Code: <span className="font-mono font-bold bg-white sm:bg-slate-100 px-2 py-1 rounded-md shadow-sm sm:shadow-none">{att.isLocked ? "••••-••••-••••" : att.code}</span></span>
+                              <span>Code: <span className="font-mono font-bold bg-slate-100 px-2 py-1 rounded-md">{att.isLocked ? "••••-••••-••••" : att.code}</span></span>
                             </div>
                             <span className="hidden sm:inline text-slate-500" aria-hidden="true">•</span>
                             <div className="flex items-center gap-2">
@@ -484,8 +484,8 @@ export default function CandidateAttestationsPage() {
         </TabsContent>
 
         <TabsContent value="releves" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="p-12 border-none shadow-xl shadow-slate-200/50 rounded-[2.5rem] bg-gradient-to-br from-brand/10 to-white flex flex-col items-center text-center">
-            <div className="w-24 h-24 rounded-[2rem] bg-brand/10 flex items-center justify-center mb-6 shadow-inner">
+          <Card className="p-12 border border-slate-200 shadow-none rounded-xl bg-brand/5 flex flex-col items-center text-center">
+            <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
               <FileSpreadsheet className="w-12 h-12 text-brand" />
             </div>
             <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Mes Relevés de Notes</h3>
@@ -493,7 +493,7 @@ export default function CandidateAttestationsPage() {
               Retrouvez ici tous vos relevés de notes détaillés par module pour chaque session d'examen.
             </p>
             <Link href="/exams">
-              <Button className="bg-brand hover:bg-brand-dark text-white rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-xs gap-3 shadow-lg shadow-brand/20 transition-all hover:-translate-y-1">
+              <Button className="bg-brand hover:bg-brand-dark text-white rounded-xl h-14 px-10 font-bold text-xs gap-3">
                 Accéder à mes épreuves <ChevronRight className="w-4 h-4" />
               </Button>
             </Link>
@@ -501,8 +501,8 @@ export default function CandidateAttestationsPage() {
         </TabsContent>
 
         <TabsContent value="resultats" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="p-12 border-none shadow-xl shadow-slate-200/50 rounded-[2.5rem] bg-gradient-to-br from-brand/10 to-white flex flex-col items-center text-center">
-            <div className="w-24 h-24 rounded-[2rem] bg-brand/10 flex items-center justify-center mb-6 shadow-inner">
+          <Card className="p-12 border border-slate-200 shadow-none rounded-xl bg-brand/5 flex flex-col items-center text-center">
+            <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
               <BarChart3 className="w-12 h-12 text-brand" />
             </div>
             <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Détail de mes Résultats</h3>
@@ -510,7 +510,7 @@ export default function CandidateAttestationsPage() {
               Consultez vos statistiques, votre progression et le détail de vos performances aux épreuves.
             </p>
             <Link href="/exams">
-              <Button className="bg-brand hover:bg-brand-dark text-white rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-xs gap-3 shadow-lg shadow-brand/20 transition-all hover:-translate-y-1">
+              <Button className="bg-brand hover:bg-brand-dark text-white rounded-xl h-14 px-10 font-bold text-xs gap-3">
                 Voir mes statistiques <ChevronRight className="w-4 h-4" />
               </Button>
             </Link>

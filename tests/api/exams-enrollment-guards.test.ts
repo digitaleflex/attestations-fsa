@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   sessionFindFirst: vi.fn(),
   sessionUpdateMany: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(async () => ({ identityStatus: "VERIFIED" })),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/lib/prisma", () => ({
       updateMany: db.sessionUpdateMany,
     },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 

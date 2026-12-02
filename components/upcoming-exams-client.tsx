@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SecondCountdown } from "@/components/SecondCountdown";
 
 type ScheduledExam = {
   id: string;
@@ -174,7 +175,7 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
       transition={{ duration: 0.4, delay: index * 0.1 }}
       className="group relative h-full"
     >
-      <div className="relative flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition duration-500 hover:border-brand/30 hover:shadow-xl sm:p-7">
+      <div className="relative flex h-full flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-none transition duration-300 hover:border-brand/40 sm:p-7">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Badge
             variant="outline"
@@ -213,7 +214,7 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
           )}
         </div>
 
-        <div className="mt-auto pt-6">
+        <div className="mt-auto border-t border-dashed border-slate-200 pt-6">
           {state === "OPEN" ? (
             <div className="space-y-3">
               <p className="rounded-2xl border border-brand/15 bg-brand/5 px-4 py-3 text-xs font-semibold leading-relaxed text-brand-muted">
@@ -240,31 +241,21 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
 }
 
 function CountdownDisplay({ targetDate }: { targetDate: string }) {
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, isPast: false });
+  const [isPast, setIsPast] = useState(
+    () => new Date(targetDate).getTime() - Date.now() <= 0,
+  );
 
   useEffect(() => {
-    const calculateTime = () => {
-      const diff = new Date(targetDate).getTime() - Date.now();
-
-      if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, isPast: true });
-        return;
+    const id = window.setInterval(() => {
+      if (new Date(targetDate).getTime() - Date.now() <= 0) {
+        setIsPast(true);
+        window.clearInterval(id);
       }
-
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
-        isPast: false,
-      });
-    };
-
-    calculateTime();
-    const interval = window.setInterval(calculateTime, 60_000);
-    return () => window.clearInterval(interval);
+    }, 1000);
+    return () => window.clearInterval(id);
   }, [targetDate]);
 
-  if (timeLeft.isPast) {
+  if (isPast) {
     return (
       <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
         La session vient d’ouvrir.
@@ -273,26 +264,6 @@ function CountdownDisplay({ targetDate }: { targetDate: string }) {
   }
 
   return (
-    <div aria-label="Temps restant avant l’ouverture">
-      <p className="mb-2 text-xs font-bold text-brand-muted">
-        Ouverture dans
-      </p>
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          [timeLeft.days, "jours"],
-          [timeLeft.hours, "heures"],
-          [timeLeft.minutes, "minutes"],
-        ].map(([value, unit]) => (
-          <div key={unit} className="rounded-xl border border-brand-line bg-brand-line/40 px-2 py-2.5 text-center">
-            <span className="block text-lg font-bold leading-none text-brand-ink">
-              {String(value).padStart(2, "0")}
-            </span>
-            <span className="mt-1 block text-xs font-bold text-brand-muted">
-              {unit}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <SecondCountdown target={targetDate} label="Ouverture dans" />
   );
 }

@@ -244,7 +244,7 @@ export default function ResultDetailPage() {
       {backButton}
 
       {/* Carte score principale */}
-      <Card className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-none overflow-hidden">
         <CardContent className="p-6 lg:p-8">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
             <div className="min-w-0">
@@ -343,7 +343,7 @@ export default function ResultDetailPage() {
             return (
               <Card
                 key={part.label}
-                className="rounded-2xl border border-slate-100 bg-white shadow-sm"
+                className="rounded-xl border border-slate-200 bg-white shadow-none"
               >
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-2">
@@ -378,7 +378,7 @@ export default function ResultDetailPage() {
       {gradesVisible && (data.internshipScore > 0 || (data.finalScore ?? 0) > 0) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {data.internshipScore > 0 && (
-            <Card className="rounded-2xl border border-slate-100 bg-white shadow-sm">
+            <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
               <CardContent className="p-5 flex items-center gap-4">
                 <div className="w-11 h-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center">
                   <Briefcase className="w-5 h-5" />
@@ -395,7 +395,7 @@ export default function ResultDetailPage() {
             </Card>
           )}
           {(data.finalScore ?? 0) > 0 && (
-            <Card className="rounded-2xl border border-slate-100 bg-white shadow-sm">
+            <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
               <CardContent className="p-5 flex items-center gap-4">
                 <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center", passed ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600")}>
                   {passed ? (
@@ -419,7 +419,7 @@ export default function ResultDetailPage() {
       )}
 
       {/* Dates */}
-      <Card className="rounded-2xl border border-slate-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
         <CardContent className="p-6">
           <h2 className="text-sm font-bold text-slate-500 mb-4 flex items-center gap-2">
             <CalendarDays className="w-4 h-4" /> Chronologie

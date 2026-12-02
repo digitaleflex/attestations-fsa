@@ -6,16 +6,20 @@ const db = vi.hoisted(() => ({
   formationCreate: vi.fn(),
   attestationCount: vi.fn(),
   attestationCreate: vi.fn(),
+  attestationFindMany: vi.fn(),
+  userFindUnique: vi.fn(),
   auditLogCreate: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     $queryRaw: async () => [{ nextval: BigInt(1) }],
+    user: { findUnique: db.userFindUnique },
     formation: { findFirst: db.formationFindFirst, findMany: db.formationFindMany, create: db.formationCreate },
     attestation: {
       count: db.attestationCount,
       create: db.attestationCreate,
+      findMany: db.attestationFindMany,
     },
     auditLog: { create: db.auditLogCreate },
   },
@@ -62,6 +66,8 @@ beforeEach(() => {
     name: "Pisciculture",
   } as never);
   db.attestationCount.mockResolvedValue(0);
+  db.attestationFindMany.mockResolvedValue([] as never);
+  db.userFindUnique.mockResolvedValue(null as never);
   db.attestationCreate.mockResolvedValue({
     id: "att-1",
     code: "FSA-2026-M09-00001-abcde",
@@ -129,6 +135,8 @@ describe("POST /api/attestations — formation #319", () => {
     db.formationFindFirst.mockResolvedValue(null as never);
     db.formationFindMany.mockResolvedValue([] as never);
     db.attestationCount.mockResolvedValue(0);
+    db.attestationFindMany.mockResolvedValue([] as never);
+    db.userFindUnique.mockResolvedValue(null as never);
     db.attestationCreate.mockResolvedValue({
       id: "att-1",
       code: "FSA-2026-M09-00001-abcde",
@@ -198,6 +206,87 @@ describe("POST /api/attestations — formation #319", () => {
     });
     expect(res.status).toBe(201);
     expect(db.formationCreate).not.toHaveBeenCalled();
+    expect(db.attestationCreate).toHaveBeenCalled();
+  });
+});
+
+// Anti-doublons : voie d'émission unique (`lib/attestations/emit.ts`).
+describe("POST /api/attestations — anti-doublons", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
+    db.formationFindFirst.mockResolvedValue({
+      id: "formation-1",
+      name: "Pisciculture",
+    } as never);
+    db.formationFindMany.mockResolvedValue([] as never);
+    db.userFindUnique.mockResolvedValue(null as never);
+    db.auditLogCreate.mockResolvedValue(undefined as never);
+    db.attestationCreate.mockResolvedValue({
+      id: "att-1",
+      code: "FSA-2026-M09-00002-abcde",
+    } as never);
+    process.env.CERT_SEAL_SECRET = "attestations-test-secret-0123456789abcdef";
+  });
+
+  afterEach(() => {
+    delete process.env.CERT_SEAL_SECRET;
+  });
+
+  const STAGE_BODY = {
+    ...CERT_BODY,
+    type: "STAGE",
+    stageHours: 120,
+    certificationScore: undefined,
+    certificationMention: undefined,
+  };
+
+  it("409 + code existant quand un document opposable existe déjà", async () => {
+    db.attestationFindMany.mockResolvedValue([
+      {
+        id: "att-old",
+        code: "FSA-2026-M09-00001-xxxxx",
+        status: "VALIDATED",
+        fullName: "Alice Doe",
+        birthDate: new Date("2000-01-01T00:00:00Z"),
+        birthPlace: "Cotonou",
+      },
+    ] as never);
+    const res = await callPost(STAGE_BODY);
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "ATTESTATION_DUPLICATE",
+      duplicateCode: "FSA-2026-M09-00001-xxxxx",
+    });
+    expect(db.attestationCreate).not.toHaveBeenCalled();
+  });
+
+  it("ne bloque pas sur un doublon révoqué (document non opposable)", async () => {
+    db.attestationFindMany.mockResolvedValue([] as never);
+    const res = await callPost(STAGE_BODY);
+    expect(res.status).toBe(201);
+    expect(db.attestationCreate).toHaveBeenCalled();
+  });
+
+  it("201 en réémission forcée avec motif, 400 sans motif suffisant", async () => {
+    db.attestationFindMany.mockResolvedValue([
+      {
+        id: "att-old",
+        code: "FSA-2026-M09-00001-xxxxx",
+        status: "CLAIMED",
+        fullName: "alice doe",
+        birthDate: new Date("2000-01-01T00:00:00Z"),
+        birthPlace: "  COTONOU ",
+      },
+    ] as never);
+    const forcedWithoutReason = await callPost({ ...STAGE_BODY, forceDuplicate: true });
+    expect(forcedWithoutReason.status).toBe(400);
+    const forced = await callPost({
+      ...STAGE_BODY,
+      forceDuplicate: true,
+      duplicateReason: "Réédition après perte justifiée",
+    });
+    expect(forced.status).toBe(201);
     expect(db.attestationCreate).toHaveBeenCalled();
   });
 });

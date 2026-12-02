@@ -24,7 +24,7 @@ import {
 import Image from "next/image";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import CertificateTemplate from "@/components/CertificateTemplate";
+import OfficialDocument from "@/components/OfficialDocument";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +44,7 @@ type Settings = {
   institutionLogo: string | null;
   instructorName: string;
   instructorTitle: string;
+  location: string;
   signatureUrl: string | null;
   supportEmail: string;
   replyTo: string | null;
@@ -51,6 +52,26 @@ type Settings = {
   targetAttestations: number;
   targetValidations: number;
 };
+
+const DIRTY_FIELDS: (keyof Omit<Settings, "id">)[] = [
+  "institutionName",
+  "institutionLogo",
+  "instructorName",
+  "instructorTitle",
+  "location",
+  "signatureUrl",
+  "supportEmail",
+  "replyTo",
+  "targetInscriptions",
+  "targetAttestations",
+  "targetValidations",
+];
+
+function normalizeSettingValue(value: unknown): string | number {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  return String(value);
+}
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
@@ -76,6 +97,16 @@ export default function SettingsPage() {
       setFormData(settings);
     }
   }, [settings]);
+
+  // Badge "Synchronisé" branché sur l'état réel : tant qu'un champ diffère
+  // de la valeur serveur, on affiche "non enregistré".
+  const isDirty =
+    settings != null &&
+    DIRTY_FIELDS.some(
+      (field) =>
+        normalizeSettingValue(formData[field]) !==
+        normalizeSettingValue(settings[field]),
+    );
 
   // 3. Update mutations
   const updateMutation = useMutation({
@@ -111,7 +142,8 @@ export default function SettingsPage() {
     const { name, value, type } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'number' ? parseInt(value) || 0 : value
+      // Nombres : clamp à 0 minimum (pas de cible négative), jamais NaN.
+      [name]: type === 'number' ? Math.max(0, parseInt(value) || 0) : value
     }));
   };
 
@@ -149,7 +181,7 @@ export default function SettingsPage() {
       />
 
       {/* Notifications push (Web Push) */}
-      <Card className="p-6 border-slate-200 dark:border-slate-700 shadow-sm rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card className="p-6 border border-slate-200 dark:border-slate-700 shadow-none rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Notifications push</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -167,56 +199,48 @@ export default function SettingsPage() {
         </Button>
       </Card>
 
-      {/* Mode Aperçu Dynamique */}
+      {/* Aperçu du certificat — mêmes champs que le document réel */}
       {showPreview && (
-        <div className="relative group animate-in slide-in-from-top-4 duration-500">
-            <div className="absolute -inset-1 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-1000 bg-brand"></div>
-            <Card className="relative p-6 sm:p-12 border-none shadow-md bg-slate-950 overflow-hidden rounded-2xl">
+        <Card className="p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-none rounded-xl bg-white dark:bg-slate-900 overflow-hidden">
                 <div className="flex flex-col items-center">
-                    <div className="w-full flex items-center justify-between mb-8 text-white/40 px-4">
-                        <span className="text-xs font-bold">Aperçu du certificat</span>
-                        <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-brand animate-pulse" />
-                            <span className="text-xs font-bold">Temps réel</span>
-                        </div>
+                    <div className="w-full flex items-center justify-between mb-8 px-4">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Aperçu du certificat — exemple sans valeur probante</span>
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Temps réel</span>
                     </div>
 
-                    <div className="scale-[0.55] lg:scale-[0.65] origin-top mb-[-320px] lg:mb-[-280px] shadow-md rounded-xl overflow-hidden border-8 border-white/5">
-                        <CertificateTemplate
-                            settings={{
-                                institutionName: formData.institutionName || settings?.institutionName || "",
-                                institutionLogo: formData.institutionLogo || settings?.institutionLogo || null,
-                                instructorName: formData.instructorName || settings?.instructorName || "",
-                                instructorTitle: formData.instructorTitle || settings?.instructorTitle || "",
-                                signatureUrl: formData.signatureUrl || settings?.signatureUrl || null,
-                                location: ""
-                            }}
+                    <div className="w-full max-w-3xl rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <OfficialDocument
                             data={{
-                                fullName: "CANDIDAT EXEMPLE (APERÇU)",
-                                formationName: "Formation experte en agro-pisciculture",
-                                code: "FSA-SIM-2026-X",
-                                issuedAt: new Date().toISOString(),
+                                code: "FSA-2026-M01-00000-XXXXX",
+                                fullName: "Aïcha Diallo (EXEMPLE)",
+                                formationName: "Pisciculture intensive (exemple)",
+                                type: "CERTIFICATION",
                                 startDate: new Date().toISOString(),
                                 endDate: new Date().toISOString(),
-                                type: "FORMATION",
-                                gender: "M",
-                                status: "VALIDATED"
+                                score: 82,
+                                status: "VALIDATED",
+                                issuedAt: new Date().toISOString(),
                             }}
+                            hideStepper={true}
                         />
                     </div>
+                    <p className="mt-4 max-w-2xl text-center text-xs font-medium leading-relaxed text-slate-500 dark:text-slate-400">
+                        Aperçu fidèle : même modèle que les documents délivrés (exemple sans valeur probante).
+                        Écart connu : la dénomination, le logo, le signataire et le lieu paramétrés ci-dessus ne sont pas
+                        encore repris par ce modèle (logo figé) — ni par le PDF probant, qui reprend code, titulaire,
+                        formation, mention, score, dates et sceau (+ QR). Branchement prévu à l'étape suivante.
+                    </p>
                 </div>
             </Card>
-        </div>
       )}
 
       <form className="grid gap-10 lg:grid-cols-2" onSubmit={handleSave}>
 
         {/* Section 1 : Identité & Contact */}
-        <Card className="p-6 sm:p-10 border-none shadow-premium bg-white dark:bg-slate-900 rounded-2xl space-y-8 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-brand/10 rounded-full -mr-16 -mt-16 opacity-50 transition-transform duration-700" />
+        <Card className="p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-none bg-white dark:bg-slate-900 rounded-xl space-y-8">
 
-            <div className="flex items-center gap-4 relative z-10 pb-6 border-b border-slate-100 dark:border-slate-800">
-               <div className="p-3 bg-brand rounded-2xl shadow-lg">
+            <div className="flex items-center gap-4 pb-6 border-b border-slate-200 dark:border-slate-700">
+               <div className="p-3 bg-brand rounded-xl">
                   <Building2 className="w-6 h-6 text-white" />
                </div>
                <div>
@@ -225,7 +249,7 @@ export default function SettingsPage() {
                </div>
             </div>
 
-            <div className="space-y-6 relative z-10">
+            <div className="space-y-6">
                 <div className="space-y-3">
                     <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
                         Dénomination de l'établissement
@@ -235,7 +259,7 @@ export default function SettingsPage() {
                       name="institutionName"
                       value={formData.institutionName || ""}
                       onChange={handleChange}
-                      className="bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-brand/20 h-14 rounded-2xl text-slate-800 dark:text-slate-100 font-bold px-6 transition-all shadow-inner"
+                      className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-brand/20 h-14 rounded-xl text-slate-800 dark:text-slate-100 font-bold px-6 transition-all shadow-none"
                     />
                 </div>
 
@@ -249,7 +273,7 @@ export default function SettingsPage() {
                               type="email"
                               value={formData.supportEmail || ""}
                               onChange={handleChange}
-                              className="pl-12 bg-slate-50 dark:bg-slate-800 border-none h-14 rounded-2xl font-medium shadow-inner"
+                              className="pl-12 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl font-medium"
                             />
                         </div>
                     </div>
@@ -261,10 +285,10 @@ export default function SettingsPage() {
                             value={formData.institutionLogo || ""}
                             onChange={handleChange}
                             placeholder="URL..."
-                            className="bg-slate-50 dark:bg-slate-800 border-none h-14 rounded-2xl font-medium px-5 flex-1 shadow-inner"
+                            className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl font-medium px-5 flex-1"
                             />
                             {formData.institutionLogo && (
-                                <div className="w-14 h-14 rounded-xl bg-slate-50 flex items-center justify-center p-1 shadow-inner border border-slate-100 flex-shrink-0 relative">
+                                <div className="w-14 h-14 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center p-1 border border-slate-200 dark:border-slate-700 flex-shrink-0 relative">
                                     <Image 
                                       src={formData.institutionLogo} 
                                       alt="Logo" 
@@ -276,15 +300,42 @@ export default function SettingsPage() {
                         </div>
                     </div>
                 </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-3">
+                        <Label htmlFor="replyTo" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Email de réponse (Reply-To)</Label>
+                        <div className="relative">
+                            <Mail className="absolute left-4 top-4.5 w-5 h-5 text-slate-300" />
+                            <Input
+                              id="replyTo"
+                              name="replyTo"
+                              type="email"
+                              value={formData.replyTo || ""}
+                              onChange={handleChange}
+                              placeholder="reponse@fermestandre.com"
+                              className="pl-12 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl font-medium"
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-3">
+                        <Label htmlFor="location" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Lieu (certificats)</Label>
+                        <Input
+                          id="location"
+                          name="location"
+                          value={formData.location || ""}
+                          onChange={handleChange}
+                          placeholder="Abomey-Calavi"
+                          className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl font-medium px-5"
+                        />
+                    </div>
+                </div>
             </div>
         </Card>
 
         {/* Section 2 : Autorité de Signature */}
-        <Card className="p-6 sm:p-10 border-none shadow-premium bg-white dark:bg-slate-900 rounded-2xl space-y-8 relative overflow-hidden group">
-            <div className="absolute bottom-0 right-0 w-40 h-40 bg-brand/10 rounded-full -mr-20 -mb-20 opacity-40 transition-transform duration-1000" />
+        <Card className="p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-none bg-white dark:bg-slate-900 rounded-xl space-y-8">
 
-            <div className="flex items-center gap-4 relative z-10 pb-6 border-b border-slate-100 dark:border-slate-800">
-               <div className="p-3 bg-brand rounded-2xl shadow-lg">
+            <div className="flex items-center gap-4 pb-6 border-b border-slate-200 dark:border-slate-700">
+               <div className="p-3 bg-brand rounded-xl">
                   <UserCircle className="w-6 h-6 text-white" />
                </div>
                <div>
@@ -293,14 +344,14 @@ export default function SettingsPage() {
                </div>
             </div>
 
-            <div className="space-y-6 relative z-10">
+            <div className="space-y-6">
                 <div className="space-y-3">
                     <Label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">Nom du Responsable</Label>
                     <Input
                       name="instructorName"
                       value={formData.instructorName || ""}
                       onChange={handleChange}
-                      className="bg-slate-50 dark:bg-slate-800 border-none h-14 rounded-2xl text-slate-800 dark:text-slate-100 font-bold px-6 shadow-inner"
+                      className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl text-slate-800 dark:text-slate-100 font-bold px-6"
                     />
                 </div>
 
@@ -310,7 +361,7 @@ export default function SettingsPage() {
                       name="instructorTitle"
                       value={formData.instructorTitle || ""}
                       onChange={handleChange}
-                      className="bg-slate-50 dark:bg-slate-800 border-none h-14 rounded-2xl font-medium px-6 shadow-inner"
+                      className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl font-medium px-6"
                     />
                 </div>
 
@@ -324,10 +375,10 @@ export default function SettingsPage() {
                         value={formData.signatureUrl || ""}
                         onChange={handleChange}
                         placeholder="Lien vers la signature..."
-                        className="bg-slate-50 dark:bg-slate-800 border-none h-14 rounded-2xl px-6 shadow-inner"
+                        className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-14 rounded-xl px-6"
                     />
                     {formData.signatureUrl && (
-                        <div className="mt-4 p-6 bg-slate-50 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center relative overflow-hidden group/sign min-h-[120px]">
+                        <div className="mt-4 p-6 bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl flex items-center justify-center min-h-[120px]">
                              <Image 
                                src={formData.signatureUrl} 
                                alt="Signature Preview" 
@@ -341,105 +392,99 @@ export default function SettingsPage() {
             </div>
         </Card>
 
-        {/* Section 3 : Objectifs Strategiques KPIs */}
-        <Card className="p-6 sm:p-12 border-none shadow-md bg-slate-900 rounded-2xl lg:col-span-2 space-y-12 relative overflow-hidden group">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.1),transparent)] pointer-events-none" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(59,130,246,0.1),transparent)] pointer-events-none" />
+        {/* Section 3 : Objectifs de pilotage (KPI) */}
+        <Card className="p-6 sm:p-10 border border-slate-700 shadow-none bg-slate-900 rounded-xl lg:col-span-2 space-y-10">
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-                <div className="flex items-center gap-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-md rotate-3 transition-transform duration-500">
-                        <Target className="w-8 h-8 text-amber-500" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                        <Target className="w-6 h-6 text-amber-500" />
                     </div>
                     <div>
-                        <h3 className="font-bold text-white text-2xl tracking-tight">Objectifs mensuels</h3>
-                        <p className="text-white/30 text-xs font-bold mt-2">Indicateurs clés (KPI)</p>
+                        <h3 className="font-bold text-white text-xl tracking-tight">Objectifs de pilotage</h3>
+                        <p className="mt-1 text-xs font-bold text-slate-400">Indicateurs clés (KPI)</p>
                     </div>
                 </div>
-                <Badge className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 font-mono px-6 h-10 rounded-full">Synchronisé</Badge>
+                <Badge className={cn("font-mono px-6 h-10 rounded-full", isDirty ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/20" : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20")}>{isDirty ? "Non enregistré" : "Synchronisé"}</Badge>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-12 relative z-10">
-                <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold text-white/70 block">Inscriptions</Label>
-                    <div className="relative">
-                        <Input
-                            name="targetInscriptions"
-                            type="number"
-                            value={formData.targetInscriptions || 0}
-                            onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-amber-500 rounded-2xl text-center focus:ring-0 focus:border-amber-500/40 transition-all selection:bg-amber-500/30"
-                        />
-                        <div className="absolute -bottom-1 left-8 right-8 h-1 bg-amber-500/20 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
-                    </div>
+            <div className="grid md:grid-cols-3 gap-6">
+                <div className="space-y-4">
+                    <Label htmlFor="targetInscriptions" className="block text-xs font-semibold text-slate-200">Inscriptions</Label>
+                    <Input
+                        id="targetInscriptions"
+                        name="targetInscriptions"
+                        type="number"
+                        min={0}
+                        value={formData.targetInscriptions || 0}
+                        onChange={handleChange}
+                        className="bg-white/5 border-white/10 h-20 text-4xl font-bold text-amber-500 rounded-xl text-center focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/40 transition-all tabular-nums"
+                    />
                 </div>
 
-                <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold text-white/70 block">Attestations</Label>
-                    <div className="relative">
-                        <Input
-                            name="targetAttestations"
-                            type="number"
-                            value={formData.targetAttestations || 0}
-                            onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-brand-light rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
-                        />
-                        <div className="absolute -bottom-1 left-8 right-8 h-1 bg-brand/30 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
-                    </div>
+                <div className="space-y-4">
+                    <Label htmlFor="targetAttestations" className="block text-xs font-semibold text-slate-200">Attestations</Label>
+                    <Input
+                        id="targetAttestations"
+                        name="targetAttestations"
+                        type="number"
+                        min={0}
+                        value={formData.targetAttestations || 0}
+                        onChange={handleChange}
+                        className="bg-white/5 border-white/10 h-20 text-4xl font-bold text-brand-light rounded-xl text-center focus:ring-2 focus:ring-brand/30 focus:border-brand/40 transition-all tabular-nums"
+                    />
                 </div>
 
-                <div className="space-y-6 group/kpi">
-                    <Label className="text-xs font-semibold text-white/70 block">Validations</Label>
-                    <div className="relative">
-                        <Input
-                            name="targetValidations"
-                            type="number"
-                            value={formData.targetValidations || 0}
-                            onChange={handleChange}
-                            className="bg-white/5 border-white/5 h-24 text-5xl font-bold text-brand rounded-2xl text-center focus:ring-0 focus:border-brand/40 transition-all selection:bg-brand/30"
-                        />
-                        <div className="absolute -bottom-1 left-8 right-8 h-1 bg-brand/30 rounded-full blur-sm opacity-0 group-hover/kpi:opacity-100 transition-opacity" />
-                    </div>
+                <div className="space-y-4">
+                    <Label htmlFor="targetValidations" className="block text-xs font-semibold text-slate-200">Validations</Label>
+                    <Input
+                        id="targetValidations"
+                        name="targetValidations"
+                        type="number"
+                        min={0}
+                        value={formData.targetValidations || 0}
+                        onChange={handleChange}
+                        className="bg-white/5 border-white/10 h-20 text-4xl font-bold text-brand-light rounded-xl text-center focus:ring-2 focus:ring-brand/30 focus:border-brand/40 transition-all tabular-nums"
+                    />
                 </div>
             </div>
 
-            <div className="pt-8 border-t border-white/5 flex items-center gap-3 text-white/20 relative z-10 px-4">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                <span className="text-xs font-medium leading-relaxed italic">Ces valeurs servent de référentiel pour calculer les taux de réussite et de conversion affichés sur le tableau de bord administrateur.</span>
+            <div className="pt-6 border-t border-white/10 flex items-center gap-3 px-2">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 text-slate-400" />
+                <span className="text-xs font-medium leading-relaxed text-slate-400">Ces valeurs servent de référentiel pour calculer les taux de réussite et de conversion affichés sur le tableau de bord administrateur.</span>
             </div>
         </Card>
       </form>
 
-      {/* Confirmation Modale Ultra-Design */}
+      {/* Confirmation avant enregistrement */}
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-none shadow-md rounded-2xl max-w-[500px] p-0 overflow-hidden">
-          <div className="bg-slate-900 p-6 sm:p-12 text-white flex flex-col items-center">
-             <div className="w-20 h-20 bg-white/10 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-white/20">
-                <Save className="w-10 h-10 text-brand-light" />
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-xl max-w-[500px] p-0 overflow-hidden">
+          <div className="p-6 sm:p-10 flex flex-col items-center border-b border-slate-200 dark:border-slate-700">
+             <div className="w-14 h-14 bg-brand/10 rounded-xl flex items-center justify-center mb-5">
+                <Save className="w-7 h-7 text-brand" />
              </div>
-             <AlertDialogTitle className="text-3xl font-bold tracking-tight text-center">
+             <AlertDialogTitle className="text-2xl font-bold tracking-tight text-center">
                 Enregistrer les paramètres
              </AlertDialogTitle>
-             <p className="text-slate-400 text-xs font-bold mt-2">Confirmation</p>
           </div>
 
-          <div className="p-6 sm:p-12 space-y-8">
-            <AlertDialogDescription className="text-slate-500 dark:text-slate-400 font-medium text-base text-center leading-relaxed">
-                Appliquer ces paramètres modifiera irrémédiablement l'identité visuelle de <span className="text-slate-900 dark:text-slate-100 font-bold">tous les futurs documents</span>.
+          <div className="p-6 sm:p-10 space-y-8">
+            <AlertDialogDescription className="text-slate-500 dark:text-slate-400 font-medium text-sm text-center leading-relaxed">
+                Appliquer ces paramètres modifiera l'identité visuelle de <span className="text-slate-900 dark:text-slate-100 font-bold">tous les futurs documents</span>.
             </AlertDialogDescription>
 
             <div className="flex gap-4">
-                <AlertDialogCancel className="flex-1 h-16 rounded-2xl border-none bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 font-bold transition-all">Annuler</AlertDialogCancel>
+                <AlertDialogCancel className="flex-1 h-12 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700 font-bold transition-all">Annuler</AlertDialogCancel>
                 <AlertDialogAction
                     onClick={(e) => {
                         e.preventDefault();
                         setShowConfirm(false);
                         void handleSave(e);
                     }}
-                    className="flex-1 h-16 rounded-2xl font-bold shadow-md gap-3 transition-all"
+                    className="flex-1 h-12 rounded-xl font-bold gap-2 transition-all"
                     disabled={isSaving}
                 >
-                    {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "Confirmer"}
+                    {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : "Confirmer"}
                 </AlertDialogAction>
             </div>
           </div>

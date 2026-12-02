@@ -166,7 +166,11 @@ describe("Contrat public — l'API ne publie plus de cuid", () => {
 
   it("la page vérificateur ne câble plus l'identifiant", () => {
     expect(VERIFIER_PAGE).not.toMatch(/id: result\.id/);
-    expect(VERIFIER_PAGE).toMatch(/code: result\.code/);
+    // Mini-carte de vérification (plus de document intégral) : le code public
+    // est la seule ancre transmise, aucun identifiant interne.
+    expect(VERIFIER_PAGE).toMatch(/<VerificationMiniCard/);
+    expect(VERIFIER_PAGE).toMatch(/attestation=\{result\}/);
+    expect(VERIFIER_PAGE).not.toContain("<OfficialDocument");
   });
 });
 

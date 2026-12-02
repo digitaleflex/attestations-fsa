@@ -158,7 +158,7 @@ export default function UserResultsPage() {
             {statCards.map((card) => (
               <Card
                 key={card.label}
-                className="rounded-2xl border border-slate-100 bg-white shadow-sm"
+                className="rounded-xl border border-slate-200 bg-white shadow-none"
               >
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
@@ -243,7 +243,7 @@ export default function UserResultsPage() {
                 return (
                   <Card
                     key={result.id}
-                    className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden"
+                    className="rounded-xl border border-slate-200 bg-white shadow-none overflow-hidden"
                   >
                     <CardContent className="p-6">
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">

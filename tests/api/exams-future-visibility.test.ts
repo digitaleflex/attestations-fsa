@@ -89,7 +89,7 @@ beforeEach(() => {
   deps.getCurrentUser.mockResolvedValue({ id: "user-1", name: "Alice" } as never);
   deps.getAdminUser.mockResolvedValue(null as never);
   db.examUpdateMany.mockResolvedValue({ count: 0 } as never);
-  db.userFindUnique.mockResolvedValue({ id: "user-1" } as never);
+  db.userFindUnique.mockResolvedValue({ id: "user-1", identityStatus: "VERIFIED" } as never);
   db.enrollmentFindMany.mockResolvedValue([] as never);
   db.enrollmentFindUnique.mockResolvedValue({ id: "enrollment-1", status: "ACTIVE" } as never);
   db.sessionFindMany.mockResolvedValue([] as never);

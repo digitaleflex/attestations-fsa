@@ -14,12 +14,14 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 
@@ -97,6 +99,8 @@ beforeEach(() => {
     id: "enrollment-1",
     status: "ACTIVE",
   } as never);
+  // Identité vérifiée par défaut (même raison).
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
   deps.saveDraft.mockResolvedValue(true as never);
   deps.loadDraft.mockResolvedValue({ answers: { q1: "o1" } } as never);
   deps.deleteDraft.mockResolvedValue(true as never);

@@ -35,6 +35,8 @@ interface Question {
   type: string;
   points: number;
   order: number;
+  modelAnswer?: string | null;
+  gradingNotes?: string | null;
   options: QuestionOption[];
 }
 
@@ -467,6 +469,23 @@ export default function AdminSubmissionDetailPage() {
                             <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
                               {question.text}
                             </p>
+                            {(question.modelAnswer || question.gradingNotes) && (
+                              <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 text-xs space-y-1">
+                                <p className="font-bold text-emerald-800 dark:text-emerald-200">
+                                  Corrigé type (admin) — {question.points} pts
+                                </p>
+                                {question.modelAnswer && (
+                                  <p className="text-emerald-900 dark:text-emerald-100 font-medium whitespace-pre-wrap">
+                                    {question.modelAnswer}
+                                  </p>
+                                )}
+                                {question.gradingNotes && (
+                                  <p className="text-emerald-700 dark:text-emerald-300 italic whitespace-pre-wrap">
+                                    Notation : {question.gradingNotes}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
                               <span className="font-bold text-slate-500 dark:text-slate-400">
                                 Réponse :

@@ -46,6 +46,6 @@ Module de notifications temps réel pour informer les utilisateurs des événeme
 ## Suggestions d'amélioration
 
 1. Ajouter des notifications par email
-2. Implémenter les notifications push navigateur (Service Worker)
+2. ~~Implémenter les notifications push navigateur (Service Worker)~~ — FAIT (2026-12) : `lib/push.ts` + `correct/route.ts` (annonce résultats au téléphone), opt-in candidat `PushOptIn` (profil), clés VAPID (`.env.example`). L'e-mail et l'in-app restent les canaux garantis, le push est best-effort.
 3. Ajouter des notifications par SMS
 4. Créer des modèles de notification réutilisables

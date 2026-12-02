@@ -1,7 +1,6 @@
 // Hub unique d'émission/révision/révocation des attestations de certification.
 import { prisma } from "@/lib/prisma";
-import { customAlphabet } from "nanoid";
-import { pickCodeAvoidingPersonalCodes } from "@/lib/attestations/code-collision";
+import { requestAttestationCode } from "@/lib/attestations/emit";
 import { resolveMention, isPassed } from "@/lib/exams/scoring";
 import {
   CERTIFICATE_SEAL_VERSION,
@@ -14,8 +13,6 @@ import { generateOfficialPdf } from "@/lib/attestations/pdf";
 import type { AttestationStatus } from "@prisma/client";
 import type { StorageDriver } from "@/lib/storage";
 import type { CanonicalPdfGenerator } from "@/lib/attestations/pdf";
-
-const customNanoid = customAlphabet("1234567890abcdef", 5);
 
 export interface IssueAttestationOptions {
   generator?: CanonicalPdfGenerator;
@@ -239,17 +236,9 @@ export async function issueExamAttestation(
     if (!passed) return { created: false };
 
     const now = options.now ?? new Date();
-    const year = now.getFullYear();
-    const month = `M${String(now.getMonth() + 1).padStart(2, "0")}`;
-    // #316 — nextval() est atomique et évite les P2002 en concurrence.
-    const [{ nextval }] = await prisma.$queryRaw<{ nextval: bigint }[]>`
-      SELECT nextval('attestation_code_seq') AS nextval
-    `;
-    const code = await pickCodeAvoidingPersonalCodes(
-      `FSA-${year}-${month}-${String(Number(nextval)).padStart(5, "0")}-`,
-      customNanoid,
-      async (candidate) => Boolean(await prisma.user.findUnique({ where: { fsaCode: candidate }, select: { id: true } })),
-    );
+    // Code : compteur unique + garde anti-collision (voie d'émission unique,
+    // `lib/attestations/emit.ts` — même compteur que la voie manuelle).
+    const { code } = await requestAttestationCode(prisma, { now });
     const fullName = candidateName;
     const initial = snapshot(session, { id: formationId, name: formationName }, {
       code,

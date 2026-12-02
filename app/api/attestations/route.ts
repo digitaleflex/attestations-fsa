@@ -1,13 +1,18 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { customAlphabet } from 'nanoid'
 import { getAdminUser } from '@/lib/auth';
 import { getSealSecret, reportSealDisabledIfProduction, sealCertificate } from '@/lib/crypto/seal';
 import { sanitizeInput } from '@/lib/sanitization';
 import { createAuditLog } from '@/lib/audit';
 import { z } from 'zod';
-
-const nanoid = customAlphabet('1234567890abcdef', 5)
+import {
+  ATTESTATION_DUPLICATE,
+  DUPLICATE_FORCE_REASON_MIN_LENGTH,
+  findDuplicateAttestation,
+  isFormationReferenceError,
+  requestAttestationCode,
+  resolveFormation,
+} from '@/lib/attestations/emit';
 
 // Schéma de validation pour la création d'une attestation
 const AttestationSchema = z.object({
@@ -38,6 +43,10 @@ const AttestationSchema = z.object({
   // #319 — Une formation doit être référencée ou créée avec catégorie + description.
   category: z.string().min(1, 'La catégorie est requise pour une nouvelle formation.').optional(),
   description: z.string().min(1, 'La description est requise pour une nouvelle formation.').optional(),
+
+  // Doublon : refusé en 409 sauf réémission forcée avec motif audité.
+  forceDuplicate: z.boolean().optional(),
+  duplicateReason: z.string().max(500).optional(),
 });
 
 export async function GET(request: Request) {
@@ -91,9 +100,10 @@ export async function GET(request: Request) {
     });
     return NextResponse.json(attestations);
   } catch (error) {
+    // #321 — jamais de détail Prisma au client : log serveur, message générique.
     console.error('[GET /api/attestations] Error:', error);
     return NextResponse.json(
-      { error: 'Erreur lors de la récupération des attestations', details: error instanceof Error ? error.message : 'Unknown' },
+      { error: 'Erreur lors de la récupération des attestations' },
       { status: 500 }
     );
   }
@@ -167,62 +177,74 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Émission bloquée : clé de scellement indisponible.' }, { status: 503 });
     }
 
-    // #319 — Déduplication par normalisation (casse + accents) et création
-    // contrôlée : une formation inconnue ne peut plus être créée vide
-    // (category '', skills []). Elle doit être référencée (existante) ou
-    // créée avec catégorie + description.
-    const normalize = (s: string) =>
-      s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const normalizedName = normalize(formation);
-
-    let formationRecord = await prisma.formation.findFirst({
-      where: { name: { contains: formation, mode: 'insensitive' } },
-    });
-    // Recherche exacte normalisée si la recherche insensitive ne suffit pas
-    if (!formationRecord) {
-      const allFormations = await prisma.formation.findMany();
-      formationRecord = allFormations.find((f) => normalize(f.name) === normalizedName) ?? null;
-    }
-
-    if (!formationRecord) {
-      // Formation inconnue : exiger catégorie + description
-      if (!parse.data.category || !parse.data.description) {
-        return NextResponse.json(
-          { message: 'Formation inconnue : catégorie et description requises pour la création.' },
-          { status: 400 }
-        );
+    // #319 — Résolution unique (référence insensible casse/accents ou
+    // création contrôlée) : voir `lib/attestations/emit.ts`. Une formation
+    // inconnue sans catégorie + description est refusée ici comme en PATCH.
+    let formationRecord: { id: string; name: string };
+    try {
+      const resolved = await resolveFormation(prisma, {
+        name: formation,
+        category: parse.data.category,
+        description: parse.data.description,
+      });
+      formationRecord = { id: resolved.id, name: resolved.name };
+      if (resolved.created) {
+        // Journaliser la création de la formation
+        await createAuditLog({
+          userId: adminUser.id,
+          action: 'RESOURCE_CREATED',
+          resource: 'FORMATION',
+          resourceId: formationRecord.id,
+          newValue: { name: formationRecord.name, category: parse.data.category },
+        });
       }
-      formationRecord = await prisma.formation.create({
-        data: {
-          name: formation,
-          category: parse.data.category,
-          description: parse.data.description,
-          skills: [],
-        },
-      });
-      // Journaliser la création de la formation
-      await createAuditLog({
-        userId: adminUser.id,
-        action: 'RESOURCE_CREATED',
-        resource: 'FORMATION',
-        resourceId: formationRecord.id,
-        newValue: { name: formationRecord.name, category: parse.data.category },
-      });
+    } catch (error) {
+      if (isFormationReferenceError(error)) {
+        return NextResponse.json({ message: error.message }, { status: 400 });
+      }
+      throw error;
     }
     const formationId = formationRecord.id
 
-    // Génération du code d'attestation propre et pro : FSA-2026-M04-00003-f0f9a
-    const now = new Date()
-    const year = now.getFullYear()
-    const month = `M${String(now.getMonth() + 1).padStart(2, '0')}`
+    // Anti-doublons : même titulaire + naissance + lieu + formation + type,
+    // sur un document encore opposable. Refusé en 409 avec le code existant,
+    // sauf réémission forcée avec motif (longueur alignée sur le cycle de vie).
+    const duplicate = await findDuplicateAttestation(prisma, {
+      fullName,
+      birthDate: new Date(birthDate),
+      birthPlace,
+      formationId,
+      type,
+    });
+    if (duplicate && parse.data.forceDuplicate !== true) {
+      return NextResponse.json(
+        {
+          message: 'Un document opposable existe déjà pour ce titulaire, cette formation et ce type.',
+          code: ATTESTATION_DUPLICATE,
+          duplicateCode: duplicate.code,
+        },
+        { status: 409 },
+      );
+    }
+    if (
+      duplicate &&
+      (parse.data.duplicateReason?.trim().length ?? 0) < DUPLICATE_FORCE_REASON_MIN_LENGTH
+    ) {
+      return NextResponse.json(
+        {
+          message: `Réémission forcée : motif d'au moins ${DUPLICATE_FORCE_REASON_MIN_LENGTH} caractères requis (duplicateReason).`,
+          code: ATTESTATION_DUPLICATE,
+          duplicateCode: duplicate.code,
+        },
+        { status: 400 },
+      );
+    }
 
-    // #316 — nextval() est atomique et évite les P2002 en concurrence.
-    const [{ nextval }] = await prisma.$queryRaw<{ nextval: bigint }[]>`
-      SELECT nextval('attestation_code_seq') AS nextval
-    `;
-    const seq = String(Number(nextval)).padStart(5, '0')
-    const hash = nanoid()
-    const code = `FSA-${year}-${month}-${seq}-${hash}`
+    // Code d'attestation : compteur unique + garde anti-collision avec les
+    // codes FSA personnels (voie d'émission unique, `lib/attestations/emit.ts`).
+    // Consommé APRÈS les gardes : un refus ne crée pas de trou de numérotation.
+    const now = new Date()
+    const { code } = await requestAttestationCode(prisma, { now });
 
     console.log('[POST /api/attestations] Creating record with code:', code);
 
@@ -296,13 +318,13 @@ export async function POST(request: Request) {
     console.log('[POST /api/attestations] Success');
     return NextResponse.json({ message: 'Attestation créée', code }, { status: 201 })
   } catch (error) {
+    // #321 — le détail brut (Prisma/stack) reste côté serveur.
     console.error('[POST /api/attestations] FATAL ERROR:', error);
     if (error instanceof z.ZodError) {
       console.error('Validation details:', error.issues);
     }
     return NextResponse.json({
-      message: 'Erreur lors de la création de l\'attestation',
-      debug: error instanceof Error ? error.message : String(error)
+      message: 'Erreur lors de la création de l\'attestation'
     }, { status: 500 })
   }
 }

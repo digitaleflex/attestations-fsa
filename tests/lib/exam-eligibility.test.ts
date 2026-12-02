@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const db = vi.hoisted(() => ({ enrollmentFindUnique: vi.fn() }));
+const db = vi.hoisted(() => ({
+  enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
+}));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { examEnrollment: { findUnique: db.enrollmentFindUnique } },
+  prisma: {
+    examEnrollment: { findUnique: db.enrollmentFindUnique },
+    // Identité vérifiée par défaut : ces tests couvrent l'inscription, pas
+    // la vérification d'identité (voir le test dédié plus bas).
+    user: { findUnique: db.userFindUnique },
+  },
 }));
 
 import { checkExamEligibility } from "@/lib/exams/eligibility";
@@ -11,6 +19,7 @@ import { checkExamEligibility } from "@/lib/exams/eligibility";
 beforeEach(() => {
   vi.clearAllMocks();
   db.enrollmentFindUnique.mockResolvedValue(null);
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" });
 });
 
 describe("checkExamEligibility", () => {

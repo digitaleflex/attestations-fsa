@@ -205,6 +205,69 @@ describe("GET /api/exams/[id] — examen non ouvert", () => {
   });
 });
 
+describe("GET /api/exams/[id] — examen ouvert : corrigés jamais publiés", () => {
+  // Le corrigé type est une donnée ADMIN (relecture/validation avant usage en
+  // correction). Même ouvert, l'examen ne l'expose jamais au candidat : la
+  // route lit en `select` explicite, sans modelAnswer/gradingNotes/isCorrect.
+  const OPEN_MOCK = {
+    ...FUTURE_EXAM,
+    id: "exam-open-mock",
+    status: "PUBLISHED",
+    type: "MOCK",
+    scheduledAt: new Date(Date.now() - 3600_000),
+    opensOn: new Date(Date.now() - 24 * 3600_000),
+    parts: [
+      {
+        id: "part-1",
+        examId: "exam-open-mock",
+        title: "Ouvertes",
+        type: "OPEN",
+        duration: 10,
+        points: 20,
+        order: 1,
+        scenario: "énoncé",
+        questions: [
+          {
+            id: "q1",
+            partId: "part-1",
+            text: "Question ?",
+            type: "OPEN",
+            points: 20,
+            order: 1,
+            modelAnswer: "SECRET-corrigé type",
+            gradingNotes: "SECRET-notation",
+            options: [{ id: "o1", text: "x", isCorrect: true, feedback: "SECRET-feedback" }],
+          },
+        ],
+      },
+    ],
+  };
+  const openParams = { params: Promise.resolve({ id: "exam-open-mock" }) };
+
+  it("200 et clause select sans corrigé ni réponses (garantie anti-fuite)", async () => {
+    // MOCK : pas d'inscription requise, éligibilité sans lecture d'enrollment.
+    // Le mock ne filtre pas le `select` : la preuve porte donc sur la clause
+    // elle-même — c'est elle qui empêche Prisma de lire modelAnswer en prod.
+    db.examFindUnique.mockResolvedValue(OPEN_MOCK as never);
+    const res = await getExam(
+      new NextRequest("http://localhost/api/exams/exam-open-mock"),
+      openParams,
+    );
+    expect(res.status).toBe(200);
+    const select = db.examFindUnique.mock.calls[0][0]?.select;
+    expect(select).toBeDefined();
+    const serializedSelect = JSON.stringify(select);
+    expect(serializedSelect).not.toContain("modelAnswer");
+    expect(serializedSelect).not.toContain("gradingNotes");
+    expect(serializedSelect).not.toContain("isCorrect");
+    expect(serializedSelect).not.toContain("feedback");
+    // La question reste lisible (texte + barème), le corrigé jamais.
+    const questionSelect = select.parts.select.questions.select;
+    expect(questionSelect).toMatchObject({ text: true, points: true });
+    expect(questionSelect.options.select).toMatchObject({ id: true, text: true });
+  });
+});
+
 describe("GET /api/exams/scheduled — annonces publiques", () => {
   it("forme réduite : aucune description, durée, barème ni questions", async () => {
     db.examFindMany.mockResolvedValue([FUTURE_EXAM] as never);

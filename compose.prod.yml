@@ -50,6 +50,13 @@ services:
       NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER}
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN}
+      # Push téléphone (Web Push / VAPID) — annonce des résultats aux candidats.
+      # La clé publique navigateur (NEXT_PUBLIC_*) est figée au build : toute
+      # rotation impose une reconstruction de l'image, pas un simple restart.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:contact@fermestandre.com}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY}
       # #384 — Rate limiting distribué : Redis interne, réseau backend privé.
       # `lib/redis.ts` bascule sur le client natif dès que REDIS_HOST est défini.
       REDIS_HOST: fsa-redis

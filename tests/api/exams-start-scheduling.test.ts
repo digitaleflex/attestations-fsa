@@ -92,7 +92,7 @@ beforeEach(() => {
     id: "enrollment-1",
     status: "ACTIVE",
   } as never);
-  db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null } as never);
+  db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null, identityStatus: "VERIFIED" } as never);
   db.sessionFindFirst.mockResolvedValue(null as never);
   db.sessionUpsert.mockResolvedValue({
     id: "session-1",
