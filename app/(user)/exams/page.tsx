@@ -18,7 +18,6 @@ import {
   Calendar,
   EyeOff,
   Lock,
-  ShieldAlert,
   Sunrise,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -121,9 +120,6 @@ export default function UserExamsPage() {
 
   const getSchedule = (exam: CandidateExam): ScheduleView =>
     getScheduleView(exam, new Date());
-
-  const isIdentityBlocked = (exam: CandidateExam): boolean =>
-    exam.status === "AVAILABLE" && exam.blockedReason === "IDENTITY_NOT_VERIFIED";
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -325,8 +321,6 @@ export default function UserExamsPage() {
                   examName={exam.name || exam.title || "Examen programmé"}
                   examDescription={exam.description ?? null}
                   duration={exam.duration ?? null}
-                  identityVerified={exam.identityVerified ?? null}
-                  identityRequired
                 />
               ))}
             </div>
@@ -397,8 +391,7 @@ export default function UserExamsPage() {
           {filteredExams?.map((exam: CandidateExam) => {
             // Une seule source de vérité pour le verrouillage de la carte.
             const schedule = getSchedule(exam);
-            const identityBlocked = isIdentityBlocked(exam);
-            const locked = isLockedCard(exam) && !identityBlocked;
+            const locked = isLockedCard(exam);
             return (
             <Card
               key={exam.id}
@@ -418,12 +411,7 @@ export default function UserExamsPage() {
                       {profile?.formationId && exam.formationId === profile.formationId && (
                         <Badge className="mt-1 bg-emerald-100 text-emerald-700 border-emerald-200">Concerné</Badge>
                       )}
-                      {identityBlocked ? (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-amber-800">
-                          <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Identité vérifiée requise pour cette épreuve officielle
-                        </p>
-                      ) : locked ? (
+                      {locked ? (
                         // Avant l'ouverture : ni description, ni barème, ni
                         // durée, ni nombre de questions. On dit seulement
                         // QUAND le contenu sera accessible.
@@ -441,9 +429,9 @@ export default function UserExamsPage() {
                   </div>
                   <div className="flex-shrink-0 sm:mt-1 flex flex-col gap-2 items-end">
                     <Badge
-                      className={`${identityBlocked ? "border-amber-200 bg-amber-100 text-amber-800" : locked ? "bg-blue-100 text-blue-700 border-blue-200" : getStatusBadgeColor(exam.status)} px-3 py-1 shadow-sm font-medium`}
+                      className={`${locked ? "bg-blue-100 text-blue-700 border-blue-200" : getStatusBadgeColor(exam.status)} px-3 py-1 shadow-sm font-medium`}
                     >
-                      {identityBlocked ? "Identité requise" : locked ? "Bientôt disponible" : getStatusLabel(exam.status)}
+                      {locked ? "Bientôt disponible" : getStatusLabel(exam.status)}
                     </Badge>
                     <Badge
                       variant="outline"
@@ -456,12 +444,7 @@ export default function UserExamsPage() {
 
                 {/* Info — durée et nombre de questions restent masqués avant
                     l'ouverture, même si l'API les glisse dans la réponse. */}
-                {identityBlocked ? (
-                  <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900">
-                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                    Déposez votre pièce d&apos;identité dans votre profil pour débloquer le démarrage.
-                  </p>
-                ) : locked ? (
+                {locked ? (
                   <p className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-500">
                     <Lock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                     Épreuve non ouverte : durée et barème communiqué à l&apos;ouverture
@@ -553,18 +536,7 @@ export default function UserExamsPage() {
 
                 {/* Actions — zone détachée façon talon de ticket */}
                 <div className="flex gap-2 border-t border-dashed border-slate-200 pt-3">
-                  {identityBlocked ? (
-                    <Link
-                      href="/profile"
-                      className={buttonVariants({
-                        variant: "outline",
-                        className: "w-full gap-2 border-amber-300 font-bold text-amber-900 hover:bg-amber-50",
-                      })}
-                    >
-                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                      Vérifier mon identité
-                    </Link>
-                  ) : locked ? (
+                  {locked ? (
                     <Button
                       disabled
                       aria-describedby={

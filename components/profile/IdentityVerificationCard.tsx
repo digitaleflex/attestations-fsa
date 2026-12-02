@@ -261,7 +261,8 @@ export function IdentityVerificationCard() {
             <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <p className="text-sm text-slate-700">
               Déposez votre adresse et une pièce d’identité (CNI, CIP, acte de naissance ou
-              passeport). La vérification débloque les épreuves officielles.
+              passeport). La vérification est requise pour recevoir vos attestations officielles —
+              vous pouvez passer vos épreuves sans attendre.
             </p>
           </div>
         )}

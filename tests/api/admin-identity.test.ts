@@ -11,9 +11,11 @@ const db = vi.hoisted(() => ({
   userFindMany: vi.fn(),
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
+  sessionFindMany: vi.fn(),
   getSignedUrl: vi.fn(),
   createAuditLog: vi.fn(),
   createNotification: vi.fn(),
+  issueExamAttestation: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -22,6 +24,9 @@ vi.mock("@/lib/prisma", () => ({
       findMany: db.userFindMany,
       findUnique: db.userFindUnique,
       update: db.userUpdate,
+    },
+    examSession: {
+      findMany: db.sessionFindMany,
     },
   },
 }));
@@ -33,6 +38,9 @@ vi.mock("@/lib/storage", () => ({
 vi.mock("@/lib/audit", () => ({ createAuditLog: db.createAuditLog }));
 vi.mock("@/lib/notifications", () => ({
   createNotification: db.createNotification,
+}));
+vi.mock("@/lib/attestations/issue", () => ({
+  issueExamAttestation: db.issueExamAttestation,
 }));
 
 import { GET } from "../../app/api/admin/identity/route";
@@ -61,6 +69,8 @@ beforeEach(() => {
   db.getSignedUrl.mockResolvedValue("https://storage.test/signed" as never);
   db.createAuditLog.mockResolvedValue(undefined as never);
   db.createNotification.mockResolvedValue(undefined as never);
+  db.sessionFindMany.mockResolvedValue([] as never);
+  db.issueExamAttestation.mockResolvedValue({ created: false } as never);
 });
 
 describe("GET /api/admin/identity — file de revue", () => {
@@ -157,6 +167,22 @@ describe("PATCH /api/admin/users/[id]/identity — décision", () => {
     expect(db.createNotification).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", title: "Identité vérifiée" }),
     );
+  });
+
+  it("vérification : émet les attestations en attente (rattrapage)", async () => {
+    db.sessionFindMany.mockResolvedValue([{ id: "sess-1" }, { id: "sess-2" }] as never);
+    db.issueExamAttestation.mockResolvedValue({ created: true } as never);
+
+    const res = await callPatch({ action: "VERIFY" });
+
+    expect(res.status).toBe(200);
+    expect(db.sessionFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: "user-1", status: "GRADED" }) }),
+    );
+    expect(db.issueExamAttestation).toHaveBeenCalledWith("sess-1");
+    expect(db.issueExamAttestation).toHaveBeenCalledWith("sess-2");
+    const body = await res.json();
+    expect(body.attestationsIssued).toBe(2);
   });
 
   it("rejette avec un motif et notifie le candidat", async () => {

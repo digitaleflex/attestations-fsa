@@ -204,8 +204,15 @@ export default function AdminIdentitiesPage() {
         method: "PATCH",
         body: JSON.stringify({ action, ...(rejectReason ? { reason: rejectReason } : {}) }),
       }, false),
-    onSuccess: (_data, variables) => {
-      toast.success(variables.action === "VERIFY" ? "Identité vérifiée" : "Identité rejetée");
+    onSuccess: (data, variables) => {
+      const issued = (data as { attestationsIssued?: number } | undefined)?.attestationsIssued ?? 0;
+      toast.success(
+        variables.action === "VERIFY"
+          ? issued > 0
+            ? `Identité vérifiée — ${issued} attestation(s) en attente émise(s)`
+            : "Identité vérifiée"
+          : "Identité rejetée",
+      );
       setRejecting(null);
       setReason("");
       void queryClient.invalidateQueries({ queryKey: ["admin-identities"] });

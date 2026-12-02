@@ -84,8 +84,17 @@ export async function GET(
     const showResults = exam?.showResults !== false;
     const gradesVisible = showResults;
 
+    // L'attestation n'est émise qu'après vérification d'identité : le
+    // candidat voit ici ce qui bloque sa réception (et non plus l'épreuve).
+    const [owner, attestation] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { identityStatus: true } }),
+      prisma.attestation.findFirst({ where: { sessionId: submission.id }, select: { id: true, status: true } }),
+    ]);
+
     return NextResponse.json({
       ...submission,
+      identityStatus: owner?.identityStatus ?? null,
+      attestation: attestation ?? null,
       totalScore: gradesVisible ? submission.totalScore : null,
       finalScore: gradesVisible ? finalScoreValue : null,
       scorePart1: gradesVisible ? submission.scorePart1 : null,

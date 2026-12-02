@@ -58,6 +58,7 @@ function makeSession(overrides: Record<string, unknown> = {}) {
       name: "Alice",
       birthDate: new Date("2000-01-01"),
       birthPlace: "Cotonou",
+      identityStatus: "VERIFIED",
     },
     ...overrides,
   } as never;
