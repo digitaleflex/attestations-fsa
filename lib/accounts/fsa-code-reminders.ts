@@ -60,11 +60,19 @@ export async function runFsaCodeReminders(options: {
   dryRun?: boolean;
   limit?: number;
   userIds?: string[];
+  /**
+   * Envoi ciblé depuis l'admin : contourne uniquement les garde-fous
+   * temporels (écart minimal de 70 h). Les garde-fous de fond restent :
+   * compte vérifié/actif/non banni, code présent, non utilisé, sans
+   * attestation, plafond de 6 rappels.
+   */
+  force?: boolean;
 } = {}): Promise<ReminderRunResult> {
   const now = options.now ?? new Date();
   const dryRun = options.dryRun ?? false;
   const limit = Math.min(options.limit ?? BATCH_LIMIT, BATCH_LIMIT);
   const userFilter = options.userIds?.length ? { id: { in: options.userIds } } : {};
+  const force = options.force ?? (options.userIds?.length ? true : false);
   const result: ReminderRunResult = { dryRun, initial: 0, reminders: 0, failed: 0, now: now.toISOString() };
 
   const initialRows = await prisma.user.findMany({
@@ -75,18 +83,26 @@ export async function runFsaCodeReminders(options: {
   });
 
   const gapCutoff = hoursAgo(now, MIN_GAP_HOURS);
+  const reminderWhere = force
+    ? {
+        ...ELIGIBLE_BASE,
+        ...userFilter,
+        fsaCodeSentAt: { not: null },
+        fsaCodeRemindersSent: { lt: MAX_REMINDERS },
+      }
+    : {
+        ...ELIGIBLE_BASE,
+        ...userFilter,
+        fsaCodeSentAt: { not: null },
+        fsaCodeRemindersSent: { lt: MAX_REMINDERS },
+        // Dernier contact (rappel, sinon envoi initial) assez ancien.
+        OR: [
+          { fsaCodeLastReminderAt: { lte: gapCutoff } },
+          { fsaCodeLastReminderAt: null, fsaCodeSentAt: { lte: gapCutoff } },
+        ],
+      };
   const reminderRows = await prisma.user.findMany({
-    where: {
-      ...ELIGIBLE_BASE,
-      ...userFilter,
-      fsaCodeSentAt: { not: null },
-      fsaCodeRemindersSent: { lt: MAX_REMINDERS },
-      // Dernier contact (rappel, sinon envoi initial) assez ancien.
-      OR: [
-        { fsaCodeLastReminderAt: { lte: gapCutoff } },
-        { fsaCodeLastReminderAt: null, fsaCodeSentAt: { lte: gapCutoff } },
-      ],
-    },
+    where: reminderWhere,
     select: SELECT,
     orderBy: { fsaCodeSentAt: "asc" },
     take: Math.max(0, limit - initialRows.length),

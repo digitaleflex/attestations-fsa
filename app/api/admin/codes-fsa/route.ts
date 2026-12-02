@@ -98,18 +98,22 @@ export async function POST(request: Request) {
     }
 
     const userIds = input.userIds?.length ? input.userIds : undefined;
+    // Envoi ciblé = l'admin a sélectionné des comptes : on contourne les
+    // garde-fous temporels (70 h / 24 h) pour que l'action parte vraiment.
+    // Sans ciblage (cron/global), les garde-fous restent en place.
+    const force = !!userIds;
     let codes: Awaited<ReturnType<typeof runFsaCodeReminders>> | null = null;
     let verification: Awaited<ReturnType<typeof runEmailVerificationReminders>> | null = null;
 
     if (input.action === "dry-run" || input.action === "send-all") {
       [codes, verification] = await Promise.all([
-        runFsaCodeReminders({ dryRun, userIds }),
-        runEmailVerificationReminders({ dryRun, userIds }),
+        runFsaCodeReminders({ dryRun, userIds, force }),
+        runEmailVerificationReminders({ dryRun, userIds, force }),
       ]);
     } else if (input.action === "send-verification") {
-      verification = await runEmailVerificationReminders({ dryRun, userIds });
+      verification = await runEmailVerificationReminders({ dryRun, userIds, force });
     } else if (input.action === "send-codes") {
-      codes = await runFsaCodeReminders({ dryRun, userIds });
+      codes = await runFsaCodeReminders({ dryRun, userIds, force });
     }
 
     await createAuditLog({
