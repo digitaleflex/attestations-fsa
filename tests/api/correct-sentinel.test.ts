@@ -63,6 +63,7 @@ function makeSubmission(overrides: Record<string, unknown> = {}) {
       part1Enabled: true,
       part2Enabled: true,
       part3Enabled: true,
+      internshipEnabled: true,
       part1Points: 60,
       part2Points: 20,
       part3Points: 20,
@@ -210,6 +211,52 @@ describe("POST /api/admin/submissions/[id]/correct — transitions et barème (#
           internshipScore: 18,
           finalScore: 100,
         }),
+      }),
+    );
+  });
+
+  it("note de stage désactivée : 0 forcé même si une note est envoyée", async () => {
+    const noStage = makeSubmission() as unknown as Record<string, any>;
+    noStage.exam = { ...(noStage.exam as Record<string, unknown>), internshipEnabled: false };
+    db.sessionFindUnique.mockResolvedValue(noStage as never);
+    const res = await callCorrect({
+      part1Score: 60,
+      part2Score: 20,
+      part3Score: 20,
+      internshipScore: 15,
+    });
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ internshipScore: 0 }),
+      }),
+    );
+  });
+
+  it("note de stage plafonnée à 20", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSubmission());
+    const res = await callCorrect({
+      part1Score: 60,
+      part2Score: 20,
+      part3Score: 20,
+      internshipScore: 21,
+    });
+    expect(res.status).toBe(400);
+    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("note de stage /20 stockée quand l'examen l'attribue", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSubmission());
+    const res = await callCorrect({
+      part1Score: 60,
+      part2Score: 20,
+      part3Score: 20,
+      internshipScore: 15,
+    });
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ internshipScore: 15 }),
       }),
     );
   });

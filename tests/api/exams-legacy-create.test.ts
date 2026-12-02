@@ -25,7 +25,7 @@ vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
 import { NextRequest } from "next/server";
 import { POST } from "../../app/api/exams/route";
 
-function callCreate() {
+function callCreate(extra: Record<string, unknown> = {}) {
   const request = new NextRequest("http://localhost/api/exams", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -34,6 +34,7 @@ function callCreate() {
       description: "Test",
       status: "DRAFT",
       type: "OFFICIAL",
+      ...extra,
       parts: [
         {
           title: "QCM",
@@ -93,7 +94,28 @@ describe("POST /api/exams (legacy) — barème depuis les parts m5 (#130)", () =
           part1Enabled: true,
           part2Enabled: true,
           part3Enabled: false,
+          internshipEnabled: false,
         }),
+      }),
+    );
+  });
+
+  it("note de stage désactivée par défaut (opt-in)", async () => {
+    const res = await callCreate();
+    expect(res.status).toBe(201);
+    expect(db.examCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ internshipEnabled: false }),
+      }),
+    );
+  });
+
+  it("note de stage activable à la création", async () => {
+    const res = await callCreate({ internshipEnabled: true });
+    expect(res.status).toBe(201);
+    expect(db.examCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ internshipEnabled: true }),
       }),
     );
   });

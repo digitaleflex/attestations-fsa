@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ExamFormData } from "../types";
 import React, { useEffect, useState } from "react";
-import { Calendar, FileText, BookOpen, Info, Target, Shuffle, Eye, Sunrise } from "lucide-react";
+import { Calendar, FileText, BookOpen, Info, Target, Shuffle, Eye, Sunrise, Briefcase } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -488,6 +488,20 @@ export function StepGeneral({ formData, updateFormData }: Props) {
                 <Switch
                   checked={formData.showResults || false}
                   onCheckedChange={(checked) => updateFormData({ showResults: checked })}
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:border-brand/30 transition-colors">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-brand" />
+                    <Label className="font-bold text-slate-800 dark:text-slate-100 cursor-pointer">Note de stage</Label>
+                  </div>
+                  <p className="text-xs text-slate-400 font-medium">Attribuer une note de stage sur 20 (optionnel)</p>
+                </div>
+                <Switch
+                  checked={formData.internshipEnabled || false}
+                  onCheckedChange={(checked) => updateFormData({ internshipEnabled: checked })}
                 />
               </div>
             </div>

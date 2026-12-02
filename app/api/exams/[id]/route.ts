@@ -47,6 +47,7 @@ export async function GET(
         passingScore: true,
         randomizeQuestions: true,
         showResults: true,
+        internshipEnabled: true,
         part1Enabled: true,
         part1Points: true,
         part1Questions: true,
@@ -154,6 +155,7 @@ export async function PATCH(
       passingScore,
       randomizeQuestions,
       showResults,
+      internshipEnabled,
       type
     } = body;
 
@@ -243,6 +245,7 @@ export async function PATCH(
         passingScore: (passingScore !== undefined && passingScore !== null) ? parseInt(passingScore.toString()) : undefined,
         randomizeQuestions: randomizeQuestions === true,
         showResults: showResults === true,
+        internshipEnabled: internshipEnabled === true,
         type: type || undefined,
         totalPoints: Math.round(totalPoints),
         part1Enabled: enabledParts.some(p => p.type === "QCM"),

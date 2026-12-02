@@ -61,6 +61,8 @@ export interface ExamFormData {
   parts: Part[];
   randomizeQuestions?: boolean;
   showResults?: boolean;
+  /** Note de stage sur 20 (correction manuelle). FALSE = pas de note. */
+  internshipEnabled?: boolean;
 }
 
 export const DEFAULT_PARTS: Part[] = [

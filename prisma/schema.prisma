@@ -289,6 +289,10 @@ model Exam {
   passingScore       Int              @default(65)
   randomizeQuestions Boolean          @default(false)
   showResults        Boolean          @default(false)
+  // Note de stage optionnelle : FALSE (défaut) = pas de note de stage
+  // (champ masqué en correction, 0 stocké, rien affiché) ;
+  // TRUE = note sur 20 attribuée en correction manuelle.
+  internshipEnabled  Boolean          @default(false)
   // M9 — jour d'ouverture, minuit en APP_TIMEZONE, stocké en UTC (instant).
   // NULL = repli historique sur le jour local de `scheduledAt` (cf. lib/exams/time.ts).
   opensOn            DateTime?
