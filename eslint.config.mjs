@@ -30,6 +30,10 @@ export default tseslint.config(
       // alors que la CI est verte (les worktrees n'y sont pas).
       ".worktrees/",
       ".kilo/",
+      // Skills/outils d'agent (générés par les plugins design) : ce ne sont
+      // pas des sources de l'application. `eslint .` les scannait et la CI
+      // échouait sur ~293 erreurs dans des bundles/assets de skills.
+      ".agents/",
       "Backup/",
     ]
   },
