@@ -40,7 +40,7 @@ jobs:
           script: |
             set -e
             cd /home/audest/attestations-fsa
-            REF="${GITHUB_REF_NAME:-main}"
+            REF="${{ github.ref_name }}"
             git fetch origin "$REF" --quiet
             SCRIPT="$(mktemp)"
             trap 'rm -f "$SCRIPT"' EXIT
