@@ -296,6 +296,8 @@ model Exam {
   // Correction automatique de la Partie 1 (QCM) : TRUE (défaut) = historique ;
   // FALSE = l'admin saisit la note Partie 1 en correction manuelle.
   part1AutoGrade     Boolean          @default(true)
+  // Dispense de vérification d'identité par examen (défaut : exigée).
+  requireIdentityVerification Boolean @default(true)
   // M9 — jour d'ouverture, minuit en APP_TIMEZONE, stocké en UTC (instant).
   // NULL = repli historique sur le jour local de `scheduledAt` (cf. lib/exams/time.ts).
   opensOn            DateTime?

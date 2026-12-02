@@ -90,7 +90,7 @@ function AccountTable({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-600 dark:text-slate-300">Code FSA</p>
-                      <p className="truncate font-mono text-sm text-slate-800 dark:text-slate-100">
+                      <p className="truncate font-mono text-sm text-slate-800 dark:text-slate-100" aria-live="polite">
                         {revealed || row.fsaCodeMasked || "—"}
                       </p>
                     </div>
@@ -105,7 +105,7 @@ function AccountTable({
                         <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
-                    {revealed && <EyeOff className="h-4 w-4 shrink-0 text-slate-500" aria-label="Code révélé" />}
+                    {revealed && <EyeOff className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />}
                   </div>
                   {row.fsaCodeConfirmedAt && (
                     <span className="mt-1 inline-block text-xs font-semibold text-emerald-700 dark:text-emerald-300">Utilisé</span>
@@ -172,7 +172,7 @@ function AccountTable({
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{revealed || row.fsaCodeMasked || "—"}</span>
                     {hasCode && !revealed && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" onClick={() => onReveal(row.id)} aria-label={`Révéler le code de ${row.name || row.email}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>}
-                    {revealed && <EyeOff className="w-3.5 h-3.5 text-slate-400" aria-label="Code révélé" />}
+                    {revealed && <EyeOff className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />}
                   </div>
                   {row.fsaCodeConfirmedAt && <span className="text-xs text-emerald-700 dark:text-emerald-300">Utilisé</span>}
                 </td>
