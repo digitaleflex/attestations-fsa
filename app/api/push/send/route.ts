@@ -63,6 +63,7 @@ export async function POST(request: Request) {
     // Tentative d'envoi réel via web-push si disponible (optionnel).
     let webpush: any = null;
     try {
+      // @ts-expect-error - optional dependency (absent du lockfile : CI sans web-push)
       webpush = await import("web-push");
     } catch {
       webpush = null;
