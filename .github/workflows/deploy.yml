@@ -188,8 +188,13 @@ jobs:
             fi
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github}" --password-stdin >/dev/null
 
-            echo "==> Pulling latest code..."
-            git pull origin $(git rev-parse --abbrev-ref HEAD)
+            echo "==> Pulling latest code (main)..."
+            # Le dépôt du VPS peut avoir été laissé sur une branche de travail
+            # (ou divergé) par une intervention précédente. La production doit
+            # TOUJOURS suivre main : on force le checkout sur origin/main.
+            git fetch origin main
+            git checkout -f -B main origin/main
+            git reset --hard origin/main
 
             # #384 — Redis : injecte/actualise le mot de passe depuis le secret
             # GitHub sans jamais l'afficher. Le fichier .env.production n'est
