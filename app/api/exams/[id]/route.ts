@@ -78,6 +78,7 @@ export async function GET(
                 type: true,
                 points: true,
                 order: true,
+                isRequired: true,
                 // ⚠️ isCorrect / feedback NEVER exposed to candidates
                 options: {
                   select: {
@@ -274,6 +275,7 @@ export async function PATCH(
                   type: q.type as any,
                   points: q.points ? parseFloat(q.points.toString()) : 0,
                   order: q.order ? parseInt(q.order.toString()) : qIdx + 1,
+                  isRequired: q.isRequired !== false,
                   modelAnswer: q.modelAnswer?.toString().slice(0, 20000) || null,
                   gradingNotes: q.gradingNotes?.toString().slice(0, 20000) || null,
                   options: (q.options || []).length > 0 ? {

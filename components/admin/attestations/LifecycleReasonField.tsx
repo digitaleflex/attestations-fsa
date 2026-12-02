@@ -63,7 +63,7 @@ export function LifecycleReasonField({
         disabled={disabled}
         autoFocus
         placeholder={placeholder}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         aria-invalid={error ? true : undefined}
         onBlur={() => setTouched(true)}
         onChange={(event) => onChange(event.target.value)}

@@ -24,6 +24,7 @@ const ExamSchema = z.object({
       type: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'OPEN']),
       points: z.number(),
       order: z.number(),
+      isRequired: z.boolean().optional(),
       modelAnswer: z.string().max(20000).optional().nullable(),
       gradingNotes: z.string().max(20000).optional().nullable(),
       options: z.array(z.object({
@@ -106,6 +107,7 @@ export async function POST(request: NextRequest) {
                 type: q.type,
                 points: q.points,
                 order: q.order,
+                isRequired: q.isRequired !== false,
                 modelAnswer: q.modelAnswer?.slice(0, 20000) || null,
                 gradingNotes: q.gradingNotes?.slice(0, 20000) || null,
                 options: {

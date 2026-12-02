@@ -129,7 +129,7 @@ export default async function AdminDashboardPage() {
         title="Tableau de bord"
         description="Vue d'ensemble des attestations, examens et inscriptions."
         action={
-          <Button asChild>
+          <Button asChild className="min-h-11 w-full sm:w-auto">
             <Link href="/admin/users">
               Gérer les utilisateurs
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -175,7 +175,7 @@ export default async function AdminDashboardPage() {
       <div>
         <h2 className="text-lg font-bold text-brand-ink dark:text-slate-100 mb-4">Vue d'ensemble</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
+          <Card className="p-4 sm:p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-6">
               <UserPlus className="w-6 h-6 text-brand" />
             </div>
@@ -184,7 +184,7 @@ export default async function AdminDashboardPage() {
             <FigureCaption value={data.usersStats.newThisMonth} suffix="inscrits ce mois-ci" />
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
+          <Card className="p-4 sm:p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand-accent/10 flex items-center justify-center mb-6">
               <Trophy className="w-6 h-6 text-brand-accent" />
             </div>
@@ -193,7 +193,7 @@ export default async function AdminDashboardPage() {
             <FigureCaption value={data.stats.validated} suffix="validées" />
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
+          <Card className="p-4 sm:p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-6">
               <CheckCircle className="w-6 h-6 text-brand" />
             </div>
@@ -202,7 +202,7 @@ export default async function AdminDashboardPage() {
             <p className="text-xs text-brand-muted dark:text-slate-400 mt-1">Sessions terminées</p>
           </Card>
 
-          <Card className="p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
+          <Card className="p-4 sm:p-6 border-none shadow-sm bg-white dark:bg-slate-900 rounded-2xl group hover:shadow-md transition-all">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950 flex items-center justify-center mb-6">
               <UserPlus className="w-6 h-6 text-amber-600" />
             </div>

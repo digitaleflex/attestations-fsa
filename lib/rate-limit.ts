@@ -281,6 +281,18 @@ export const rateLimits = {
       })
     : null,
 
+  // Clic sur le lien de vérification (GET /api/user/verify-email) : budget
+  // distinct des envois (5/h partagés bloqueraient un candidat légitime
+  // derrière une IP partagée, ou après plusieurs renvois + double-clics).
+  emailVerificationClick: redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(20, "1 h"), // 20 clics / heure
+        analytics: false,
+        prefix: "ratelimit:email-verify-click",
+      })
+    : null,
+
   // Internship applications
   internship: redis
     ? new Ratelimit({
@@ -452,6 +464,7 @@ export const memoryFallbackLimits: Record<
   examDraft: { max: 400, windowMs: 60 * MINUTE },
   passwordReset: { max: 3, windowMs: 60 * MINUTE },
   emailVerification: { max: 5, windowMs: 60 * MINUTE },
+  emailVerificationClick: { max: 20, windowMs: 60 * MINUTE },
   internship: { max: 3, windowMs: 60 * MINUTE },
   contact: { max: 5, windowMs: 60 * MINUTE },
   fsaOtpRequest: { max: 3, windowMs: 10 * MINUTE },
@@ -490,6 +503,7 @@ const FAIL_CLOSED_LIMIT_TYPES = new Set<string>([
   "fsaOtpRequest",
   "fsaOtpVerify",
   "emailVerification",
+  "emailVerificationClick",
   "authEndpoint",
   // Upload
   "upload",

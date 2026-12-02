@@ -16,6 +16,10 @@ import {
 } from '@/lib/exams/scoring';
 import { issueExamAttestation } from '@/lib/attestations/issue';
 import {
+  findMissingRequired,
+  type CompletenessPart,
+} from '@/lib/exams/completeness';
+import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
 } from '@/lib/exams/eligibility';
@@ -38,6 +42,7 @@ type ScoredPart = {
   questions: Array<{
     id: string;
     type: string;
+    isRequired?: boolean | null;
     options: Array<{ id: string; isCorrect: boolean }>;
   }>;
 };
@@ -275,6 +280,31 @@ export async function POST(
       return NextResponse.json(
         { error: 'Réponses manquantes, invalides ou hors examen' },
         { status: 400 },
+      );
+    }
+
+    // Questions obligatoires : le serveur applique les mêmes règles que le
+    // résumé client — un appel direct à l'API ne peut pas les contourner.
+    // Contrôle sur les parties RÉELLES (`allExamParts`), pas sur `typedParts`
+    // dont les parties legacy sans question héritent des questions du QCM
+    // pour les besoins du barème.
+    const missingRequired = findMissingRequired(
+      allExamParts as unknown as CompletenessPart[],
+      answers,
+    );
+    if (missingRequired.length > 0) {
+      return NextResponse.json(
+        {
+          error: 'Questions obligatoires sans réponse',
+          code: 'INCOMPLETE_REQUIRED',
+          message: `${missingRequired.length} question(s) obligatoire(s) sans réponse. Complétez-les avant de soumettre.`,
+          missing: missingRequired.map((m) => ({
+            questionId: m.questionId,
+            partId: m.partId,
+            number: m.number,
+          })),
+        },
+        { status: 422 },
       );
     }
 

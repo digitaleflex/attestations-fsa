@@ -160,6 +160,10 @@ export default function UserProfilePage() {
   const [claimCode, setClaimCode] = useState("");
   const [isClaiming, setIsClaiming] = useState(false);
 
+  // Photo de profil (GET /api/user/profile expose déjà avatarUrl).
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isAvatarSaving, setIsAvatarSaving] = useState(false);
+
   const {
     data: user,
     isLoading,
@@ -193,6 +197,8 @@ export default function UserProfilePage() {
   });
 
   useEffect(() => {
+    const a = (user as any)?.avatarUrl as string | undefined;
+    if (a) setAvatarUrl(a);
     if (user) {
       setForm({
         name: user.name || "",
@@ -267,6 +273,42 @@ export default function UserProfilePage() {
     }
   };
 
+  const handleAvatarChange = async (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Image JPG/PNG/WebP requise."); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("Photo trop lourde (max 5 Mo)."); return; }
+    setIsAvatarSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("purpose", "avatar");
+      const up = await fetch("/api/upload", { method: "POST", body: fd });
+      const uj = await up.json();
+      if (!up.ok) throw new Error(uj.error || "Upload impossible");
+      const res = await fetch("/api/user/avatar", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarKey: uj.key }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Mise à jour impossible");
+      setAvatarUrl(j.avatarUrl ?? null);
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      toast.success("Photo de profil mise à jour !");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Envoi impossible"); }
+    finally { setIsAvatarSaving(false); }
+  };
+  const handleAvatarRemove = async () => {
+    setIsAvatarSaving(true);
+    try {
+      const res = await fetch("/api/user/avatar", { method: "DELETE" });
+      if (!res.ok) throw new Error("Suppression impossible");
+      setAvatarUrl(null);
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      toast.success("Photo supprimée.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Suppression impossible"); }
+    finally { setIsAvatarSaving(false); }
+  };
   const handleClaimCode = async () => {
     const code = claimCode.trim();
     if (code.length < MIN_CLAIM_CODE_LENGTH) {
@@ -340,8 +382,29 @@ export default function UserProfilePage() {
       {/* En-tête */}
       <Card className="border border-brand-dark/30 bg-brand p-5 text-white shadow-none sm:p-6">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 sm:h-20 sm:w-20">
-            <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 sm:h-20 sm:w-20">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Photo de profil" width={80} height={80} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+              )}
+            </div>
+            <label className="cursor-pointer text-xs font-bold text-white/90 underline underline-offset-2 hover:text-white">
+              {isAvatarSaving ? "Envoi..." : avatarUrl ? "Changer la photo" : "Ajouter une photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={isAvatarSaving}
+                onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ""; void handleAvatarChange(f); }}
+              />
+            </label>
+            {avatarUrl && (
+              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-white underline underline-offset-2 hover:text-white/90">
+                Supprimer
+              </button>
+            )}
           </div>
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-bold sm:text-3xl">{user?.name}</h1>

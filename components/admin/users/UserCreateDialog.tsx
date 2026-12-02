@@ -101,7 +101,7 @@ export function UserCreateDialog({
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
-              className="mt-1"
+              className="mt-1 h-11"
             />
           </div>
           <div>
@@ -112,7 +112,7 @@ export function UserCreateDialog({
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               required
-              className="mt-1"
+              className="mt-1 h-11"
             />
           </div>
           <div>
@@ -125,7 +125,7 @@ export function UserCreateDialog({
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               required={!editingUser}
-              className="mt-1"
+              className="mt-1 h-11"
             />
           </div>
           <div>
@@ -136,7 +136,7 @@ export function UserCreateDialog({
                 setForm({ ...form, role: value as "admin" | "user" })
               }
             >
-              <SelectTrigger id="role" className="mt-1">
+              <SelectTrigger id="role" className="mt-1 h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -157,7 +157,7 @@ export function UserCreateDialog({
                   type="date"
                   value={form.birthDate}
                   onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
-                  className="mt-1"
+                  className="mt-1 h-11"
                 />
               </div>
               <div>
@@ -167,7 +167,7 @@ export function UserCreateDialog({
                   value={form.birthPlace}
                   onChange={(e) => setForm({ ...form, birthPlace: e.target.value })}
                   placeholder="Ville, Pays"
-                  className="mt-1"
+                  className="mt-1 h-11"
                 />
               </div>
             </div>
@@ -181,7 +181,7 @@ export function UserCreateDialog({
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+229 95 12 34 56"
-                  className="mt-1"
+                  className="mt-1 h-11"
                 />
               </div>
               <div>
@@ -191,17 +191,17 @@ export function UserCreateDialog({
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   placeholder="Quartier, Rue..."
-                  className="mt-1"
+                  className="mt-1 h-11"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 sticky bottom-0 bg-white">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 sticky bottom-0 bg-white dark:bg-slate-900 pb-[env(safe-area-inset-bottom)]">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="min-h-11 w-full sm:w-auto">
               Annuler
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving} className="min-h-11 w-full sm:w-auto">
               {saving ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null}
               {editingUser ? "Modifier" : "Créer"}
             </Button>

@@ -1,5 +1,5 @@
 "use client";
 
-const { AnimatePresence } = require("framer-motion") as typeof import("framer-motion");
-
-export { AnimatePresence };
+// Re-export ESM explicite : pas de `require()` synchrone du paquet
+// complet, qui annulait le bénéfice de `framer-motion/client`.
+export { AnimatePresence } from "framer-motion";

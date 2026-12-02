@@ -87,6 +87,7 @@ describe("#310 — classification fail-closed", () => {
       "fsaOtpRequest",
       "fsaOtpVerify",
       "emailVerification",
+      "emailVerificationClick",
       "authEndpoint",
       "attestationClaim",
       "upload",
