@@ -25,5 +25,15 @@ test.describe("Parcours candidat mobile", () => {
     // « Mes attestations » est un onglet (role="tab"), pas un titre : la
     // page n'a pas de h1 portant ce libellé.
     await expect(page.getByRole("tab", { name: "Mes attestations" })).toBeVisible();
+
+    await nav.getByRole("link", { name: "Profil" }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    // Le candidat semé a une identité VERIFIED : la carte de vérification doit
+    // rendre le statut, sans proposer un nouveau dépôt.
+    await expect(
+      page.getByRole("heading", { name: /Vérification d.identité/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/Votre identité est vérifiée/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Déposer ma pièce" })).toHaveCount(0);
   });
 });
