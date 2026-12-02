@@ -141,19 +141,19 @@ export default function Home() {
           >
             <Link
               href="/verifier"
-              className="underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               Vérifier une attestation
             </Link>
             <Link
               href="/demande-stage"
-              className="underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               Demande de stage
             </Link>
             <Link
               href="/contact"
-              className="underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               Contact
             </Link>
@@ -192,7 +192,7 @@ export default function Home() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand/20 to-brand/5 text-brand shadow-sm">
                     <step.icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <span className="text-xs font-bold text-brand-muted/60">
+                  <span className="text-xs font-bold text-brand-muted">
                     {step.number}
                   </span>
                 </div>

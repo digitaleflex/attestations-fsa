@@ -33,7 +33,7 @@ import {
 // exigent la propriété de l'objet ; les PDF officiels sont protégés.
 
 /** Usages acceptables pour un envoi utilisateur (jamais `attestation`). */
-const UPLOADABLE_PURPOSES = ["cv", "internship", "export", "temporary"] as const;
+const UPLOADABLE_PURPOSES = ["cv", "internship", "identity", "avatar", "export", "temporary"] as const;
 
 function textField(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -78,6 +78,10 @@ export async function POST(request: NextRequest) {
     );
     if (!validation.ok) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    // Photo de profil : images uniquement, jamais de PDF.
+    if (purpose === "avatar" && validation.mime === "application/pdf") {
+      return NextResponse.json({ error: "Photo de profil : image JPG/PNG/WebP requise." }, { status: 400 });
     }
 
     // Quota de DÉBIT : le nombre d'envoi ne suffit pas à borner le volume

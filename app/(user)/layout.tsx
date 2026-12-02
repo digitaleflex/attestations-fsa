@@ -308,12 +308,14 @@ export default function UserLayout({
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
-            <p className="text-base lg:text-xl font-bold text-slate-800">
-              {menuItems.find(
-                (i) =>
-                  pathname === i.href ||
-                  (pathname && pathname.startsWith(`${i.href}/`)),
-              )?.name || "Espace candidat"}
+            <p className="min-w-0 truncate text-base font-bold text-slate-800 lg:text-xl">
+              {pathname === "/notifications"
+                ? "Notifications"
+                : menuItems.find(
+                    (i) =>
+                      pathname === i.href ||
+                      (pathname && pathname.startsWith(`${i.href}/`)),
+                  )?.name || "Espace candidat"}
             </p>
           </div>
 

@@ -8,7 +8,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarSeparator,
-  SidebarFooter,
   SidebarMenuButton,
   SidebarRail,
   SidebarGroup,
@@ -137,7 +136,7 @@ function NavItem({
         asChild
         isActive={isActive}
         tooltip={item.label}
-        className={`transition-all duration-200 border-l-2 ${
+        className={`min-h-11 transition-all duration-200 border-l-2 ${
           isActive
             ? "bg-brand/10 text-brand border-brand hover:bg-brand/15"
             : "text-slate-600 border-transparent hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -232,11 +231,12 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
-      </SidebarContent>
 
-      <SidebarSeparator className="mx-4 bg-slate-100 dark:bg-slate-800" />
+        <SidebarSeparator className="my-3 bg-slate-100 dark:bg-slate-800" />
 
-      <SidebarFooter className="max-h-[50%] shrink-0 overflow-y-auto p-2">
+        {/* Un seul conteneur défilant : sur mobile, les liens « Système »
+            restent atteignables avec le reste du menu au lieu d'être poussés
+            sous un pied de page fixe qui masquait quatre destinations. */}
         <SidebarGroup className="p-0">
           <SidebarGroupLabel className="px-3 pb-1.5 text-xs font-bold text-slate-400">
             Système
@@ -250,10 +250,10 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
                 <SidebarMenuButton
                   onClick={handleLogout}
                   tooltip="Déconnexion"
-                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors dark:hover:bg-rose-950/30"
+                  className="min-h-11 text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/30"
                 >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span className="font-medium text-sm">Déconnexion</span>
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="text-sm font-medium">Déconnexion</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -262,14 +262,14 @@ export function AdminSidebar({ admin }: { admin: { name?: string | null; email?:
 
         {admin && state === "expanded" && (
           <p
-            className="mx-1 mt-1 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="mx-1 mt-2 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-200"
             title={admin.name || admin.email || undefined}
           >
             <span className="sr-only">Session active : </span>
             {admin.name || admin.email}
           </p>
         )}
-      </SidebarFooter>
+      </SidebarContent>
       <SidebarRail />
     </Sidebar>
   );

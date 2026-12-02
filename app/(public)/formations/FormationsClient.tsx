@@ -183,7 +183,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
                   <h3 className="mb-2 text-lg font-bold leading-snug tracking-tight text-brand-ink">
                     <Link
                       href={`/formations/${f.id}`}
-                      className="rounded transition-colors hover:text-brand hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                      className="inline-flex min-h-11 items-center rounded transition-colors hover:text-brand hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                     >
                       {f.name}
                     </Link>

@@ -94,10 +94,10 @@ export default function AdminFormationsPage() {
       <div className="space-y-6">
         {/* Navigation Pédagogique */}
         <div className="flex gap-6 border-b border-slate-200 dark:border-slate-700">
-          <Link href="/admin/formations" className="pb-3 text-sm font-bold text-brand border-b-2 border-brand flex items-center gap-2">
+          <Link href="/admin/formations" className="flex min-h-11 items-center gap-2 border-b-2 border-brand pb-3 text-sm font-bold text-brand">
             <GraduationCap className="w-4 h-4" /> Formations
           </Link>
-          <Link href="/admin/exams" className="pb-3 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center gap-2">
+          <Link href="/admin/exams" className="flex min-h-11 items-center gap-2 pb-3 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">
             Examens
           </Link>
         </div>
@@ -106,12 +106,12 @@ export default function AdminFormationsPage() {
           title="Formations"
           description="Gérez le catalogue des formations"
           action={
-            <Link href="/admin/formations/new" className="w-full sm:w-auto">
-              <Button className="gap-2 w-full sm:w-auto bg-brand hover:bg-brand-dark">
-                <Plus className="w-4 h-4" aria-hidden="true" />
+            <Button asChild className="w-full gap-2 bg-brand hover:bg-brand-dark sm:w-auto">
+              <Link href="/admin/formations/new">
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Nouvelle formation
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
 
@@ -172,7 +172,7 @@ export default function AdminFormationsPage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher par nom, catégorie ou compétence..."
+                placeholder="Rechercher une formation…"
                 className="pl-10 h-10"
               />
             </div>
@@ -283,20 +283,20 @@ export default function AdminFormationsPage() {
 
                   {/* Actions */}
                   <div className="flex gap-2 pt-3 border-t">
-                    <Link href={`/admin/formations/${f.id}/edit`} className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full gap-2">
-                        <Edit className="w-3 h-3" />
+                    <Button asChild variant="outline" size="sm" className="min-h-11 flex-1 gap-2">
+                      <Link href={`/admin/formations/${f.id}/edit`}>
+                        <Edit className="h-4 w-4" aria-hidden="true" />
                         Modifier
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setDeleteId(f.id)}
                       aria-label={`Supprimer la formation ${f.name}`}
-                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
+                      className="min-h-11 min-w-11 px-0 text-rose-700 hover:bg-rose-50 hover:text-rose-800 dark:hover:bg-rose-950"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

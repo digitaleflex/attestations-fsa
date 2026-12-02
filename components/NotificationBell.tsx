@@ -106,7 +106,7 @@ export default function NotificationBell() {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2.5 rounded-xl bg-white/80 hover:bg-slate-100 border border-slate-200 shadow-sm transition-all active:scale-95"
+        className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white/80 shadow-sm transition-all hover:bg-slate-100 active:scale-95"
         aria-label="Notifications"
       >
         <Bell className={`w-5 h-5 transition-colors ${unreadCount > 0 ? "text-emerald-600" : "text-slate-500"}`} />

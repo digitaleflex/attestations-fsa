@@ -128,33 +128,33 @@ function ContactContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white selection:bg-brand selection:text-white pb-24 overflow-x-hidden pt-24 md:pt-36">
+    <div className="min-h-dvh overflow-x-hidden bg-white pb-16 pt-8 selection:bg-brand selection:text-white md:pt-24">
       {/* Fond décoratif discret */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:items-start">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-16">
           
           {/* Left Column: Info & Content */}
           <MotionDiv
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
-            className="space-y-10 md:space-y-12"
+            className="space-y-6 md:space-y-10"
           >
-            <div className="space-y-6">
+            <div className="space-y-4">
                 <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white border border-brand-line shadow-sm text-brand self-start">
                     <Sparkles className="w-4 h-4 fill-brand" />
                     <span className="text-xs font-bold">Contact et support</span>
                 </div>
-                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-brand-ink leading-[0.9] tracking-tight">
+                <h1 className="text-4xl font-bold leading-[0.95] tracking-tight text-brand-ink sm:text-5xl md:text-7xl lg:text-8xl">
                     Écrivez- <br />
                     <span className="bg-clip-text text-transparent bg-brand">
                         nous.
                     </span>
                 </h1>
-                <p className="text-brand-muted text-base md:text-xl font-medium leading-relaxed max-w-lg">
+                <p className="max-w-lg text-base font-medium leading-relaxed text-brand-muted md:text-xl">
                     Une question sur une formation, un examen ou votre demande ? Envoyez un message : l’équipe FSA vous répond.
                 </p>
             </div>
@@ -168,7 +168,7 @@ function ContactContent() {
                         </div>
                         <div>
                             <p className="text-xs font-bold text-brand-muted mb-0.5">Téléphone</p>
-                            <a href="tel:+2290191076093" className="text-base md:text-lg font-bold text-brand-ink tracking-tight hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 rounded-sm">+229 01 91 07 60 93</a>
+                            <a href="tel:+2290191076093" className="inline-flex min-h-11 items-center rounded-sm text-base font-bold tracking-tight text-brand-ink hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 md:text-lg">+229 01 91 07 60 93</a>
                         </div>
                     </div>
 
@@ -178,7 +178,7 @@ function ContactContent() {
                         </div>
                         <div className="min-w-0">
                             <p className="text-xs font-bold text-brand-muted mb-0.5">Email officiel</p>
-                            <a href="mailto:contact@fermestandre.com" className="block truncate text-base md:text-lg font-bold text-brand-ink tracking-tight hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 rounded-sm">contact@fermestandre.com</a>
+                            <a href="mailto:contact@fermestandre.com" className="inline-flex min-h-11 items-center truncate rounded-sm text-base font-bold tracking-tight text-brand-ink hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 md:text-lg">contact@fermestandre.com</a>
                         </div>
                     </div>
 
@@ -194,7 +194,7 @@ function ContactContent() {
                 </div>
             </div>
 
-            <div className="p-6 md:p-8 rounded-2xl bg-brand-ink text-white relative overflow-hidden group">
+            <div className="hidden rounded-2xl bg-brand-ink p-6 text-white relative overflow-hidden group md:block md:p-8">
                  <div className="absolute top-0 right-0 p-10 opacity-10 transition-transform duration-700">
                     <Calendar className="w-20 h-20 md:w-24 md:h-24" />
                  </div>
@@ -202,7 +202,7 @@ function ContactContent() {
                  <p className="text-white/70 text-xs md:text-sm font-medium mb-6 max-w-[240px] md:max-w-none">Décrivez votre besoin dans le formulaire. L’équipe FSA vous répond dans les meilleurs délais.</p>
                  <a
                    href="#contact-form"
-                   className="inline-flex h-10 md:h-12 items-center rounded-xl px-5 text-xs font-bold text-white underline underline-offset-4 transition hover:text-brand-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-ink"
+                   className="inline-flex h-11 items-center rounded-xl px-5 text-xs font-bold text-white underline underline-offset-4 transition hover:text-brand-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-ink"
                  >
                      Écrire ma demande
                  </a>
@@ -216,7 +216,7 @@ function ContactContent() {
             transition={{ duration: 0.8, delay: 0.2 }}
             className="relative lg:mt-0"
           >
-             <div className="relative bg-white border border-brand-line p-6 md:p-12 rounded-2xl shadow-md">
+             <div className="relative rounded-2xl border border-brand-line bg-white p-5 shadow-sm md:p-12">
                 {submitted ? (
                    <MotionDiv
                     initial={{ opacity: 0, scale: 0.9 }}
@@ -267,6 +267,7 @@ function ContactContent() {
                                 <User aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
                                     id="contact-name"
+                                    autoComplete="name"
                                     name="name"
                                     value={formData.name}
                                     onChange={(e) => updateField("name", e.target.value)}
@@ -274,7 +275,7 @@ function ContactContent() {
                                     placeholder="Koffi Sènou"
                                     aria-invalid={Boolean(fieldErrors.name)}
                                     aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
-                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-sm ${fieldErrors.name ? "border-red-600" : ""}`}
+                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-base md:text-sm ${fieldErrors.name ? "border-red-600" : ""}`}
                                 />
                             </div>
                             {fieldErrors.name && <p id="contact-name-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.name}</p>}
@@ -285,6 +286,7 @@ function ContactContent() {
                                 <Mail aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
                                     id="contact-email"
+                                    autoComplete="email"
                                     name="email"
                                     value={formData.email}
                                     onChange={(e) => updateField("email", e.target.value)}
@@ -293,7 +295,7 @@ function ContactContent() {
                                     placeholder="koffi@email.com"
                                     aria-invalid={Boolean(fieldErrors.email)}
                                     aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
-                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-sm ${fieldErrors.email ? "border-red-600" : ""}`}
+                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-base md:text-sm ${fieldErrors.email ? "border-red-600" : ""}`}
                                 />
                             </div>
                             {fieldErrors.email && <p id="contact-email-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.email}</p>}
@@ -307,6 +309,7 @@ function ContactContent() {
                                 <Phone aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
                                 <Input
                                     id="contact-phone"
+                                    autoComplete="tel"
                                     name="phone"
                                     value={formData.phone}
                                     onChange={(e) => updateField("phone", e.target.value)}
@@ -314,7 +317,7 @@ function ContactContent() {
                                     placeholder="+229 01..."
                                     aria-invalid={Boolean(fieldErrors.phone)}
                                     aria-describedby={fieldErrors.phone ? "contact-phone-error" : undefined}
-                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-sm ${fieldErrors.phone ? "border-red-600" : ""}`}
+                                    className={`h-12 md:h-14 pl-11 pr-4 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink text-base md:text-sm ${fieldErrors.phone ? "border-red-600" : ""}`}
                                 />
                             </div>
                             {fieldErrors.phone && <p id="contact-phone-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.phone}</p>}
@@ -331,7 +334,7 @@ function ContactContent() {
                                     required
                                     aria-invalid={Boolean(fieldErrors.subject)}
                                     aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
-                                    className={`w-full h-12 md:h-14 pl-11 pr-10 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink appearance-none text-xs md:text-sm ${fieldErrors.subject ? "border-red-600" : ""}`}
+                                    className={`w-full h-12 md:h-14 pl-11 pr-10 bg-white border-brand-muted/40 rounded-xl md:rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink appearance-none text-base md:text-sm ${fieldErrors.subject ? "border-red-600" : ""}`}
                                 >
                                     <option value="inscription">Demande de préinscription</option>
                                     <option value="examen">Question sur un examen</option>
@@ -361,7 +364,7 @@ function ContactContent() {
                             placeholder="Décrivez votre projet..."
                             aria-invalid={Boolean(fieldErrors.message)}
                             aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                            className={`min-h-[120px] md:min-h-[150px] p-5 md:p-6 bg-white border-brand-muted/40 rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink resize-none text-sm ${fieldErrors.message ? "border-red-600" : ""}`}
+                            className={`min-h-[120px] md:min-h-[150px] p-5 md:p-6 bg-white border-brand-muted/40 rounded-2xl focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus:bg-white transition-all font-bold text-brand-ink resize-none text-base md:text-sm ${fieldErrors.message ? "border-red-600" : ""}`}
                         />
                         {fieldErrors.message && <p id="contact-message-error" role="alert" className="ml-2 text-sm font-semibold text-red-800">{fieldErrors.message}</p>}
                     </div>

@@ -115,6 +115,7 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 - **Routes de l'API** : [API_ROUTES_ANALYSIS.md](API_ROUTES_ANALYSIS.md) (analyse détaillée par criticité ; l'ancien inventaire `API-ROUTES.md` listait des routes supprimées — voir note d'entretien ci-dessous)
 - **Sécurité et Corrections** : [SECURITY_FIX_GUIDE.md](SECURITY_FIX_GUIDE.md)
 - **Plan d'Élimination des `any`** : [PLAN_CORRECTION_TYPES.md](PLAN_CORRECTION_TYPES.md)
+- **Audit UI/UX mobile (décembre 2026)** : [audit-ui-ux-mobile-2026-12.md](audit-ui-ux-mobile-2026-12.md) — 74 chargements (390/360/320 px), axe-core, priorités et plan d'action
 
 *Note : Les anciens rapports d'audit ponctuels ont été archivés dans le sous-dossier `docs/archive_audits/`.*
 

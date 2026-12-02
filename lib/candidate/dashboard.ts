@@ -83,7 +83,7 @@ export function pastExams(exams: readonly ExamEntry[], limit = 5): ExamEntry[] {
 }
 
 export interface TodoItem {
-  key: "identity" | "correction-pending" | "check-info" | "announcements";
+  key: "identity" | "identity-doc" | "correction-pending" | "check-info" | "announcements";
   label: string;
   detail: string;
   href: string;
@@ -100,6 +100,8 @@ export function buildTodo(input: {
   birthPlace?: string | null;
   correctionPending: boolean;
   unreadAnnouncements: number;
+  identityStatus?: string | null;
+  identityRejectReason?: string | null;
 }): TodoItem[] {
   const identityComplete = Boolean(input.birthDate) && Boolean(input.birthPlace?.trim());
   const items: TodoItem[] = [
@@ -109,6 +111,13 @@ export function buildTodo(input: {
       detail: "Date et lieu de naissance : obligatoires pour délivrer une attestation.",
       href: "/profile",
       done: identityComplete,
+    },
+    {
+      key: "identity-doc",
+      label: "Faire vérifier votre identité",
+      detail: input.identityStatus === "REJECTED" ? ("Pièce refusée : " + (input.identityRejectReason || "pièce illisible") + " — déposez une pièce lisible.") : "Adresse + CNI/CIP/acte de naissance : vérification sous 48h, obligatoire pour les épreuves officielles.",
+      href: "/profile",
+      done: input.identityStatus === "VERIFIED",
     },
   ];
   if (input.correctionPending) {

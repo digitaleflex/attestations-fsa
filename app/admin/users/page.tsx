@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Users, UserPlus, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Users, UserPlus, CheckCircle2, AlertTriangle, ShieldCheck, ChevronDown } from "lucide-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,6 +84,7 @@ export default function AdminUsersPage() {
   }, [filtersKey]);
 
   const [search, setSearch] = useState(filters.q);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 500);
 
   // L'input suit l'URL (Back/Forward, reset) sans écraser la frappe en cours
@@ -296,6 +297,13 @@ export default function AdminUsersPage() {
     period: filters.period,
   });
 
+  // Sur mobile, les filtres sont repliés pour laisser la liste visible.
+  // S'ils sont actifs (URL partagée, retour arrière), on les ouvre d'office
+  // pour que l'utilisateur voie pourquoi la liste est filtrée.
+  useEffect(() => {
+    if (hasActiveFilters) setFiltersOpen(true);
+  }, [hasActiveFilters]);
+
   const handlePageChange = (page: number) => updateFilters({ page });
   const rowHandlers = {
     onEdit: handleOpenDialog,
@@ -315,13 +323,13 @@ export default function AdminUsersPage() {
         <Link
           href="/admin/users"
           aria-current="page"
-          className="pb-3 text-sm font-bold text-brand border-b-2 border-brand flex items-center gap-2"
+          className="flex min-h-11 items-center gap-2 border-b-2 border-brand pb-3 text-sm font-bold text-brand"
         >
           <Users className="w-4 h-4" aria-hidden="true" /> Tous les utilisateurs
         </Link>
         <Link
           href="/admin/internships"
-          className="pb-3 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 flex items-center gap-2"
+          className="flex min-h-11 items-center gap-2 pb-3 text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
         >
           Demandes de stage
         </Link>
@@ -354,33 +362,59 @@ export default function AdminUsersPage() {
         onSubmit={handleSubmitUser}
       />
 
-      <Card className="p-6 bg-white dark:bg-slate-900">
-        <UsersFilterBar
-          filters={{
-            q: search,
-            status: filters.status,
-            role: filters.role,
-            verified: filters.verified,
-            period: filters.period,
-          }}
-          loading={loading}
-          onSearchChange={setSearch}
-          onStatusChange={(status) => updateFilters({ status })}
-          onRoleChange={(role) => updateFilters({ role })}
-          onVerifiedChange={(verified) => updateFilters({ verified })}
-          onPeriodChange={(period) => updateFilters({ period })}
-          onReset={handleResetFilters}
-        />
-        <div className="mt-4 flex gap-2">
-          <Button variant="outline" onClick={() => exportUsersCSV(users)} className="gap-2">
-            Exporter CSV
-          </Button>
-          <Button variant="outline" onClick={() => exportUsersExcel(users, stats)} className="gap-2">
-            Exporter Excel
-          </Button>
-          <Button variant="outline" onClick={() => exportUsersPDF(users)} className="gap-2">
-            Exporter PDF
-          </Button>
+      <Card className="p-4 sm:p-6 bg-white dark:bg-slate-900">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((open) => !open)}
+          aria-expanded={filtersOpen}
+          aria-controls="users-filters-panel"
+          className="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden"
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+            Filtres et exports
+            {hasActiveFilters && (
+              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand-dark dark:text-brand">
+                actifs
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${filtersOpen ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        <div
+          id="users-filters-panel"
+          className={`mt-4 lg:mt-0 ${filtersOpen ? "block" : "hidden lg:block"}`}
+        >
+          <UsersFilterBar
+            filters={{
+              q: search,
+              status: filters.status,
+              role: filters.role,
+              verified: filters.verified,
+              period: filters.period,
+            }}
+            loading={loading}
+            onSearchChange={setSearch}
+            onStatusChange={(status) => updateFilters({ status })}
+            onRoleChange={(role) => updateFilters({ role })}
+            onVerifiedChange={(verified) => updateFilters({ verified })}
+            onPeriodChange={(period) => updateFilters({ period })}
+            onReset={handleResetFilters}
+          />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => exportUsersCSV(users)} className="min-h-11 flex-1 gap-2 sm:flex-none">
+              Exporter CSV
+            </Button>
+            <Button variant="outline" onClick={() => exportUsersExcel(users, stats)} className="min-h-11 flex-1 gap-2 sm:flex-none">
+              Exporter Excel
+            </Button>
+            <Button variant="outline" onClick={() => exportUsersPDF(users)} className="min-h-11 flex-1 gap-2 sm:flex-none">
+              Exporter PDF
+            </Button>
+          </div>
         </div>
       </Card>
 

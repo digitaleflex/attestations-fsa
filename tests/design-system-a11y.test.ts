@@ -475,3 +475,27 @@ describe("Garde-fou lint a11y branché", () => {
     }
   });
 });
+
+describe("Surfaces shadcn : les jetons card/popover sont réellement mappés", () => {
+  // Régression constatée sur /admin/users : `DropdownMenuContent` utilisait
+  // `bg-popover` et `text-popover-foreground`, mais `--color-popover` n'était
+  // pas défini dans `@theme`. Tailwind v4 ne générait donc ni le fond ni la
+  // couleur de texte du menu, et le contraste dépendait du contexte.
+  it("définit les quatre jetons de surface utilisés par Card et DropdownMenu", () => {
+    const css = read(path.join("app", "globals.css"));
+    for (const token of [
+      "--color-card:",
+      "--color-card-foreground:",
+      "--color-popover:",
+      "--color-popover-foreground:",
+    ]) {
+      expect(css, `${token} absent de @theme`).toContain(token);
+    }
+  });
+
+  it("utilise bg-popover et text-popover-foreground dans le menu déroulant", () => {
+    const source = read(path.join("components", "ui", "dropdown-menu.tsx"));
+    expect(source).toContain("bg-popover");
+    expect(source).toContain("text-popover-foreground");
+  });
+});

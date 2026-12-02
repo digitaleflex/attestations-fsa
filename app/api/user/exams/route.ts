@@ -72,7 +72,7 @@ export async function GET(request: Request) {
       await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
-          select: { id: true },
+          select: { id: true, identityStatus: true },
         }),
         prisma.exam.findMany({
           where: {
@@ -213,6 +213,11 @@ export async function GET(request: Request) {
       enrollments.map((enrollment: { examId: string }) => enrollment.examId),
     );
 
+    // #444 — OFFICIAL exige une identité VERIFIED. On l'expose dans la liste
+    // pour que le front désactive Commencer vers /profile au lieu de laisser
+    // découvrir le 403 au start.
+    const identityVerified = (user as { identityStatus?: string | null })?.identityStatus === "VERIFIED";
+
     // 2. Ajouter les examens disponibles (non encore soumis)
     const availableResult = availableExams
       .filter((exam: { id: string }) => !submittedExamIds.has(exam.id))
@@ -224,6 +229,7 @@ export async function GET(request: Request) {
         // description, ni barème, ni durée, ni volume de questions. Le front
         // affiche déjà « Bientôt disponible » via `isAvailable: false`.
         const opened = hasOpened(exam, now);
+        const blockedByIdentity = exam.type === "OFFICIAL" && !identityVerified;
         return {
           id: exam.id,
           examName: exam.title || exam.name,
@@ -238,8 +244,10 @@ export async function GET(request: Request) {
           completedAt: null,
           scheduledAt: exam.scheduledAt,
           opensAt: (opensOn(exam) ?? null)?.toISOString() ?? null,
-          isAvailable: isExamAvailable(exam, now),
+          isAvailable: isExamAvailable(exam, now) && !blockedByIdentity,
           locked: !opened,
+          blockedReason: blockedByIdentity ? "IDENTITY_NOT_VERIFIED" : null,
+          canStart: opened && isExamAvailable(exam, now) && !blockedByIdentity,
           duration: opened ? `${Math.round(exam.duration / 60)} minutes` : null,
           questionCount: opened
             ? exam.part1Questions +

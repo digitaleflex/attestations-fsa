@@ -295,7 +295,7 @@ export default function AdminContactsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Rechercher une demande"
-              placeholder="Rechercher par nom, email, sujet, motif, code..."
+              placeholder="Rechercher une demande…"
               className="pl-9 h-11 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300"
             />
           </div>

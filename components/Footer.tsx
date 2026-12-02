@@ -64,7 +64,7 @@ export function Footer() {
                   { label: 'Contact', href: '/contact' }
                 ].map((item) => (
                   <li key={item.label}>
-                    <Link href={item.href} className="group inline-flex items-center text-xs leading-5 text-brand-muted transition-colors hover:text-brand sm:text-sm">
+                    <Link href={item.href} className="group inline-flex min-h-11 items-center text-xs leading-5 text-brand-muted transition-colors hover:text-brand sm:text-sm">
                       <span className="mr-0 h-1.5 w-1.5 rounded-full bg-brand opacity-0 transition-all group-hover:mr-2 group-hover:opacity-100" aria-hidden="true" />
                       {item.label}
                     </Link>
@@ -82,7 +82,7 @@ export function Footer() {
                   { label: 'Signaler un Problème', href: '/signalement' }
                 ].map((item) => (
                   <li key={item.label}>
-                    <Link href={item.href} className="group inline-flex items-center text-xs leading-5 text-brand-muted transition-colors hover:text-brand sm:text-sm">
+                    <Link href={item.href} className="group inline-flex min-h-11 items-center text-xs leading-5 text-brand-muted transition-colors hover:text-brand sm:text-sm">
                       <span className="mr-0 h-1.5 w-1.5 rounded-full bg-brand opacity-0 transition-all group-hover:mr-2 group-hover:opacity-100" aria-hidden="true" />
                       {item.label}
                     </Link>
@@ -96,7 +96,7 @@ export function Footer() {
               <div className="mt-4 grid gap-2 rounded-xl border border-brand-line bg-slate-50/80 p-2 sm:space-y-2 sm:p-3">
                 <a
                   href="tel:+2290191076093"
-                  className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-brand sm:text-sm"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-brand sm:text-sm"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand shadow-sm">
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function Footer() {
                   href="https://www.google.com/maps/search/?api=1&query=Abomey-Calavi%2C%20B%C3%A9nin"
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-brand sm:text-sm"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-brand sm:text-sm"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand shadow-sm">
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -124,11 +124,11 @@ export function Footer() {
             &copy; {new Date().getFullYear()} <span className="font-bold text-brand-ink">Ferme Agro-piscicole Saint André</span>. Tous droits réservés.
           </p>
           <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-bold text-slate-500 sm:justify-end" aria-label="Liens juridiques">
-            <Link href="/legal/confidentialite" className="transition-colors hover:text-brand">Confidentialité</Link>
-            <Link href="/legal/cgu" className="transition-colors hover:text-brand">CGU</Link>
-            <Link href="/legal/mentions-legales" className="transition-colors hover:text-brand">Mentions légales</Link>
-            <Link href="/legal/cookies" className="transition-colors hover:text-brand">Cookies</Link>
-            <Link href="/legal/attestations" className="transition-colors hover:text-brand">Attestations</Link>
+            <Link href="/legal/confidentialite" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-brand">Confidentialité</Link>
+            <Link href="/legal/cgu" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-brand">CGU</Link>
+            <Link href="/legal/mentions-legales" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-brand">Mentions légales</Link>
+            <Link href="/legal/cookies" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-brand">Cookies</Link>
+            <Link href="/legal/attestations" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-brand">Attestations</Link>
           </nav>
         </div>
       </div>

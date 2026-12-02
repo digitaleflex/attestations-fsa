@@ -96,6 +96,19 @@ model User {
   // Rappels de confirmation d'adresse e-mail (comptes jamais confirmés).
   emailVerifyRemindersSent  Int       @default(0)
   emailVerifyLastReminderAt DateTime?
+  // Vérification d'identité : adresse structurée + pièce CNI/CIP/Acte.
+  // Clé stable StoredObject purpose=identity, jamais d'URL signée persistée.
+  addressStreet         String?
+  addressCity           String?
+  addressCountry        String?             @default("Bénin")
+  identityDocType       String?
+  identityDocKey        String?
+  identityStatus        String              @default("PENDING")
+  identitySubmittedAt   DateTime?
+  identityVerifiedAt    DateTime?
+  identityRejectReason  String?
+  // Photo de profil : clé StoredObject purpose=avatar, jamais d'URL persistée.
+  avatarKey             String?
   accounts              Account[]
   attestations          Attestation[]
   auditLogs             AuditLog[]
@@ -116,6 +129,7 @@ model User {
   @@index([role])
   @@index([status])
   @@index([formationId])
+  @@index([identityStatus])
 }
 
 // better-auth `twoFactor` plugin storage (TOTP secret + backup codes).

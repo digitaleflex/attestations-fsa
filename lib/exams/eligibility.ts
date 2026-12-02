@@ -6,7 +6,8 @@ export type ExamEligibility = {
   code?:
     | "EXAM_NOT_ENROLLED"
     | "EXAM_ENROLLMENT_REVOKED"
-    | "EXAM_ENROLLMENT_INVALID";
+    | "EXAM_ENROLLMENT_INVALID"
+    | "IDENTITY_NOT_VERIFIED";
   message?: string;
 };
 
@@ -37,6 +38,19 @@ export async function checkExamEligibility(input: {
 }): Promise<ExamEligibility> {
   if (input.isAdmin === true || input.examType === "MOCK") {
     return { eligible: true };
+  }
+
+  // Identité vérifiée exigée pour tout OFFICIAL (CNI/CIP/Acte).
+  const identity = await prisma.user.findUnique({
+    where: { id: input.userId },
+    select: { identityStatus: true },
+  });
+  if (identity?.identityStatus !== "VERIFIED") {
+    return {
+      eligible: false,
+      code: "IDENTITY_NOT_VERIFIED",
+      message: "Faites vérifier votre identité (adresse + CNI/CIP/acte de naissance) dans votre profil avant l'épreuve officielle.",
+    };
   }
 
   const enrollment = await prisma.examEnrollment.findUnique({

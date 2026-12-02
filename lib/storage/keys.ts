@@ -16,6 +16,8 @@ import { assertSafeKey } from "./types";
 export const STORAGE_PURPOSES = [
   "cv",
   "internship",
+  "identity",
+  "avatar",
   "attestation",
   "export",
   "temporary",
@@ -27,6 +29,8 @@ export type StoragePurpose = (typeof STORAGE_PURPOSES)[number];
 export const PURPOSE_PREFIX: Readonly<Record<StoragePurpose, string>> = {
   cv: "cv",
   internship: "stages",
+  identity: "identites",
+  avatar: "avatars",
   attestation: "attestations",
   export: "exports",
   temporary: "temporary",

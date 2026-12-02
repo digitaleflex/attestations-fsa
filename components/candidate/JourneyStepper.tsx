@@ -18,7 +18,11 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
 
   return (
     <nav aria-label="Parcours candidat" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <ol className="flex items-center gap-2 overflow-x-auto">
+      <ol
+        className="flex items-center gap-2 overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        tabIndex={0}
+        aria-label="Étapes du parcours candidat, faites défiler horizontalement si nécessaire"
+      >
         {steps.map((step, i) => {
           const done = step.done;
           const active = i === activeIndex && !done;

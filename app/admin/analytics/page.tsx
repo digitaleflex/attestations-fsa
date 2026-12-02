@@ -152,15 +152,20 @@ export default function AdminAnalyticsPage() {
         <Card className="p-5 dark:bg-slate-900">
           <h2 className="text-base font-bold text-[var(--admin-text)] mb-4">Évolution des inscriptions par mois</h2>
           <div className="flex items-end gap-1.5 h-48">
-            {months.map((m) => {
+            {months.map((m, index) => {
               const height = (m.count / maxMonth) * 100;
               return (
-                <div key={m.key} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                  <span className="text-xs text-[var(--admin-text-secondary)] tabular-nums">{m.count}</span>
-                  <div className="w-full flex-1 flex items-end">
+                <div key={m.key} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                  <span className="text-xs tabular-nums text-[var(--admin-text-secondary)]">{m.count}</span>
+                  <div className="flex w-full flex-1 items-end">
                     <div className="w-full rounded-t-lg bg-[var(--admin-primary)] transition-all" style={{ height: `${Math.max(height, m.count > 0 ? 4 : 0)}%` }} title={`${m.label}: ${m.count}`} />
                   </div>
-                  <span className="text-xs text-[var(--admin-text-secondary)] truncate">{m.label}</span>
+                  <span
+                    className={`whitespace-nowrap text-[10px] text-[var(--admin-text-secondary)] ${index % 2 === 1 ? "hidden sm:block" : ""}`}
+                    title={m.label}
+                  >
+                    {m.label}
+                  </span>
                 </div>
               );
             })}
@@ -195,7 +200,16 @@ export default function AdminAnalyticsPage() {
         {latest.length === 0 ? (
           <p className="text-sm text-[var(--admin-text-secondary)]">Aucun apprenant.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <p className="mb-2 text-xs text-[var(--admin-text-secondary)] md:hidden">
+            Faites défiler le tableau horizontalement pour voir toutes les colonnes.
+          </p>
+          <div
+            className="overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
+            tabIndex={0}
+            role="region"
+            aria-label="Cinq derniers apprenants inscrits, tableau défilable horizontalement"
+          >
             <Table>
               <TableHeader>
                 <TableRow>
@@ -217,6 +231,7 @@ export default function AdminAnalyticsPage() {
               </TableBody>
             </Table>
           </div>
+          </>
         )}
       </Card>
     </div>

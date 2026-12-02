@@ -202,12 +202,12 @@ export default function NotificationsPage() {
           <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
           <span className="text-sm font-semibold text-slate-700">Filtres</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant={filter === "all" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilter("all")}
-            className={filter === "all" ? "bg-slate-900" : ""}
+            className={`min-h-11 ${filter === "all" ? "bg-slate-900" : ""}`}
           >
             Toutes ({data?.notifications?.length || 0})
           </Button>
@@ -215,7 +215,7 @@ export default function NotificationsPage() {
             variant={filter === "unread" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilter("unread")}
-            className={filter === "unread" ? "bg-brand hover:bg-brand-dark" : ""}
+            className={`min-h-11 ${filter === "unread" ? "bg-brand hover:bg-brand-dark" : ""}`}
           >
             Non lues ({unreadCount})
           </Button>

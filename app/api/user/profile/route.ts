@@ -41,6 +41,7 @@ export async function GET(request: Request) {
         emailVerified: true,
         fsaCode: true,
         formationId: true,
+        avatarKey: true,
         createdAt: true,
         reclamations: {
           where: { type: "CORRECTION", status: "PENDING" },
@@ -53,7 +54,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
     }
 
-    return NextResponse.json(user);
+    let avatarUrl: string | null = null;
+    const typedUser = user as typeof user & { avatarKey?: string | null };
+    if (typedUser.avatarKey) {
+      try {
+        const { getStorage } = await import('@/lib/storage');
+        const { DEFAULT_READ_URL_TTL_SECONDS } = await import('@/lib/storage/keys');
+        avatarUrl = await getStorage().getSignedUrl(typedUser.avatarKey, DEFAULT_READ_URL_TTL_SECONDS);
+      } catch {
+        avatarUrl = null;
+      }
+    }
+
+    return NextResponse.json({ ...user, avatarUrl });
   } catch (error: unknown) {
     console.error('Erreur profil user:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

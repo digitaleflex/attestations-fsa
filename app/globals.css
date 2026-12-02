@@ -7,6 +7,16 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* Surfaces shadcn : sans ces quatre jetons, `bg-card`, `bg-popover`,
+     `text-card-foreground` et `text-popover-foreground` ne sont pas générés
+     par Tailwind v4. Les menus déroulants et les cartes perdaient alors leur
+     fond/texte explicite (contraste insuffisant, surtout en mode sombre). */
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 

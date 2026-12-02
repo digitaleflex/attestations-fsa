@@ -276,20 +276,20 @@ export function CountdownTimer({
         )}
 
         {/* Horaires : toujours en Africa/Porto-Novo, jamais en heure de machine. */}
-        <dl className="grid gap-2 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
+        <div className="grid gap-2 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
           {schedule.opensAt && (
             <div className="flex items-start gap-2">
               <Sunrise className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-xs font-bold text-slate-400">
+                <p className="text-xs font-bold text-slate-500">
                   Ouverture
-                </dt>
-                <dd className="font-semibold text-slate-700">
+                </p>
+                <p className="font-semibold text-slate-700">
                   {formatAppDate(schedule.opensAt)}
                   <span className="ml-1.5 text-xs font-medium text-slate-400">
                     à minuit
                   </span>
-                </dd>
+                </p>
               </div>
             </div>
           )}
@@ -297,12 +297,12 @@ export function CountdownTimer({
             <div className="flex items-start gap-2">
               <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-xs font-bold text-slate-400">
+                <p className="text-xs font-bold text-slate-500">
                   Début prévu
-                </dt>
-                <dd className="font-semibold text-slate-700">
+                </p>
+                <p className="font-semibold text-slate-700">
                   {formatAppDateTime(schedule.startsAt)}
-                </dd>
+                </p>
               </div>
             </div>
           )}
@@ -310,14 +310,14 @@ export function CountdownTimer({
             <div className="flex items-start gap-2">
               <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <div>
-                <dt className="text-xs font-bold text-slate-400">
+                <p className="text-xs font-bold text-slate-500">
                   Durée
-                </dt>
-                <dd className="font-semibold text-slate-700">{durationLabel}</dd>
+                </p>
+                <p className="font-semibold text-slate-700">{durationLabel}</p>
               </div>
             </div>
           )}
-        </dl>
+        </div>
 
         <p className="text-xs font-medium text-slate-400">
           Horaires affichés en {APP_TIMEZONE_LABEL}
