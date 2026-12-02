@@ -152,7 +152,7 @@ export default function FsaCodesOverviewPage() {
     if (targeted && !userIds?.length) { toast.error("Sélectionnez au moins un compte"); return; }
     if (!payload.dryRun) {
       const label = payload.action === "send-verification" ? "envoyer les rappels de vérification" : payload.action === "send-codes" ? "envoyer les codes/rappels FSA" : "envoyer toutes les actions FSA";
-      const scope = targeted ? ` pour ${userIds!.length} compte(s) sélectionné(s)` : " pour tous les comptes éligibles";
+      const scope = targeted ? ` pour ${userIds!.length} compte(s) sélectionné(s) (envoi immédiat, sans attendre le délai de 70 h)` : " pour tous les comptes éligibles (respecte le délai de 70 h entre deux envois)";
       if (!window.confirm(`Confirmer l'action réelle : ${label}${scope} ?`)) return;
       action.mutate({ ...payload, confirm: true, userIds });
       return;
@@ -192,7 +192,7 @@ export default function FsaCodesOverviewPage() {
           <Button variant="outline" className="rounded-xl" onClick={() => downloadCsv(allVisibleRows, "codes-fsa-visibles.csv")}><Download className="w-4 h-4 mr-2" />CSV (masqué)</Button>
           <Button variant="ghost" className="rounded-xl ml-auto" disabled={isFetching} onClick={() => refetch()}><RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />Actualiser</Button>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Envois réels = confirmation. Ciblage = comptes sélectionnés. Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Envois réels = confirmation. Ciblé = comptes sélectionnés, envoi immédiat (délai de 70 h contourné). Global = tous les comptes éligibles, délai respecté : un « 0 envoyé » signifie qu'aucun compte n'est dû (déjà rappelé il y a moins de 70 h, plafond atteint, compte vérifié/confirmé, inactif ou banni). Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
       </Card>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

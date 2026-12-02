@@ -33,25 +33,44 @@ export async function runEmailVerificationReminders(options: {
   dryRun?: boolean;
   limit?: number;
   userIds?: string[];
+  /**
+   * Envoi ciblé depuis l'admin : contourne uniquement les garde-fous
+   * temporels (grâce de 24 h + écart minimal de 70 h). Les garde-fous de
+   * fond restent : compte actif/non admin/non banni, e-mail jamais
+   * confirmé, plafond de 4 rappels.
+   */
+  force?: boolean;
 } = {}): Promise<VerificationReminderResult> {
   const now = options.now ?? new Date();
   const dryRun = options.dryRun ?? false;
   const limit = Math.min(options.limit ?? VERIFY_BATCH_LIMIT, VERIFY_BATCH_LIMIT);
   const gapCutoff = hoursAgo(now, MIN_VERIFY_GAP_HOURS);
   const userFilter = options.userIds?.length ? { id: { in: options.userIds } } : {};
+  const force = options.force ?? (options.userIds?.length ? true : false);
 
+  const where = force
+    ? {
+        ...userFilter,
+        emailVerified: null,
+        email: { not: null },
+        status: "ACTIVE" as const,
+        role: { not: "admin" },
+        NOT: { banned: true },
+        emailVerifyRemindersSent: { lt: MAX_VERIFY_REMINDERS },
+      }
+    : {
+        ...userFilter,
+        emailVerified: null,
+        email: { not: null },
+        status: "ACTIVE" as const,
+        role: { not: "admin" },
+        NOT: { banned: true },
+        createdAt: { lte: hoursAgo(now, VERIFY_GRACE_HOURS) },
+        emailVerifyRemindersSent: { lt: MAX_VERIFY_REMINDERS },
+        OR: [{ emailVerifyLastReminderAt: null }, { emailVerifyLastReminderAt: { lte: gapCutoff } }],
+      };
   const rows = await prisma.user.findMany({
-    where: {
-      ...userFilter,
-      emailVerified: null,
-      email: { not: null },
-      status: "ACTIVE",
-      role: { not: "admin" },
-      NOT: { banned: true },
-      createdAt: { lte: hoursAgo(now, VERIFY_GRACE_HOURS) },
-      emailVerifyRemindersSent: { lt: MAX_VERIFY_REMINDERS },
-      OR: [{ emailVerifyLastReminderAt: null }, { emailVerifyLastReminderAt: { lte: gapCutoff } }],
-    },
+    where,
     select: { id: true, name: true, email: true, emailVerifyRemindersSent: true },
     orderBy: { createdAt: "asc" },
     take: limit,
