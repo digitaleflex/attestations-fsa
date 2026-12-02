@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Edit, Ban, Unlock, KeyRound, Trash2, Loader2 } from "lucide-react";
+import { Edit, Ban, Unlock, KeyRound, Trash2, Loader2, MailCheck } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
 import Link from "next/link";
 
-export function UserProfileActions({ user }: { user: { id: string; status: string; name?: string | null } }) {
+export function UserProfileActions({ user }: { user: { id: string; status: string; name?: string | null; emailVerified: boolean } }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -37,6 +37,28 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
       router.refresh();
     } catch {
       toast.error("Action impossible.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleVerifyEmail = async () => {
+    const reason = window.prompt(
+      "Valider manuellement cet e-mail ? Le candidat recevra son code FSA par e-mail. Motif obligatoire (tracé dans le journal d'audit) :"
+    );
+    if (reason === null) return;
+    if (reason.trim().length < 3) { toast.error("Motif trop court (3 caractères minimum)."); return; }
+    setBusy("verify-email");
+    try {
+      await apiFetch(
+        `/api/users/${user.id}`,
+        { method: "PATCH", body: JSON.stringify({ verifyEmail: true, verifyEmailReason: reason.trim() }) },
+        false,
+      );
+      toast.success("E-mail validé, candidat notifié par e-mail.");
+      router.refresh();
+    } catch {
+      toast.error("Validation impossible.");
     } finally {
       setBusy(null);
     }
@@ -95,6 +117,17 @@ export function UserProfileActions({ user }: { user: { id: string; status: strin
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <KeyRound className="h-4 w-4" aria-hidden="true" />}
         Reset password
       </Button>
+      {!user.emailVerified && (
+        <Button
+          variant="outline"
+          className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950"
+          disabled={busy !== null}
+          onClick={handleVerifyEmail}
+        >
+          {busy === "verify-email" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MailCheck className="h-4 w-4" aria-hidden="true" />}
+          Valider l'e-mail
+        </Button>
+      )}
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button variant="destructive" className="gap-2" disabled={busy !== null}>

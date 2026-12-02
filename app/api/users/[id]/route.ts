@@ -5,6 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { getAdminUser } from "@/lib/auth";
 import { createAuditLog, type AuditAction } from "@/lib/audit";
+import { onEmailVerified } from "@/lib/accounts/on-email-verified";
 import { createNotification } from "@/lib/notifications";
 import { VISIBLE_EXAM_STATUSES } from "@/lib/exams/availability";
 import { revokeUserSessions } from "@/lib/account-status";
@@ -33,6 +34,15 @@ const UpdateUserSchema = z.object({
     .optional(),
   resetPasswordRequired: z.boolean().optional(),
   banReason: z.string().optional(),
+  /**
+   * Validation manuelle de l'e-mail par un administrateur (cas de support :
+   * la personne prouve son identité autrement que par le lien). Met
+   * `emailVerified` à maintenant et déclenche `onEmailVerified` : attribution
+   * du code FSA + envoi du code par e-mail (= notification). Exige un motif
+   * (`verifyEmailReason`) tracé dans le journal d'audit.
+   */
+  verifyEmail: z.boolean().optional(),
+  verifyEmailReason: z.string().trim().min(3).max(200).optional(),
   // Affectation à un examen (null = retirer l'affectation)
   examId: z
     .string()
@@ -151,6 +161,13 @@ export async function PATCH(
 
     const data = parse.data;
 
+    if (data.verifyEmail === true && !data.verifyEmailReason) {
+      return NextResponse.json(
+        { error: "Motif obligatoire pour valider manuellement un e-mail (min. 3 caractères)" },
+        { status: 400 }
+      );
+    }
+
     // Vérifier si l'email est déjà utilisé par un autre utilisateur
     if (data.email) {
       const existingUser = await prisma.user.findUnique({
@@ -171,6 +188,7 @@ export async function PATCH(
         status: true,
         role: true,
         email: true,
+        emailVerified: true,
         examId: true,
         examScheduledAt: true,
       }
@@ -280,6 +298,11 @@ export async function PATCH(
       }
     }
     if (data.resetPasswordRequired !== undefined) updateData.resetPasswordRequired = data.resetPasswordRequired;
+    // Validation manuelle de l'e-mail : on pose la date sans écraser une
+    // vérification antérieure (la preuve d'origine garde sa date).
+    if (data.verifyEmail === true && !currentUser.emailVerified) {
+      updateData.emailVerified = new Date();
+    }
     if (touchesExam) {
       if (resolvedExamId !== undefined) updateData.examId = resolvedExamId;
       if (resolvedScheduledAt !== undefined) {
@@ -303,6 +326,7 @@ export async function PATCH(
           id: true,
           name: true,
           email: true,
+          emailVerified: true,
           role: true,
           birthDate: true,
           birthPlace: true,
@@ -378,15 +402,27 @@ export async function PATCH(
       );
     }
 
+    // Validation manuelle : attribution du code FSA + envoi du code par
+    // e-mail (= notification du candidat). Idempotent : si le code a déjà
+    // été envoyé, rien n'est renvoyé ici (les rappels restent disponibles
+    // depuis /admin/codes-fsa). Ne lève jamais (voir onEmailVerified).
+    if (data.verifyEmail === true) {
+      await onEmailVerified(id);
+    }
+
     // Enregistrer le log d'audit
+    const auditAction: AuditAction =
+      data.verifyEmail === true ? "USER_MANAGEMENT" : resolveAccountStatusAction(data.status);
     await createAuditLog({
       userId: adminUser.id,
-      action: resolveAccountStatusAction(data.status),
+      action: auditAction,
       resource: 'USER',
       resourceId: id,
       oldValue: {
         status: currentUser.status,
         role: currentUser.role,
+        email: currentUser.email,
+        emailVerified: currentUser.emailVerified,
         examId: currentUser.examId,
         examScheduledAt: currentUser.examScheduledAt,
       },
@@ -396,6 +432,13 @@ export async function PATCH(
         resetPasswordRequired: user.resetPasswordRequired,
         examId: user.examId,
         examScheduledAt: user.examScheduledAt,
+        ...(data.verifyEmail === true
+          ? {
+              type: "EMAIL_MANUALLY_VERIFIED",
+              emailVerified: user.emailVerified ?? null,
+              reason: data.verifyEmailReason ?? null,
+            }
+          : {}),
       },
       ipAddress: request.headers.get("x-forwarded-for") || "unknown"
     });
@@ -428,7 +471,11 @@ export async function PATCH(
     }
 
     return NextResponse.json(
-      { message: "Utilisateur modifié avec succès", user },
+      {
+        message: "Utilisateur modifié avec succès",
+        user,
+        ...(data.verifyEmail === true ? { emailManuallyVerified: true } : {}),
+      },
       { status: 200 }
     );
   } catch (error) {

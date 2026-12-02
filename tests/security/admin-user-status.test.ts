@@ -30,8 +30,10 @@ vi.mock("@/lib/prisma", () => {
 });
 
 const deps = vi.hoisted(() => ({ getAdminUser: vi.fn() }));
+const notify = vi.hoisted(() => ({ onEmailVerified: vi.fn(async () => undefined) }));
 vi.mock("@/lib/auth", () => ({ getAdminUser: deps.getAdminUser }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn(async () => undefined) }));
+vi.mock("@/lib/accounts/on-email-verified", () => ({ onEmailVerified: notify.onEmailVerified }));
 vi.mock("@/lib/notifications", () => ({
   createNotification: vi.fn(async () => undefined),
 }));
@@ -45,6 +47,7 @@ vi.mock("@/lib/exams/enrollment", () => ({
 vi.mock("better-auth/crypto", () => ({ hashPassword: vi.fn(async () => "hashed") }));
 
 import { PATCH } from "../../app/api/users/[id]/route";
+import { createAuditLog } from "@/lib/audit";
 
 const ADMIN = { id: "admin-1", role: "admin" } as never;
 
@@ -174,5 +177,57 @@ describe("#304 — PATCH /api/users/[id] : blocage effectif", () => {
 
     expect(res.status).toBe(401);
     expect(db.sessionDeleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("validation manuelle de l'e-mail + notification", () => {
+  it("refuse sans motif (action sensible, auditée)", async () => {
+    const res = await patch({ verifyEmail: true });
+
+    expect(res.status).toBe(400);
+    expect(notify.onEmailVerified).not.toHaveBeenCalled();
+    expect(db.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it("pose emailVerified, notifie (code FSA) et audite avec le motif", async () => {
+    const res = await patch({ verifyEmail: true, verifyEmailReason: "Candidate au téléphone, pièce vérifiée" });
+
+    expect(res.status).toBe(200);
+    const data = db.userUpdate.mock.calls[0][0].data as Record<string, unknown>;
+    expect(data.emailVerified).toBeInstanceOf(Date);
+    // Attribution du code + envoi de l'e-mail de notification.
+    expect(notify.onEmailVerified).toHaveBeenCalledWith("user-1");
+    expect(createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "USER_MANAGEMENT",
+        resourceId: "user-1",
+        newValue: expect.objectContaining({
+          type: "EMAIL_MANUALLY_VERIFIED",
+          reason: "Candidate au téléphone, pièce vérifiée",
+        }),
+      }),
+    );
+    const body = await res.json();
+    expect(body.emailManuallyVerified).toBe(true);
+  });
+
+  it("ne réécrit pas la date si l'e-mail est déjà vérifié, mais renotifie", async () => {
+    const verifiedAt = new Date("2026-11-01T00:00:00.000Z");
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      status: "ACTIVE",
+      role: "user",
+      email: "candidat@exemple.com",
+      emailVerified: verifiedAt,
+      examId: null,
+      examScheduledAt: null,
+    });
+
+    const res = await patch({ verifyEmail: true, verifyEmailReason: "Renvoi du code demandé" });
+
+    expect(res.status).toBe(200);
+    const data = db.userUpdate.mock.calls[0][0].data as Record<string, unknown>;
+    expect(data.emailVerified).toBeUndefined();
+    expect(notify.onEmailVerified).toHaveBeenCalledWith("user-1");
   });
 });

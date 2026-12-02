@@ -49,7 +49,7 @@ export default async function AdminUserProfilePage({
         ]}
         title={name}
         description={user.email || undefined}
-        action={<UserProfileActions user={{ id: user.id, status: user.status, name: user.name }} />}
+        action={<UserProfileActions user={{ id: user.id, status: user.status, name: user.name, emailVerified: Boolean(user.emailVerified) }} />}
       />
 
       <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
