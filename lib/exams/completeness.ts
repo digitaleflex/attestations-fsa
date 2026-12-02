@@ -19,7 +19,7 @@ export interface CompletenessQuestion {
 export interface CompletenessPart {
   id: string;
   type: string;
-  questions: CompletenessQuestion[];
+  questions?: CompletenessQuestion[] | null;
 }
 
 export interface ExpectedKey {
@@ -45,8 +45,9 @@ export function isAnsweredValue(value: CompletenessAnswer): boolean {
 export function expectedKeysForPart(
   part: CompletenessPart,
 ): ExpectedKey[] {
-  if (part.questions.length > 0) {
-    return part.questions.map((q, i) => ({
+  const questions = part.questions ?? [];
+  if (questions.length > 0) {
+    return questions.map((q, i) => ({
       key: q.id,
       partId: part.id,
       number: i + 1,

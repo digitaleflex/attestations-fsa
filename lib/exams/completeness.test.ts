@@ -43,6 +43,10 @@ describe("expectedKeysForPart", () => {
   it("clé legacy part2 pour des ouvertes sans question", () => {
     expect(expectedKeysForPart({ id: "p", type: "OPEN", questions: [] })[0]?.key).toBe("part2");
   });
+  it("partie sans liste de questions : aucune clé exigée", () => {
+    expect(expectedKeysForPart({ id: "p", type: "QCM" } as never)).toEqual([]);
+    expect(findMissingRequired([{ id: "p", type: "QCM" } as never], {})).toEqual([]);
+  });
 });
 
 describe("findMissingRequired", () => {
