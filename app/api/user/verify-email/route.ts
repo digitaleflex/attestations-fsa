@@ -25,6 +25,38 @@ async function hasValidSession(request: Request): Promise<boolean> {
   }
 }
 
+
+/**
+ * Origine publique à utiliser pour les redirections.
+ *
+ * Derrière Traefik/Docker, `request.url` peut valoir `http://0.0.0.0:3000` :
+ * le navigateur recevait alors une redirection vers une adresse interne
+ * injoignable (page blanche). On privilégie l'URL publique configurée, puis
+ * les en-têtes de proxy, puis l'origine de la requête en dernier recours.
+ */
+function publicOrigin(request: Request): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  if (configured) {
+    try {
+      return new URL(configured).origin
+    } catch {
+      // valeur invalide : on passe aux en-têtes de proxy
+    }
+  }
+
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim()
+  if (forwardedHost) return `${forwardedProto || 'https'}://${forwardedHost}`
+
+  const host = request.headers.get('host')?.trim()
+  if (host) {
+    const proto = host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https'
+    return `${proto}://${host}`
+  }
+
+  return new URL(request.url).origin
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -32,7 +64,7 @@ export async function GET(request: Request) {
 
     if (!token) {
       return NextResponse.redirect(
-        new URL('/verification-error?reason=missing-token', request.url)
+        new URL('/verification-error?reason=missing-token', publicOrigin(request))
       )
     }
 
@@ -50,7 +82,7 @@ export async function GET(request: Request) {
 
     if (!verification) {
       return NextResponse.redirect(
-        new URL('/verification-error?reason=invalid-token', request.url)
+        new URL('/verification-error?reason=invalid-token', publicOrigin(request))
       )
     }
 
@@ -65,14 +97,14 @@ export async function GET(request: Request) {
 
     if (!user) {
       return NextResponse.redirect(
-        new URL('/verification-error?reason=user-not-found', request.url)
+        new URL('/verification-error?reason=user-not-found', publicOrigin(request))
       )
     }
 
     // Vérifier si déjà vérifié
     if (user.emailVerified) {
       return NextResponse.redirect(
-        new URL('/verification-error?reason=already-verified', request.url)
+        new URL('/verification-error?reason=already-verified', publicOrigin(request))
       )
     }
 
@@ -101,7 +133,7 @@ export async function GET(request: Request) {
     const destination = (await hasValidSession(request))
       ? '/dashboard?email-confirmed=1'
       : '/auth?email-confirmed=1'
-    return NextResponse.redirect(new URL(destination, request.url))
+    return NextResponse.redirect(new URL(destination, publicOrigin(request)))
 
   } catch (error: any) {
     console.error('Verify email error:', error)
