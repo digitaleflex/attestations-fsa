@@ -723,3 +723,64 @@ describe("POST /api/exams/[id]/submit", () => {
     });
   });
 });
+
+describe("POST /api/exams/[id]/submit — Partie 1 manuelle (auto désactivée)", () => {
+  function stubManualQcm() {
+    stubAuthorized();
+    db.sessionFindFirst
+      .mockResolvedValueOnce({
+        id: "session-1",
+        startedAt: new Date(Date.now() - 600_000),
+        status: "IN_PROGRESS",
+        submittedAt: null,
+      } as never)
+      .mockResolvedValueOnce({
+        id: "session-1",
+        status: "PENDING_REVIEW",
+        scorePart1: 0,
+        totalScore: 0,
+        finalScore: 0,
+      } as never);
+    db.examPartFindFirst.mockResolvedValue({
+      points: 20,
+      questions: [{ id: "q1", type: "SINGLE_CHOICE", options: [{ id: "o1", isCorrect: true }] }],
+    } as never);
+    db.examPartFindMany.mockResolvedValue([
+      {
+        id: "part-1",
+        order: 1,
+        type: "QCM",
+        points: 20,
+        questions: [{ id: "q1", type: "SINGLE_CHOICE", options: [{ id: "o1", isCorrect: true }] }],
+      },
+    ] as never);
+    db.examFindUnique.mockResolvedValue({
+      status: "PUBLISHED",
+      scheduledAt: new Date(Date.now() - 60_000),
+      id: "exam-1",
+      part1Points: 20,
+      part2Points: 0,
+      part3Points: 0,
+      totalPoints: 20,
+      type: "MOCK",
+      part1AutoGrade: false,
+      duration: 3600,
+    } as never);
+    db.sessionUpdateMany.mockResolvedValue({ count: 1 } as never);
+    deps.deleteDraft.mockResolvedValue(true as never);
+  }
+
+  it("201 PENDING_REVIEW avec scorePart1 à 0 (l'admin notera ensuite)", async () => {
+    stubManualQcm();
+    const res = await callSubmit({ q1: "o1" });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.status).toBe("PENDING_REVIEW");
+    expect(body.scorePart1).toBe(0);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "PENDING_REVIEW", scorePart1: 0 }),
+      }),
+    );
+  });
+});

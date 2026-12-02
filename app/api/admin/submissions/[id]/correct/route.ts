@@ -106,7 +106,16 @@ export async function POST(
     // Sentinelle « non corrigé » : null (ou undefined) sur une partie activée
     // en PREMIÈRE correction → refus de passer GRADED (pas de fausse réussite).
     const isFirstGrading = submission.status !== 'GRADED';
+    const qcmManual =
+      part1Enabled &&
+      (exam as { part1AutoGrade?: boolean | null }).part1AutoGrade === false;
     if (isFirstGrading) {
+      if (qcmManual && part1Score == null) {
+        throw new ApiErrorImpl(
+          'VALIDATION',
+          'Partie 1 non corrigée : la correction automatique est désactivée pour cet examen, saisissez un score avant de valider'
+        );
+      }
       if (part2Enabled && part2Score == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
