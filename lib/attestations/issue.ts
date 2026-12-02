@@ -131,6 +131,16 @@ export async function issueExamAttestation(
     if (!session.submittedAt || session.status !== "GRADED") {
       return { created: false, error: "Émission interdite : la session doit être soumise et GRADED." };
     }
+    // Décision produit : l'identité vérifiée n'est plus exigée pour PASSER
+    // les épreuves, mais pour RECEVOIR l'attestation. Le candidat passe
+    // sans stress ; le document n'est émis qu'après vérification (l'admin
+    // déclenche le rattrapage à la vérification manuelle).
+    if ((session.candidate as { identityStatus?: string | null })?.identityStatus !== "VERIFIED") {
+      return {
+        created: false,
+        error: "IDENTITY_NOT_VERIFIED : vérifiez votre identité (profil) pour recevoir votre attestation.",
+      };
+    }
 
     const finalScore = session.finalScore;
     // Note de stage : uniquement si l'examen l'attribue, sinon 0 (masquée partout).

@@ -2,11 +2,15 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 
 const db = vi.hoisted(() => ({
   sessionFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
+  attestationFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     examSession: { findUnique: db.sessionFindUnique },
+    user: { findUnique: db.userFindUnique },
+    attestation: { findFirst: db.attestationFindFirst },
   },
 }));
 
@@ -27,6 +31,8 @@ function callResult() {
 }
 
 function stubSubmission(overrides: Record<string, unknown> = {}) {
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
+  db.attestationFindFirst.mockResolvedValue({ id: "att-1", status: "VALIDATED" } as never);
   db.sessionFindUnique.mockResolvedValue({
     id: "session-1",
     userId: "user-1",
@@ -97,5 +103,25 @@ describe("GET /api/user/results/[id] — snapshot _customBareme (#120)", () => {
     stubSubmission({ userId: "user-2" });
     const res = await callResult();
     expect(res.status).toBe(403);
+  });
+
+  it("expose identité + attestation pour le bandeau de réception", async () => {
+    stubSubmission();
+    const res = await callResult();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.identityStatus).toBe("VERIFIED");
+    expect(body.attestation).toMatchObject({ id: "att-1" });
+  });
+
+  it("identité non vérifiée + pas d'attestation : le front peut afficher le CTA", async () => {
+    stubSubmission();
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
+    db.attestationFindFirst.mockResolvedValue(null as never);
+    const res = await callResult();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.identityStatus).toBe("PENDING");
+    expect(body.attestation).toBeNull();
   });
 });

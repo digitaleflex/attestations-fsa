@@ -52,6 +52,7 @@ function baseSession(overrides: Record<string, unknown> = {}) {
       gender: "F",
       birthDate: new Date("2000-05-05"),
       birthPlace: "Cotonou",
+      identityStatus: "VERIFIED",
     },
     ...overrides,
   };
@@ -105,6 +106,19 @@ describe("issueExamAttestation", () => {
     expect(result.created).toBe(true);
     const data = (mocks.attestationCreate.mock.calls[0][0] as { data: Record<string, unknown> }).data;
     expect(data.stageScore).toBe(0);
+  });
+
+  it("identité non vérifiée : pas d'attestation (reçue après vérification)", async () => {
+    const session = baseSession() as unknown as Record<string, any>;
+    session.candidate = { ...(session.candidate as Record<string, unknown>), identityStatus: "PENDING" };
+    mocks.sessionFindUnique.mockResolvedValue(session as never);
+    mocks.attestationFindFirst.mockResolvedValue(null);
+
+    const result = await issueExamAttestation("session-1", issueOptions);
+
+    expect(result.created).toBe(false);
+    expect(result.error).toContain("IDENTITY_NOT_VERIFIED");
+    expect(mocks.attestationCreate).not.toHaveBeenCalled();
   });
 
   it("est idempotent par session : ne recrée pas une attestation existante", async () => {   mocks.sessionFindUnique.mockResolvedValue(baseSession() as never);

@@ -115,7 +115,7 @@ export function buildTodo(input: {
     {
       key: "identity-doc",
       label: "Faire vérifier votre identité",
-      detail: input.identityStatus === "REJECTED" ? ("Pièce refusée : " + (input.identityRejectReason || "pièce illisible") + " — déposez une pièce lisible.") : "Adresse + CNI/CIP/acte de naissance : vérification sous 48h, obligatoire pour les épreuves officielles.",
+      detail: input.identityStatus === "REJECTED" ? ("Pièce refusée : " + (input.identityRejectReason || "pièce illisible") + " — déposez une pièce lisible.") : "Adresse + CNI/CIP/acte de naissance : vérification sous 48h, requise pour recevoir vos attestations (les épreuves restent accessibles).",
       href: "/profile",
       done: input.identityStatus === "VERIFIED",
     },

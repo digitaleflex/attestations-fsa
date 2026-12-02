@@ -104,9 +104,10 @@ export async function seedE2eData(prisma: PrismaClient): Promise<E2eSeedSummary>
     candidate.password,
   );
 
-  // Fixture : le parcours candidat E2E teste les examens, pas la vérification
-  // d'identité. Le compte semé doit donc être considéré comme vérifié, sinon
-  // `POST /api/exams/[id]/start` renvoie IDENTITY_NOT_VERIFIED.
+  // Fixture : le compte semé est vérifié pour que les parcours E2E qui
+  // touchent aux attestations (émises seulement après vérification
+  // d'identité) restent verts. Le démarrage des épreuves, lui, n'exige
+  // plus l'identité vérifiée (contrôle déplacé à la réception).
   await prisma.user.update({
     where: { id: candidate.id },
     data: {

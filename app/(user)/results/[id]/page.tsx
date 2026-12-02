@@ -39,17 +39,19 @@ interface ExamSessionDetail {
   scorePart2: number | null;
   scorePart3: number | null;
   totalScore: number | null;
-  internshipScore: number;
+  internshipScore: number | null;
   finalScore: number | null;
   scorePercent: number | null;
   maxScore: number;
   passingScore: number;
-  passed: boolean;
+  passed: boolean | null;
   showResults: boolean;
   gradedAt: string | null;
   startedAt: string;
   submittedAt: string | null;
   type: string;
+  identityStatus: string | null;
+  attestation: { id: string; status: string } | null;
   answers: Record<string, unknown> | null;
   exam: {
     id: string;
@@ -238,10 +240,33 @@ export default function ResultDetailPage() {
 
   const examTitle = data.exam.title || data.exam.name || "Examen";
   const isMock = (data.type || data.exam.type) === "MOCK";
+  // Attestation reçue seulement après vérification d'identité : le
+  // candidat réussi sans attestation sait ce qui bloque et où agir.
+  const awaitingAttestation =
+    !isMock &&
+    passed &&
+    !data.attestation &&
+    data.identityStatus !== "VERIFIED";
 
   return (
     <div className="space-y-6">
       {backButton}
+
+      {awaitingAttestation && (
+        <div role="status" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-medium text-amber-900">
+            <strong className="font-bold">Félicitations, épreuve réussie !</strong>
+            <br />
+            Pour recevoir votre attestation, faites vérifier votre identité (adresse + pièce d'identité) dans votre profil.
+          </p>
+          <Link
+            href="/profile"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700"
+          >
+            Vérifier mon identité
+          </Link>
+        </div>
+      )}
 
       {/* Carte score principale */}
       <Card className="rounded-xl border border-slate-200 bg-white shadow-none overflow-hidden">
@@ -375,9 +400,9 @@ export default function ResultDetailPage() {
       )}
 
       {/* Notes complémentaires */}
-      {gradesVisible && (data.internshipScore > 0 || (data.finalScore ?? 0) > 0) && (
+      {gradesVisible && ((data.internshipScore ?? 0) > 0 || (data.finalScore ?? 0) > 0) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {data.internshipScore > 0 && (
+          {(data.internshipScore ?? 0) > 0 && (
             <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
               <CardContent className="p-5 flex items-center gap-4">
                 <div className="w-11 h-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center">

@@ -4,6 +4,7 @@ import { getAdminUser } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
 import { IdentityReviewSchema } from "@/lib/identity";
+import { issueExamAttestation } from "@/lib/attestations/issue";
 
 // PATCH /api/admin/users/[id]/identity — Vérifier / Rejeter une identité
 export async function PATCH(
@@ -38,10 +39,26 @@ export async function PATCH(
         userId: id,
         type: "GENERAL",
         title: "Identité vérifiée",
-        message: "Votre identité a été vérifiée. Vous pouvez passer vos épreuves officielles.",
-        link: "/profile",
+        message: "Votre identité a été vérifiée. Vos attestations en attente sont en cours d'émission.",
+        link: "/attestations",
       });
-      return NextResponse.json({ message: "Identité vérifiée" });
+      // Rattrapage : les sessions OFFICIAL réussies en attente d'attestation
+      // (passées sans identité vérifiée) sont émises maintenant.
+      let issued = 0;
+      try {
+        const pending = await prisma.examSession.findMany({
+          where: { userId: id, status: "GRADED", exam: { type: "OFFICIAL" } },
+          select: { id: true },
+          take: 20,
+        });
+        for (const s of pending) {
+          const done = await issueExamAttestation(s.id);
+          if (done.created || done.updated) issued++;
+        }
+      } catch (e) {
+        console.error("[ADMIN_IDENTITY_CATCHUP_ERROR]", e);
+      }
+      return NextResponse.json({ message: "Identité vérifiée", attestationsIssued: issued });
     }
 
     if (!parse.data.reason) {

@@ -8,8 +8,8 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     examEnrollment: { findUnique: db.enrollmentFindUnique },
-    // Identité vérifiée par défaut : ces tests couvrent l'inscription, pas
-    // la vérification d'identité (voir le test dédié plus bas).
+    // L'identité vérifiée n'est plus exigée pour passer (contrôle déplacé
+    // à la réception de l'attestation) : ces tests ne lisent plus `user`.
     user: { findUnique: db.userFindUnique },
   },
 }));
@@ -121,6 +121,22 @@ describe("checkExamEligibility", () => {
       }),
     ).resolves.toEqual({ eligible: true });
     expect(db.enrollmentFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("n'exige plus l'identité vérifiée pour passer (reçue à l'attestation)", async () => {
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" });
+    db.enrollmentFindUnique.mockResolvedValue({
+      id: "enrollment-1",
+      status: "ACTIVE",
+    });
+    await expect(
+      checkExamEligibility({
+        userId: "user-1",
+        examId: "official-1",
+        examType: "OFFICIAL",
+      }),
+    ).resolves.toEqual({ eligible: true });
+    expect(db.userFindUnique).not.toHaveBeenCalled();
   });
 
   it("n'accorde le contournement que pour un admin explicite", async () => {

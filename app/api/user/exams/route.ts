@@ -213,12 +213,9 @@ export async function GET(request: Request) {
       enrollments.map((enrollment: { examId: string }) => enrollment.examId),
     );
 
-    // #444 — OFFICIAL exige une identité VERIFIED. On l'expose dans la liste
-    // pour que le front désactive Commencer vers /profile au lieu de laisser
-    // découvrir le 403 au start.
-    const identityVerified = (user as { identityStatus?: string | null })?.identityStatus === "VERIFIED";
-
-    // 2. Ajouter les examens disponibles (non encore soumis)
+    // L'identité vérifiée n'est PLUS exigée pour passer les épreuves
+    // (décision produit : contrôle déplacé à la réception de l'attestation).
+    // Seule l'ouverture calendaire conditionne le démarrage ici.
     const availableResult = availableExams
       .filter((exam: { id: string }) => !submittedExamIds.has(exam.id))
       .filter(
@@ -229,7 +226,6 @@ export async function GET(request: Request) {
         // description, ni barème, ni durée, ni volume de questions. Le front
         // affiche déjà « Bientôt disponible » via `isAvailable: false`.
         const opened = hasOpened(exam, now);
-        const blockedByIdentity = exam.type === "OFFICIAL" && !identityVerified;
         return {
           id: exam.id,
           examName: exam.title || exam.name,
@@ -244,10 +240,10 @@ export async function GET(request: Request) {
           completedAt: null,
           scheduledAt: exam.scheduledAt,
           opensAt: (opensOn(exam) ?? null)?.toISOString() ?? null,
-          isAvailable: isExamAvailable(exam, now) && !blockedByIdentity,
+          isAvailable: isExamAvailable(exam, now),
           locked: !opened,
-          blockedReason: blockedByIdentity ? "IDENTITY_NOT_VERIFIED" : null,
-          canStart: opened && isExamAvailable(exam, now) && !blockedByIdentity,
+          blockedReason: null,
+          canStart: opened && isExamAvailable(exam, now),
           duration: opened ? `${Math.round(exam.duration / 60)} minutes` : null,
           questionCount: opened
             ? exam.part1Questions +
