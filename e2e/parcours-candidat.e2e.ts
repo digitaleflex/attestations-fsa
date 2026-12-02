@@ -182,9 +182,9 @@ test.describe("Parcours candidat de bout en bout (#139)", () => {
     // Boucle complète : le code émis par le flux applicatif est authentifié
     // par la page publique de vérification.
     await page.goto(`/verifier?code=${encodeURIComponent(code)}`);
-    // Le certificat affiche le code sous deux formes (`Réf: …` et `CODE: …`) :
-    // on cible la mention officielle « CODE: », non ambiguë.
-    await expect(page.getByText(`CODE: ${code}`)).toBeVisible();
+    // Le vérificateur public affiche une mini-carte non sensible avec le code
+    // seul (le certificat intégral n'est plus rendu à un tiers).
+    await expect(page.getByText(code, { exact: true })).toBeVisible();
     await expect(page.getByText("Jean Koffi")).toBeVisible();
   });
 });
