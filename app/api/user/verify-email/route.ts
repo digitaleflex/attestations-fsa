@@ -6,6 +6,24 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { handleApiError } from '@/lib/error-handler'
 import { sanitizeInput } from '@/lib/sanitization'
+import { getAuth } from '@/lib/auth'
+
+/**
+ * Le lien est ouvert depuis la boîte mail, souvent SANS session (autre
+ * navigateur, session expirée). Si une session valide existe, on envoie
+ * vers le tableau de bord avec un popup de confirmation ; sinon vers la
+ * page de connexion avec un bandeau de succès (le candidat se connecte
+ * et retrouve son tableau de bord).
+ */
+async function hasValidSession(request: Request): Promise<boolean> {
+  try {
+    const auth = await getAuth()
+    const session = await auth.api.getSession({ headers: request.headers })
+    return !!session?.user
+  } catch {
+    return false
+  }
+}
 
 export async function GET(request: Request) {
   try {
@@ -78,10 +96,12 @@ export async function GET(request: Request) {
     // Logger l'événement
     console.log(`[SECURITY] Email verified for user: ${user.email}`)
 
-    // Rediriger vers page de succès
-    return NextResponse.redirect(
-      new URL('/verification-success', request.url)
-    )
+    // Succès : tableau de bord + popup si déjà connecté, sinon connexion
+    // avec bandeau de succès (le proxy laisse passer cette route sans session).
+    const destination = (await hasValidSession(request))
+      ? '/dashboard?email-confirmed=1'
+      : '/auth?email-confirmed=1'
+    return NextResponse.redirect(new URL(destination, request.url))
 
   } catch (error: any) {
     console.error('Verify email error:', error)

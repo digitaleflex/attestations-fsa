@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -105,7 +106,16 @@ function Pill({ tone, children }: { tone: ResultTone; children: React.ReactNode 
 
 export default function UserDashboardPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [revealCode, setRevealCode] = useState(false);
+
+  // Retour du lien de confirmation e-mail : popup de succès, une seule fois.
+  useEffect(() => {
+    if (searchParams?.get("email-confirmed") === "1") {
+      toast.success("Votre e-mail est bien confirmé !");
+      router.replace("/dashboard");
+    }
+  }, [searchParams, router]);
 
   const {
     data: dashboardData,
