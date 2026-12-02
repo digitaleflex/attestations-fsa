@@ -22,6 +22,8 @@ export interface CandidateExam {
   opensOn?: string | null;
   locked?: boolean;
   opensAt?: string | null;
+  /** Motif serveur d'un blocage qui n'est pas une simple ouverture future. */
+  blockedReason?: string | null;
 }
 
 export interface CandidateExamStats {
