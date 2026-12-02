@@ -289,15 +289,10 @@ model Exam {
   passingScore       Int              @default(65)
   randomizeQuestions Boolean          @default(false)
   showResults        Boolean          @default(false)
-  // Vérification d'identité (CNI/CIP/acte) exigée pour passer l'épreuve.
-  // TRUE par défaut (comportement historique) ; FALSE = dispense explicite
-  // décidée par l'admin pour UN examen. Ni les MOCK ni les admins concernés.
-  requireIdentityVerification Boolean @default(true)
-  // Correction automatique de la Partie 1 (QCM) à la soumission.
-  // TRUE par défaut (comportement historique) ; FALSE = l'admin attribue
-  // lui-même la note Partie 1 (exigible en première correction, comme
-  // Parties 2/3 ; la soumission reste en PENDING_REVIEW).
-  part1AutoGrade Boolean @default(true)
+  // Note de stage optionnelle : FALSE (défaut) = pas de note de stage
+  // (champ masqué en correction, 0 stocké, rien affiché) ;
+  // TRUE = note sur 20 attribuée en correction manuelle.
+  internshipEnabled  Boolean          @default(false)
   // M9 — jour d'ouverture, minuit en APP_TIMEZONE, stocké en UTC (instant).
   // NULL = repli historique sur le jour local de `scheduledAt` (cf. lib/exams/time.ts).
   opensOn            DateTime?

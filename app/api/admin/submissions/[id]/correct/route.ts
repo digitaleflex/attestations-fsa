@@ -23,7 +23,7 @@ const CorrectBodySchema = z.object({
   part1Score: z.coerce.number().min(0).optional(),
   part2Score: z.coerce.number().min(0).nullable().optional(),
   part3Score: z.coerce.number().min(0).nullable().optional(),
-  internshipScore: z.coerce.number().min(0).max(100).optional(),
+  internshipScore: z.coerce.number().min(0).max(20).optional(),
   observations: z.string().optional(),
 });
 
@@ -146,8 +146,11 @@ export async function POST(
       true,
     );
     const { totalScore, finalScore } = canonicalScore;
+    // Note de stage : uniquement si l'examen l'attribue (opt-in par examen).
+    // Sinon 0 forcé : elle est masquée partout et n'entre dans aucun calcul.
+    const internshipEnabled = (exam as { internshipEnabled?: boolean }).internshipEnabled === true;
     const internshipScore = round2(
-      parsed.data.internshipScore ?? submission.internshipScore ?? 0,
+      internshipEnabled ? (parsed.data.internshipScore ?? submission.internshipScore ?? 0) : 0,
     );
     const passed = isPassed(finalScore, exam.passingScore);
 

@@ -60,6 +60,7 @@ export function StepSummary({ formData, saving, onSave }: Props) {
             <div className="flex gap-2 pt-1">
               {formData.randomizeQuestions && <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none text-xs font-bold tracking-tight">Aléatoire</Badge>}
               {formData.showResults && <Badge className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border-none text-xs font-bold tracking-tight">Résultats</Badge>}
+              {formData.internshipEnabled && <Badge className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border-none text-xs font-bold tracking-tight">Note de stage /20</Badge>}
             </div>
             {/* Rappel en heure Africa/Porto-Novo : la récapitulation est la
                 dernière occasion de repérer une heure saisie dans le mauvais
