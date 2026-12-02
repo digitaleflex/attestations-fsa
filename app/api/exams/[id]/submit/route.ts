@@ -190,6 +190,7 @@ export async function POST(
         part3Enabled: true,
         totalPoints: true,
         type: true,
+        part1AutoGrade: true,
         passingScore: true,
         formationId: true,
         duration: true,
@@ -287,8 +288,14 @@ export async function POST(
       }
     }
 
-    const scorePart1 = autoGradeQcm(typedParts, answers);
-    const hasManualGrading = typedParts.some((part) => part.type !== 'QCM');
+    // Partie 1 : correction automatique SAUF dispense explicite par examen
+    // (`part1AutoGrade: false` — l'admin attribue alors la note lui-même).
+    const qcmPresent = typedParts.some((part) => part.type === 'QCM');
+    const autoGradePart1 = exam.part1AutoGrade !== false;
+    const scorePart1 = qcmPresent && autoGradePart1 ? autoGradeQcm(typedParts, answers) : 0;
+    const hasManualGrading =
+      typedParts.some((part) => part.type !== 'QCM') ||
+      (qcmPresent && !autoGradePart1);
     // Une session QCM-only est corrigée immédiatement. `GRADED` est l'état
     // canonique exigé par le hub d'attestation ; `COMPLETED` autorise encore
     // une nouvelle soumission et ne doit donc pas être assimilé à une

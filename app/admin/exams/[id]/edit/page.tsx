@@ -81,6 +81,8 @@ export default function EditExamPage() {
             type: data.type || "OFFICIAL",
             randomizeQuestions: data.randomizeQuestions ?? false,
             showResults: data.showResults ?? false,
+            internshipEnabled: data.internshipEnabled ?? false,
+            part1AutoGrade: data.part1AutoGrade ?? true,
             formationId: data.formationId || "",
             part1Enabled: data.part1Enabled ?? false,
             part1Points: data.part1Points ?? 0,

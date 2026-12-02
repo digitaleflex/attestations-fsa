@@ -59,6 +59,7 @@ interface Exam {
   internshipEnabled: boolean;
   totalPoints: number;
   part1Enabled: boolean;
+  part1AutoGrade?: boolean | null;
   part2Enabled: boolean;
   part3Enabled: boolean;
   part1Points: number;
@@ -134,12 +135,14 @@ export default function AdminSubmissionDetailPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [part1Score, setPart1Score] = useState("");
   const [part2Score, setPart2Score] = useState("");
   const [part3Score, setPart3Score] = useState("");
   const [internshipScore, setInternshipScore] = useState("0");
   const [observations, setObservations] = useState("");
 
   const applyScores = useCallback((data: Submission) => {
+    setPart1Score(data.scorePart1 == null ? "" : String(data.scorePart1));
     setPart2Score(data.scorePart2 == null ? "" : String(data.scorePart2));
     setPart3Score(data.scorePart3 == null ? "" : String(data.scorePart3));
     setInternshipScore(String(data.internshipScore ?? 0));
@@ -175,6 +178,11 @@ export default function AdminSubmissionDetailPage() {
       };
       if (submission.exam.internshipEnabled) {
         payload.internshipScore = Number(internshipScore) || 0;
+      }
+      // Partie 1 : lecture seule en correction auto, saisissable quand
+      // l'auto est désactivée pour l'examen (`part1AutoGrade: false`).
+      if (submission.exam.part1AutoGrade === false) {
+        payload.part1Score = part1Score === "" ? null : Number(part1Score);
       }
       if (submission.exam.part2Enabled) {
         payload.part2Score = part2Score === "" ? null : Number(part2Score);
@@ -306,7 +314,9 @@ export default function AdminSubmissionDetailPage() {
                 {submission.scorePart1}
                 <span className="text-slate-500 dark:text-slate-400 text-sm">/{exam.part1Points}</span>
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Correction automatique</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {exam.part1AutoGrade === false ? "Correction manuelle" : "Correction automatique"}
+              </p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
               <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
@@ -356,16 +366,37 @@ export default function AdminSubmissionDetailPage() {
         <form onSubmit={handleCorrect} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-2">
-              <Label className="text-slate-600 dark:text-slate-300 font-bold">Partie 1 (lecture)</Label>
-              <Input
-                value={submission.scorePart1}
-                readOnly
-                disabled
-                className="h-11 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-              />
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Max {exam.part1Points} pts — corrigé automatiquement
-              </p>
+              <Label className="text-slate-600 dark:text-slate-300 font-bold">
+                Partie 1 {exam.part1AutoGrade === false ? "(manuelle)" : "(lecture)"}
+              </Label>
+              {exam.part1AutoGrade === false ? (
+                <>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={exam.part1Points}
+                    step="0.5"
+                    value={part1Score}
+                    onChange={(e) => setPart1Score(e.target.value)}
+                    className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Max {exam.part1Points} pts — notée par vous (auto désactivée)
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Input
+                    value={submission.scorePart1}
+                    readOnly
+                    disabled
+                    className="h-11 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Max {exam.part1Points} pts — corrigé automatiquement
+                  </p>
+                </>
+              )}
             </div>
 
             {exam.part2Enabled && (

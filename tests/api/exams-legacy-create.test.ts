@@ -119,4 +119,24 @@ describe("POST /api/exams (legacy) — barème depuis les parts m5 (#130)", () =
       }),
     );
   });
+  it("correction automatique de la Partie 1 activée par défaut", async () => {
+    const res = await callCreate();
+    expect(res.status).toBe(201);
+    expect(db.examCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ part1AutoGrade: true }),
+      }),
+    );
+  });
+
+  it("correction manuelle de la Partie 1 activable à la création", async () => {
+    const res = await callCreate({ part1AutoGrade: false });
+    expect(res.status).toBe(201);
+    expect(db.examCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ part1AutoGrade: false }),
+      }),
+    );
+  });
+
 });

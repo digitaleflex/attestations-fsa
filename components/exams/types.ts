@@ -63,6 +63,8 @@ export interface ExamFormData {
   showResults?: boolean;
   /** Note de stage sur 20 (correction manuelle). FALSE = pas de note. */
   internshipEnabled?: boolean;
+  /** Correction automatique de la Partie 1 (QCM). FALSE = note manuelle. */
+  part1AutoGrade?: boolean;
 }
 
 export const DEFAULT_PARTS: Part[] = [
