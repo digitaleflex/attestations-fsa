@@ -536,6 +536,14 @@ function AuthContent() {
         </div>
       )}
 
+      {searchParams?.get("email-confirmed") === "1" && (
+        <div className="mb-5">
+          <FormAlert variant="success" title="Votre e-mail est bien confirmé !">
+            Connectez-vous pour accéder à votre tableau de bord et recevoir votre code FSA personnel.
+          </FormAlert>
+        </div>
+      )}
+
       {step === 1 ? (
         /* ================= ÉTAPE 1 : CONNEXION ================= */
         <form
