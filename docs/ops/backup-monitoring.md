@@ -1,4 +1,4 @@
-# Monitoring des sauvegardes R2 et de la readiness (#295)
+# Monitoring des sauvegardes PostgreSQL et de la readiness (#295)
 
 > **Ancrage** : chaque commande citée provient d'un fichier réel du dépôt
 > (`fichier:ligne`). Ce qui n'existe pas est marqué `TODO(humain)`.
@@ -12,40 +12,45 @@
 | Ordonnanceur | `.github/workflows/backup-monitor.yml` (`on: schedule:` cron + `workflow_dispatch` manuel) |
 | Canal d'alerte | Issue GitHub label `backup-alert` (créée une fois, commentée ensuite tant qu'elle reste ouverte) |
 
-`TODO(humain)` : créer les secrets GitHub requis par le workflow
-(`R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` ;
-optionnels : `R2_ENDPOINT`, variable `BACKUP_DIR`). Les credentials R2 sont
-absents de `.env.production` (aucune section `R2_*`) : ne pas les y ajouter,
-ils vivent dans les secrets GitHub (CI) et `~/.config/attestations-fsa/backup.env`
-(hôte VPS, cf. `.env.example` § BACKUP).
+Le contrôle s'exécute **sur le VPS via SSH** avec les secrets déjà utilisés par
+le déploiement (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_PORT`). Un runner
+GitHub hébergé ne peut pas voir `/home/audest/backups` : le workflow historique
+échouait donc tous les jours. La configuration hors site est lue dans
+`~/.config/attestations-fsa/backup.env` (remote rclone, clé age).
 
 ## 2. Ce que le workflow contrôle
 
-1. `scripts/check-r2-backup-freshness.sh:6-21` — un export local
-   `r2-export-*.manifest.json` existe dans `BACKUP_DIR` (défaut
-   `/home/audest/backups/attestation-fsa`) et date de moins de `MAX_AGE_HOURS`
-   (défaut 30 h). Sortie 2 = alerte.
-2. `scripts/check-r2-versioning.sh:6-23` — le versioning du bucket `R2_BUCKET`
-   est `Enabled` (via `aws s3api get-bucket-versioning`, profil `R2_PROFILE`,
-   endpoint `R2_ENDPOINT` ou `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`).
-   Sortie 2 = alerte.
-3. `scripts/check-r2-alerts.sh:42-61` — agrège (1) + (2) ; sortie 0 = OK,
-   2 = alerte, 1 = erreur d'exécution. `ALERT_WEBHOOK` optionnel (POST best effort).
-4. Readiness prod : `curl -f https://attestations.fermestandre.com/api/ready`
+1. `scripts/check-vps-backups.sh` — cherche la dernière sauvegarde PostgreSQL
+   chiffrée `db-backup-*.dump.age` dans `/home/audest/backups/attestation-fsa`
+   et vérifie qu'elle a moins de `MAX_AGE_HOURS` (défaut 30 h), qu'elle n'est
+   pas vide et que l'empreinte SHA-256 du dump correspondant est valide.
+2. Le même script interroge la destination hors site avec `rclone lsl` et
+   exige une sauvegarde `db-backup-*.dump.age` de moins de 30 h. Une copie
+   locale fraîche sans copie hors site est donc une alerte.
+3. Readiness prod : `curl -f https://attestations.fermestandre.com/api/ready`
    (domaine : `TRAEFIK_HOST` / `NEXT_PUBLIC_APP_URL` de la config prod).
    La route renvoie 200 si `SELECT 1` passe, 503 sinon (`app/api/ready/route.ts`).
+
+Les scripts R2 historiques (`check-r2-backup-freshness.sh`,
+`check-r2-versioning.sh`) restent disponibles pour une exploitation manuelle
+avec les credentials R2, mais ne sont plus le contrôle quotidien : aucun
+export R2 local n'est produit par le cron de production. Les sauvegardes
+quotidiennes réelles sont les dumps PostgreSQL et les archives d'uploads de
+`scripts/vps-pre-deploy-backup.sh`.
 
 ## 3. Conduite en cas d'alerte (runbook)
 
 1. **Lire l'issue `backup-alert`** et ouvrir le run en échec
    (`Actions > Backup monitor`) pour identifier l'étape fautive.
-2. **Vérifier R2** (depuis une machine avec les credentials) :
+2. **Rejouer le contrôle sur le VPS** :
    ```bash
-   R2_BUCKET=<bucket> bash scripts/check-r2-versioning.sh
-   R2_BUCKET=<bucket> bash scripts/check-r2-alerts.sh
+   cd /home/audest/attestations-fsa
+   BACKUP_ENV_FILE=$HOME/.config/attestations-fsa/backup.env \
+   BACKUP_DIR=/home/audest/backups/attestation-fsa \
+     bash scripts/check-vps-backups.sh
    ```
-   Si le versioning est désactivé, le script imprime la commande
-   `put-bucket-versioning` à appliquer (`scripts/check-r2-versioning.sh:18`).
+   Consulter ensuite le journal du cron de sauvegarde :
+   `tail -100 /home/audest/logs/attestations-fsa-backup.log`.
 3. **Vérifier `/api/ready`** :
    ```bash
    curl -f https://attestations.fermestandre.com/api/ready

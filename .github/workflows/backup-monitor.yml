@@ -1,13 +1,16 @@
-name: Backup monitor (R2 + readiness)
+name: Backup monitor (VPS + readiness)
 
-# Surveillance quotidienne des sauvegardes R2 et de la readiness prod (#295).
+# Surveillance quotidienne des sauvegardes PostgreSQL et de la readiness prod.
+# Le contrôle de sauvegarde s'exécute SUR LE VPS, là où les fichiers existent :
+# un runner GitHub hébergé ne peut pas voir /home/audest/backups.
+#
 # Canal de notification sans SaaS externe : une issue GitHub `backup-alert`
 # (créée une fois, commentée ensuite tant qu'elle reste ouverte).
 #
-# Secrets GitHub requis (à créer côté humain, jamais dans le dépôt) :
-#   R2_BUCKET, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
-# Optionnels : R2_ENDPOINT (défaut https://<account>.r2.cloudflarestorage.com),
-#   BACKUP_DIR via vars (défaut du script : /home/audest/backups/attestation-fsa).
+# Secrets GitHub requis : VPS_HOST, VPS_USER, VPS_SSH_KEY (et VPS_PORT si
+# différent de 22) — les mêmes que le déploiement. Aucun secret R2 n'est
+# nécessaire : la copie hors site est vérifiée via le remote rclone déjà
+# configuré dans ~/.config/attestations-fsa/backup.env sur le VPS.
 
 on:
   schedule:
@@ -21,65 +24,40 @@ permissions:
 
 jobs:
   checks:
-    name: R2 checks + /api/ready
+    name: Sauvegardes VPS + /api/ready
     runs-on: ubuntu-latest
-    env:
-      R2_BUCKET: ${{ secrets.R2_BUCKET }}
-      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-      R2_PROFILE: default
-      BACKUP_DIR: ${{ vars.BACKUP_DIR }}
-      MAX_AGE_HOURS: "30"
-      APP_URL: https://attestations.fermestandre.com
     steps:
-      - uses: actions/checkout@v4
-
-      # `awscli` n'existe plus dans les dépôts Ubuntu 24.04 des runners
-      # GitHub (paquet retiré) -> apt-get échoue et le job tombe avant les
-      # contrôles R2. On installe awscli v2 via pipx et `jq` via apt (#370).
-      - name: Install awscli + jq
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq jq
-          pipx install awscli || python3 -m pip install --user --quiet awscli
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          aws --version
-          jq --version
-
-      - name: Configure AWS profile for R2
-        run: |
-          mkdir -p ~/.aws
-          cat > ~/.aws/credentials <<EOF
-          [default]
-          aws_access_key_id = ${{ secrets.R2_ACCESS_KEY_ID }}
-          aws_secret_access_key = ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          EOF
-          chmod 600 ~/.aws/credentials
-
-      - name: Check R2 backup freshness
-        id: freshness
-        run: bash scripts/check-r2-backup-freshness.sh
+      - name: Check backups on VPS
+        id: backups
         continue-on-error: true
-
-      - name: Check R2 versioning
-        id: versioning
-        run: bash scripts/check-r2-versioning.sh
-        continue-on-error: true
-
-      - name: Aggregate R2 alerts
-        id: alerts
-        run: bash scripts/check-r2-alerts.sh
-        continue-on-error: true
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          command_timeout: 5m
+          script: |
+            set -e
+            cd /home/audest/attestations-fsa
+            git fetch origin main --quiet
+            SCRIPT="$(mktemp)"
+            trap 'rm -f "$SCRIPT"' EXIT
+            git show origin/main:scripts/check-vps-backups.sh > "$SCRIPT"
+            BACKUP_ENV_FILE="$HOME/.config/attestations-fsa/backup.env" \
+            BACKUP_DIR="/home/audest/backups/attestation-fsa" \
+            MAX_AGE_HOURS="30" \
+              bash "$SCRIPT"
 
       - name: Check /api/ready
         id: ready
-        run: curl -f --max-time 30 "$APP_URL/api/ready"
         continue-on-error: true
+        run: curl -f --max-time 30 "https://attestations.fermestandre.com/api/ready"
 
       - name: Fail job if any check failed
-        if: steps.freshness.outcome == 'failure' || steps.versioning.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.ready.outcome == 'failure'
+        if: steps.backups.outcome == 'failure' || steps.ready.outcome == 'failure'
         run: |
-          echo "Au moins un controle a echoue — voir les etapes ci-dessus." >&2
+          echo "Au moins un contrôle a échoué — voir les étapes ci-dessus." >&2
           exit 1
 
   notify:
@@ -101,7 +79,7 @@ jobs:
           REPO="$GITHUB_REPOSITORY"
           DATE="$(date -u +%Y-%m-%d)"
           TITLE="[backup-alert] Echec monitoring sauvegardes $DATE"
-          BODY="Alerte backup-monitoring du $DATE (UTC) : au moins un controle a echoue (fraicheur/versioning R2 ou /api/ready). Run : $GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID. Runbook : docs/ops/backup-monitoring.md."
+          BODY="Alerte backup-monitoring du $DATE (UTC) : la sauvegarde PostgreSQL locale/hors site ou /api/ready a échoué. Run : $GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID. Runbook : docs/ops/backup-monitoring.md."
           gh label create backup-alert --color B60205 --description "Alerte automatique du monitoring sauvegardes/R2" --repo "$REPO" 2>/dev/null || true
           OPEN_COUNT="$(gh issue list --label backup-alert --state open --json number --repo "$REPO" --jq 'length')"
           if [ "$OPEN_COUNT" -gt 0 ]; then
