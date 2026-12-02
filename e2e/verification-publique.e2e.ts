@@ -92,7 +92,7 @@ test.describe("Vérification publique et verrouillage des examens", () => {
     // L'UI l'annonce comme à venir, elle ne propose pas « Commencer ».
     await page.goto("/exams");
     await expect(
-      page.getByRole("heading", { name: "Examens Programmés" }),
+      page.getByRole("heading", { name: "Épreuves programmées" }),
     ).toBeVisible();
     // Le même nom peut apparaître dans la section « Programmés » et dans la
     // liste générale pendant le chargement. Le test porte sur la carte

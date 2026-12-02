@@ -16,7 +16,9 @@ test.describe("Parcours candidat mobile", () => {
 
     await nav.getByRole("link", { name: "Épreuves" }).click();
     await expect(page).toHaveURL(/\/exams$/);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // La page /exams n'a pas de h1 : le repère stable est la section des
+    // épreuves programmées (onglet OFFICIAL par défaut, examen semé).
+    await expect(page.getByRole("heading", { name: "Épreuves programmées" })).toBeVisible();
 
     await nav.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/\/attestations$/);
