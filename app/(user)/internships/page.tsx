@@ -160,29 +160,29 @@ export default function UserInternshipsPage() {
     <div className="space-y-8">
         {pageTitle}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Card className="p-4 bg-white shadow-sm">
+          <Card className="p-4 bg-white shadow-none border border-slate-200">
             <p className="text-sm text-slate-600">Total</p>
             <p className="text-2xl font-bold text-slate-800">{data?.stats?.total || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-amber-500">
+          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-amber-500">
             <p className="text-sm text-slate-600">En attente</p>
             <p className="text-2xl font-bold text-amber-600">{data?.stats?.pending || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-blue-500">
+          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-blue-500">
             <p className="text-sm text-slate-600">En revue</p>
             <p className="text-2xl font-bold text-blue-600">{data?.stats?.inReview || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-emerald-500">
+          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-emerald-500">
             <p className="text-sm text-slate-600">Acceptés</p>
             <p className="text-2xl font-bold text-emerald-600">{data?.stats?.accepted || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-sm border-l-4 border-l-rose-500">
+          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-rose-500">
             <p className="text-sm text-slate-600">Refusés</p>
             <p className="text-2xl font-bold text-rose-600">{data?.stats?.rejected || 0}</p>
           </Card>
         </div>
 
-        <Card className="p-4 bg-white shadow-sm">
+        <Card className="p-4 bg-white shadow-none border border-slate-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-slate-500" />
@@ -307,7 +307,7 @@ export default function UserInternshipsPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {filteredApplications.map((app: any) => (
-              <Card key={app.id} className="p-6 bg-white shadow-sm">
+              <Card key={app.id} className="p-6 bg-white shadow-none border border-slate-200 rounded-xl">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-amber-500">

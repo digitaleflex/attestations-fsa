@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SkeletonCard, SkeletonStats } from "@/components/SkeletonLoader";
+import { SecondCountdown } from "@/components/SecondCountdown";
 import { CandidateErrorState } from "@/components/CandidateStates";
 import type { CandidateExam, CandidateExamStats } from "@/lib/candidate/types";
 import { CountdownTimer } from "@/components/CountdownTimer";
@@ -191,13 +192,21 @@ export default function UserExamsPage() {
 
   return (
     <div className="space-y-8">
+      <header>
+        <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+          Épreuves
+        </h1>
+        <p className="text-slate-600 text-sm font-medium mt-1">
+          Vos épreuves officielles et blanches, à venir ou passées.
+        </p>
+      </header>
       {/* Onglets Officiel / Blanc — `tablist` réel : deux boutons qui
           co-varient le contenu ne sont pas deux boutons, c'est un seul
           contrôle à deux états. */}
       <div
         role="tablist"
         aria-label="Type d'examen"
-        className="flex w-fit items-center gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm"
+        className="flex w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-none"
       >
         {[
           { key: "OFFICIAL", label: "Épreuves officielles" },
@@ -225,31 +234,31 @@ export default function UserExamsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        <Card className="p-4 bg-white shadow-sm">
+        <Card className="p-4 bg-white shadow-none border border-slate-200 rounded-xl">
           <p className="text-sm text-slate-500">Total</p>
           <p className="text-2xl font-bold text-slate-800">
             {data?.stats?.total || 0}
           </p>
         </Card>
-        <Card className="p-4 bg-white shadow-sm border-l-4 border-l-slate-500">
+        <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-slate-500 rounded-xl">
           <p className="text-sm text-slate-500">Disponibles</p>
           <p className="text-2xl font-bold text-slate-600">
             {data?.stats?.available || 0}
           </p>
         </Card>
-        <Card className="p-4 bg-white shadow-sm border-l-4 border-l-blue-500">
+        <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-blue-500 rounded-xl">
           <p className="text-sm text-slate-500">En cours</p>
           <p className="text-2xl font-bold text-blue-600">
             {data?.stats?.inProgress || 0}
           </p>
         </Card>
-        <Card className="p-4 bg-white shadow-sm border-l-4 border-l-emerald-500">
+        <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl">
           <p className="text-sm text-slate-500">Terminés</p>
           <p className="text-2xl font-bold text-emerald-600">
             {data?.stats?.completed || 0}
           </p>
         </Card>
-        <Card className="p-4 bg-white shadow-sm border-l-4 border-l-purple-500">
+        <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-purple-500 rounded-xl">
           <p className="text-sm text-slate-500">Réussis</p>
           <p className="text-2xl font-bold text-slate-600">
             {data?.stats?.passed || 0}
@@ -258,7 +267,7 @@ export default function UserExamsPage() {
         {/* Toujours rendu, même à zéro : une carte qui apparaît et disparaît
             selon le chargement décale toute la ligne sous elle. */}
         {tab === "OFFICIAL" && (
-          <Card className="border-l-4 border-l-brand bg-white p-4 shadow-sm">
+          <Card className="border border-slate-200 border-l-4 border-l-brand bg-white p-4 shadow-none rounded-xl">
             <p className="text-sm text-slate-500">Programmés</p>
             <p className="text-2xl font-bold text-brand">
               {scheduledData?.exams?.length ?? 0}
@@ -318,7 +327,7 @@ export default function UserExamsPage() {
         )}
 
       {/* Filter */}
-      <Card className="bg-white p-4 shadow-sm">
+      <Card className="bg-white p-4 shadow-none border border-slate-200 rounded-xl">
         <div className="flex items-center justify-between">
           {/* `Filter` est décoratif : le libellé est porté par le `<span>`. */}
           <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -358,7 +367,7 @@ export default function UserExamsPage() {
 
       {/* List */}
       {!filteredExams || filteredExams.length === 0 ? (
-        <Card className="p-12 bg-white shadow-sm">
+        <Card className="p-12 bg-white shadow-none border border-slate-200 rounded-xl">
           <div className="text-center space-y-3">
             <BookOpen className="w-16 h-16 text-slate-300 mx-auto" aria-hidden="true" />
             <p className="text-lg font-medium text-slate-600">
@@ -385,13 +394,13 @@ export default function UserExamsPage() {
             return (
             <Card
               key={exam.id}
-              className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
+              className="rounded-xl border border-slate-200 bg-white p-6 shadow-none"
             >
               <div className="space-y-4">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md bg-brand">
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand">
                       <BookOpen className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -502,27 +511,30 @@ export default function UserExamsPage() {
                 )}
 
                 {/* Ouverture : la seule information utile avant le jour J. */}
-                {locked && schedule.opensAt && (
-                  <p
-                    id={`opens-${exam.id}`}
-                    className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5 text-sm text-blue-900"
-                  >
-                    <Sunrise className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      Ouverture le{" "}
-                      <strong className="font-bold">
-                        {formatAppLongDate(schedule.opensAt)}
-                      </strong>{" "}
-                      à minuit ({APP_TIMEZONE_LABEL}).
-                    </span>
-                  </p>
+                {locked && schedule.opensAt && schedule.countdownTarget && (
+                  <>
+                    <p
+                      id={`opens-${exam.id}`}
+                      className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5 text-sm text-blue-900"
+                    >
+                      <Sunrise className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        Ouverture le{" "}
+                        <strong className="font-bold">
+                          {formatAppLongDate(schedule.opensAt)}
+                        </strong>{" "}
+                        à minuit ({APP_TIMEZONE_LABEL}).
+                      </span>
+                    </p>
+                    <SecondCountdown
+                      target={new Date(schedule.countdownTarget).toISOString()}
+                      label={schedule.phase === "ANNOUNCED" ? "Début dans" : "Ouverture dans"}
+                    />
+                  </>
                 )}
 
-                {/* Actions */}
-                {/* Lien seul, sans bouton imbriqué : deux éléments
-                    interactifs l'un dans l'autre sont un nœud que le clavier
-                    ne sait pas focuser. Le style vient de `buttonVariants`. */}
-                <div className="flex gap-2 pt-3 border-t">
+                {/* Actions — zone détachée façon talon de ticket */}
+                <div className="flex gap-2 border-t border-dashed border-slate-200 pt-3">
                   {locked ? (
                     <Button
                       disabled

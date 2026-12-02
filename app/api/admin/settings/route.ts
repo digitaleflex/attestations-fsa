@@ -3,6 +3,31 @@ import { prisma } from '@/lib/prisma';
 import { getAdminUser } from '@/lib/auth';
 import { createAuditLog } from '@/lib/audit';
 import { applyRateLimit } from '@/lib/rate-limit';
+import { z } from 'zod';
+
+const emailField = z.string().trim().max(255).refine(
+  (v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+  { message: "Adresse e-mail invalide" },
+).optional();
+
+const urlField = z.string().trim().max(2000).optional();
+
+// PATCH partiel : chaque champ est optionnel, mais quand il est fourni il
+// est validé (e-mail, cible >= 0, URL). Les clés inconnues sont ignorées.
+const SettingsPatchSchema = z.object({
+  id: z.string().min(1, "ID requis pour la mise à jour"),
+  institutionName: z.string().trim().min(1).max(255).optional(),
+  institutionLogo: urlField,
+  instructorName: z.string().trim().max(255).optional(),
+  instructorTitle: z.string().trim().max(255).optional(),
+  location: z.string().trim().max(255).optional(),
+  signatureUrl: urlField,
+  supportEmail: emailField,
+  replyTo: emailField,
+  targetInscriptions: z.coerce.number().int().min(0).max(1000000).optional(),
+  targetAttestations: z.coerce.number().int().min(0).max(1000000).optional(),
+  targetValidations: z.coerce.number().int().min(0).max(1000000).optional(),
+});
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +46,7 @@ export async function GET(request: Request) {
           institutionName: "Ferme Agro-Piscicole Cité St André",
           instructorName: "Directeur Technique",
           instructorTitle: "Responsable des Formations",
-          supportEmail: "contact@fsa.bj",
+          supportEmail: "contact@fermestandre.com",
           targetInscriptions: 500,
           targetAttestations: 300,
           targetValidations: 450
@@ -49,22 +74,20 @@ export async function PATCH(request: NextRequest) {
       return rateLimit.response;
     }
 
+    // Référentiel unique : même e-mail par défaut que le schéma Prisma.
     const body = await request.json();
-    const { id, ...data } = body;
-
-    if (!id) {
-        return NextResponse.json({ message: "ID requis pour la mise à jour" }, { status: 400 });
+    const parse = SettingsPatchSchema.safeParse(body);
+    if (!parse.success) {
+      return NextResponse.json(
+        { message: "Paramètres invalides", details: parse.error.issues },
+        { status: 400 },
+      );
     }
-
-    // Désinfecter les données numériques
-    const updateData = { ...data };
-    if (updateData.targetInscriptions) updateData.targetInscriptions = parseInt(updateData.targetInscriptions);
-    if (updateData.targetAttestations) updateData.targetAttestations = parseInt(updateData.targetAttestations);
-    if (updateData.targetValidations) updateData.targetValidations = parseInt(updateData.targetValidations);
+    const { id, ...data } = parse.data;
 
     const updated = await prisma.settings.update({
       where: { id },
-      data: updateData
+      data
     });
 
     // Audit log

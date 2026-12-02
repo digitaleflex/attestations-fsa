@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 const deps = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 vi.mock("@/lib/auth", () => ({
@@ -64,6 +66,7 @@ beforeEach(() => {
     scheduledAt: new Date(Date.now() - 60_000),
   });
   db.enrollmentFindUnique.mockResolvedValue(null);
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" });
   deps.saveDraft.mockResolvedValue(true);
   deps.loadDraft.mockResolvedValue({ answers: {} });
 });

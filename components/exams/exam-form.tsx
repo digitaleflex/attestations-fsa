@@ -237,6 +237,8 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
             type: q.type,
             points: q.points,
             order: qIdx + 1,
+            modelAnswer: q.modelAnswer || undefined,
+            gradingNotes: q.gradingNotes || undefined,
             options: q.options?.map((o) => ({
               text: o.text,
               isCorrect: o.isCorrect,

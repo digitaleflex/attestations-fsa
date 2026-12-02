@@ -94,7 +94,7 @@ test("parcours interface : démarrer l'examen, répondre au QCM, soumettre", asy
   // `parcours-candidat.e2e.ts`), sinon l'assertion n'identifierait pas le bon
   // résultat et masquerait un éventuel échec.
   const resultCard = page
-    .locator("div.rounded-2xl")
+    .getByTestId("result-card")
     .filter({ has: page.getByRole("heading", { name: exam.name }) });
   await expect(resultCard.getByText("Réussi", { exact: true })).toBeVisible();
 });

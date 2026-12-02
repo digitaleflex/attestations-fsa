@@ -3,12 +3,14 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 

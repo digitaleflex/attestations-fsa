@@ -97,7 +97,7 @@ test.describe("Parcours candidat de bout en bout (#139)", () => {
     // Deux « 100% » légitimes : la statistique « Moyenne générale » et le score
     // du résultat. On cible sans ambiguïté la carte du résultat d'examen.
     const resultCard = page
-      .locator("div.rounded-2xl")
+      .getByTestId("result-card")
       .filter({ has: page.getByRole("heading", { name: exam.name }) });
     await expect(resultCard.getByText("100%", { exact: true })).toBeVisible();
 
@@ -182,9 +182,9 @@ test.describe("Parcours candidat de bout en bout (#139)", () => {
     // Boucle complète : le code émis par le flux applicatif est authentifié
     // par la page publique de vérification.
     await page.goto(`/verifier?code=${encodeURIComponent(code)}`);
-    // Le certificat affiche le code sous deux formes (`Réf: …` et `CODE: …`) :
-    // on cible la mention officielle « CODE: », non ambiguë.
-    await expect(page.getByText(`CODE: ${code}`)).toBeVisible();
+    // Le vérificateur public affiche une mini-carte non sensible avec le code
+    // seul (le certificat intégral n'est plus rendu à un tiers).
+    await expect(page.getByText(code, { exact: true })).toBeVisible();
     await expect(page.getByText("Jean Koffi")).toBeVisible();
   });
 });

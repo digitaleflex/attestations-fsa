@@ -76,7 +76,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   stubAuthorized();
   stubExam();
-  db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null } as never);
+  db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null, identityStatus: "VERIFIED" } as never);
   db.enrollmentFindUnique.mockResolvedValue({ id: "enrollment-1", status: "ACTIVE" } as never);
 });
 

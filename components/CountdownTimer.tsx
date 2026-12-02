@@ -199,7 +199,7 @@ export function CountdownTimer({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden p-6 shadow-sm transition-shadow duration-300 hover:shadow-md",
+        "relative overflow-hidden p-6 shadow-none",
         "before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-['']",
         TONE_STYLES[tone].rail,
       )}

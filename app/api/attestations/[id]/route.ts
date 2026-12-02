@@ -20,6 +20,10 @@ import {
   type CertificateSealPayload,
 } from '@/lib/crypto/seal';
 import { generateOfficialPdf, OfficialPdfUnavailableError } from '@/lib/attestations/pdf';
+import {
+  isFormationReferenceError,
+  resolveFormation,
+} from '@/lib/attestations/emit';
 
 // Schéma de validation pour la mise à jour d'une attestation
 const AttestationUpdateSchema = z.object({
@@ -31,6 +35,8 @@ const AttestationUpdateSchema = z.object({
   birthDate: z.string().min(1, "La date de naissance est obligatoire.").optional(),
   birthPlace: z.string().min(1, "Le lieu de naissance est obligatoire.").optional(),
   formation: z.string().min(1, "La formation est obligatoire.").optional(),
+  category: z.string().min(1, "La catégorie est requise pour une nouvelle formation.").optional(),
+  description: z.string().min(1, "La description est requise pour une nouvelle formation.").optional(),
   startDate: z.string().min(1, "La date de début est obligatoire.").optional(),
   endDate: z.string().min(1, "La date de fin est obligatoire.").optional(),
   location: z.string().min(1, "Le lieu est obligatoire.").optional(),
@@ -175,6 +181,7 @@ export async function PATCH(
       return NextResponse.json({ message: "Attestation non trouvée" }, { status: 404 });
     }
     const effectiveType = data.type ?? oldAttestation.type;
+    const effectiveStatus = (data.status ?? oldAttestation.status) as string;
 
     if (effectiveType === 'CERTIFICATION') {
       const missing: string[] = [];
@@ -197,16 +204,35 @@ export async function PATCH(
       }
     }
 
-    // Gestion formation
+    // Gestion formation : même règle que la création (voie d'émission
+    // unique `lib/attestations/emit.ts`) — une formation inconnue sans
+    // catégorie + description est refusée, jamais créée vide.
     let formationId = undefined;
     let newFormationName: string | null = null;
     if (data.formation) {
-      let formationRecord = await prisma.formation.findFirst({ where: { name: data.formation } });
-      if (!formationRecord) {
-        formationRecord = await prisma.formation.create({ data: { name: data.formation, category: '', skills: [] } });
+      try {
+        const resolved = await resolveFormation(prisma, {
+          name: data.formation,
+          category: data.category,
+          description: data.description,
+        });
+        formationId = resolved.id;
+        newFormationName = resolved.name;
+        if (resolved.created && adminUser) {
+          await createAuditLog({
+            userId: adminUser.id,
+            action: 'RESOURCE_CREATED',
+            resource: 'FORMATION',
+            resourceId: resolved.id,
+            newValue: { name: resolved.name, category: data.category },
+          });
+        }
+      } catch (error) {
+        if (isFormationReferenceError(error)) {
+          return NextResponse.json({ message: error.message }, { status: 400 });
+        }
+        throw error;
       }
-      formationId = formationRecord.id;
-      newFormationName = formationRecord.name;
     }
 
     const updateData: Record<string, unknown> = { ...data };
@@ -228,7 +254,20 @@ export async function PATCH(
     // Une mutation autorisée d'une attestation officielle doit produire un
     // nouveau PDF et un nouveau sceau. On échoue avant l'update si le serveur
     // ne peut pas garantir ce nouveau document.
-    if (oldAttestation.type === 'CERTIFICATION' && oldAttestation.sessionId) {
+    // Règle d'entrée (tests `attestation-reseal.test.ts`) :
+    //  - document lié à une session (`sessionId`) : toujours (REJECTED
+    //    conserve l'ancien PDF et rescelle, les autres régénèrent) ;
+    //  - document déjà scellé moderne (v2) : toute mutation rescelle ;
+    //  - émission d'un document sans session (création manuelle admin
+    //    PENDING → VALIDATED/CLAIMED, #449) : génère PDF + sceau initiaux.
+    // Les documents historiques sans session (sceau v1) ne sont jamais
+    // touchés par une simple correction.
+    const linked = Boolean(oldAttestation.sessionId);
+    const modernSealed = oldAttestation.sealVersion === CERTIFICATE_SEAL_VERSION;
+    const issuing =
+      (effectiveStatus === 'VALIDATED' || effectiveStatus === 'CLAIMED') &&
+      !['VALIDATED', 'CLAIMED', 'REJECTED'].includes(oldAttestation.status);
+    if (linked || modernSealed || issuing) {
       const merged = { ...oldAttestation, ...updateData } as typeof oldAttestation & Record<string, unknown>;
       const status = (updateData.status ?? oldAttestation.status) as string;
       const base: CertificateSealPayload = {

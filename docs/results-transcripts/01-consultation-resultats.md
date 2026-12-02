@@ -1,5 +1,13 @@
 # Résultats et Relevés de Notes
 
+> **État réel (2026-12)** : seule la consultation des résultats est implémentée
+> (`GET /api/user/results`). La génération de relevé/transcript PDF **n'existe
+> pas** : ni `app/api/user/transcript/route.ts`, ni `TranscriptTemplate`, ni
+> `TranscriptDocument`. Les onglets « Relevés » de l'UI sont des placeholders
+> sans génération documentaire — aucun conflit possible avec les attestations.
+> Décisions produit en attente : #94 (« RETIRER sauf référentiel externe »),
+> #275. Ne pas présenter le transcript comme livré.
+
 ## Description
 
 Module de consultation des résultats d'examens et de génération des relevés de notes para Académique.

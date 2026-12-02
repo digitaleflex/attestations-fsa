@@ -1,12 +1,14 @@
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
 const db = vi.hoisted(() => ({
   attestationFindUnique: vi.fn(),
   attestationUpdate: vi.fn(),
   attestationDelete: vi.fn(),
   formationFindFirst: vi.fn(),
+  formationFindMany: vi.fn(async () => []),
   formationCreate: vi.fn(),
   examSessionFindFirst: vi.fn(),
+  generateOfficialPdf: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -18,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     formation: {
       findFirst: db.formationFindFirst,
+      findMany: db.formationFindMany,
       create: db.formationCreate,
     },
     examSession: { findFirst: db.examSessionFindFirst },
@@ -41,6 +44,10 @@ vi.mock("@/lib/notifications", () => ({
   notifyAllAdmins: deps.notifyAllAdmins,
 }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
+vi.mock("@/lib/attestations/pdf", () => ({
+  generateOfficialPdf: db.generateOfficialPdf,
+  OfficialPdfUnavailableError: class OfficialPdfUnavailableError extends Error {},
+}));
 
 import { GET, PATCH, DELETE } from "../../app/api/attestations/[id]/route";
 import { makeRequest } from "../helpers/request";
@@ -50,6 +57,9 @@ function makeAttestation(overrides: Record<string, unknown> = {}) {
     id: "att-1",
     userId: "user-1",
     formationId: "formation-1",
+    // La route inclut toujours `formation` (select) : le mock la fournit,
+    // sinon `newFormationName ?? formation.name` lève un TypeError.
+    formation: { name: "Pisciculture" },
     status: "VALIDATED",
     code: "FSA-2026-M09-00001-abcde",
     fullName: "Alice Dupont",
@@ -76,7 +86,10 @@ function callDelete(body: unknown = { reason: "Erreur de saisie" }) {
   });
 }
 
+// Sceau déterministe : les tests de rescellement exigent une clé (aucune
+// fuite d'un autre fichier de test ne doit décider du résultat).
 beforeEach(() => {
+  process.env.CERT_SEAL_SECRET = "by-id-test-secret-0123456789abcdef";
   vi.clearAllMocks();
   deps.getCurrentUser.mockResolvedValue({ id: "user-1" } as never);
   deps.getAdminUser.mockResolvedValue(null as never);
@@ -88,6 +101,12 @@ beforeEach(() => {
   );
   db.attestationDelete.mockResolvedValue(makeAttestation() as never);
   db.examSessionFindFirst.mockResolvedValue(null as never);
+  db.generateOfficialPdf.mockResolvedValue({
+    pdfKey: "attestations/FSA-2026-M09-00001-abcde/v2.pdf",
+    pdfHash: "b".repeat(64),
+    pdfVersion: 2,
+    pdfGeneratedAt: new Date("2026-09-20T01:00:00Z"),
+  } as never);
 });
 
 describe("GET /api/attestations/[id]", () => {
@@ -201,14 +220,32 @@ describe("PATCH /api/attestations/[id]", () => {
     );
   });
 
-  it("crée la formation si elle n'existe pas et rattache son id", async () => {
+  it("400 si formation inconnue sans catégorie ni description (garde #319)", async () => {
     deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
     db.formationFindFirst.mockResolvedValue(null as never);
-    db.formationCreate.mockResolvedValue({ id: "formation-new" } as never);
+    db.formationFindMany.mockResolvedValue([] as never);
     const res = await callPatch({ formation: "Nouvelle Formation" });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      message: expect.stringContaining("catégorie et description requises"),
+    });
+    expect(db.formationCreate).not.toHaveBeenCalled();
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+  });
+
+  it("crée la formation si elle n'existe pas (avec catégorie + description) et rattache son id", async () => {
+    deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
+    db.formationFindFirst.mockResolvedValue(null as never);
+    db.formationFindMany.mockResolvedValue([] as never);
+    db.formationCreate.mockResolvedValue({ id: "formation-new" } as never);
+    const res = await callPatch({
+      formation: "Nouvelle Formation",
+      category: "Tech",
+      description: "Desc",
+    });
     expect(res.status).toBe(200);
     expect(db.formationCreate).toHaveBeenCalledWith({
-      data: { name: "Nouvelle Formation", category: "", skills: [] },
+      data: { name: "Nouvelle Formation", category: "Tech", description: "Desc", skills: [] },
     });
     expect(db.attestationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -331,4 +368,8 @@ describe("DELETE /api/attestations/[id]", () => {
     const res = await callDelete();
     expect(res.status).toBe(500);
   });
+});
+
+afterEach(() => {
+  delete process.env.CERT_SEAL_SECRET;
 });

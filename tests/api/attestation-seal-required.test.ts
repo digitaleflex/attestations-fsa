@@ -25,10 +25,12 @@ const SECRET = "seal-required-test-secret-0123456789abcdef";
 
 const db = vi.hoisted(() => ({
   formationFindFirst: vi.fn(),
+  formationFindMany: vi.fn(async () => []),
   formationCreate: vi.fn(),
   attestationCount: vi.fn(),
   attestationCreate: vi.fn(),
   attestationFindFirst: vi.fn(),
+  attestationFindMany: vi.fn(async () => []),
   internshipFindUnique: vi.fn(),
   internshipUpdateMany: vi.fn(),
   settingsFindFirst: vi.fn(),
@@ -40,11 +42,12 @@ vi.mock("@/lib/prisma", () => {
   const client = {
     $queryRaw: async () => [{ nextval: BigInt(1) }],
     user: { findUnique: async () => null },
-    formation: { findFirst: db.formationFindFirst, create: db.formationCreate },
+    formation: { findFirst: db.formationFindFirst, findMany: db.formationFindMany, create: db.formationCreate },
     attestation: {
       count: db.attestationCount,
       create: db.attestationCreate,
       findFirst: db.attestationFindFirst,
+      findMany: db.attestationFindMany,
     },
     internshipRequest: {
       findUnique: db.internshipFindUnique,

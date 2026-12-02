@@ -16,6 +16,8 @@ type ApiQuestion = {
   points: number;
   order: number;
   options?: ApiOption[];
+  modelAnswer?: string | null;
+  gradingNotes?: string | null;
 };
 type ApiPart = {
   id?: string;
@@ -111,6 +113,8 @@ export default function EditExamPage() {
                     type: q.type,
                     points: q.points,
                     order: q.order,
+                    modelAnswer: q.modelAnswer ?? "",
+                    gradingNotes: q.gradingNotes ?? "",
                     options: q.options?.map((o: ApiOption) => ({
                       text: o.text,
                       isCorrect: o.isCorrect,

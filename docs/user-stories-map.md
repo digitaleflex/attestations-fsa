@@ -255,7 +255,7 @@ Audit indépendant postérieur aux cartographies user/evil/system. Ces risques n
 ### P0 — capitaux
 
 - **Document officiel supprimable** : la route DELETE peut supprimer une attestation déjà imprimée ; prévoir soft-delete, motif et registre de révocation.
-- **Sceau partiel** : les attestations FORMATION/STAGE ne sont pas protégées par le sceau v2 ; `proof.valid` ne doit pasclaimed une preuve incomplète.
+- **Sceau partiel** : ~~les attestations FORMATION/STAGE ne sont pas protégées par le sceau v2~~ — RÉSOLU : le POST manuel scelle en v2 comme le hub (`app/api/attestations/route.ts:254-285`) ; `proof.valid` ne doit pasclaimed une preuve incomplète.
 - **Révocation destructrice** : REVOKE/RETROGRADE doivent être auditées et ne jamais supprimer les sessions ou réponses.
 - **Identité fictive** : interdire les valeurs de remplacement (`Candidat Anonyme`, date du jour, lieu inconnu) dans un document officiel.
 - **Claim-code** : limiter fortement la force brute et empêcher l’écrasement silencieux du profil du titulaire.

@@ -28,6 +28,23 @@ async function resolveAdmin(request: Request) {
   return null;
 }
 
+/**
+ * Tout utilisateur connecté (candidat inclus) peut abonner SON téléphone :
+ * l'inscription est liée à `user.id`, jamais à un autre compte. Les admins
+ * gardent la voie d'envoi de masse (`/api/push/send`).
+ */
+async function resolveSubscriber(request: Request) {
+  try {
+    if (typeof getCurrentUser === "function") {
+      const current = await getCurrentUser(request);
+      if (current) return current;
+    }
+  } catch {
+    // ignore
+  }
+  return resolveAdmin(request);
+}
+
 export async function POST(request: Request) {
   if (!verifyOrigin(request)) {
     return NextResponse.json({ error: "Origin non autorisée" }, { status: 403 });
@@ -36,8 +53,8 @@ export async function POST(request: Request) {
   if (!rateLimit.allowed && rateLimit.response) {
     return rateLimit.response;
   }
-  const adminUser = await resolveAdmin(request);
-  if (!adminUser) {
+  const subscriber = await resolveSubscriber(request);
+  if (!subscriber) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 
@@ -57,7 +74,7 @@ export async function POST(request: Request) {
 
     const model: any = (prisma as any).pushSubscription;
     const data = {
-      userId: adminUser.id,
+      userId: subscriber.id,
       endpoint,
       p256dh,
       auth,
@@ -69,7 +86,7 @@ export async function POST(request: Request) {
         where: { endpoint },
         create: data,
         update: {
-          userId: adminUser.id,
+          userId: subscriber.id,
           p256dh,
           auth,
           userAgent: body?.userAgent || null,
@@ -82,7 +99,7 @@ export async function POST(request: Request) {
         if (existing && typeof model.update === "function") {
           await model.update({
             where: { endpoint },
-            data: { userId: adminUser.id, p256dh, auth, userAgent: body?.userAgent || null },
+            data: { userId: subscriber.id, p256dh, auth, userAgent: body?.userAgent || null },
           });
         } else {
           await model.create({ data });
@@ -107,15 +124,15 @@ export async function GET(request: Request) {
   if (!rateLimit.allowed && rateLimit.response) {
     return rateLimit.response;
   }
-  const adminUser = await resolveAdmin(request);
-  if (!adminUser) {
+  const subscriber = await resolveSubscriber(request);
+  if (!subscriber) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
   try {
     const model: any = (prisma as any).pushSubscription;
     const items =
       model && typeof model.findMany === "function"
-        ? await model.findMany({ where: { userId: adminUser.id } })
+        ? await model.findMany({ where: { userId: subscriber.id } })
         : [];
     return NextResponse.json({ subscriptions: items });
   } catch (error: unknown) {

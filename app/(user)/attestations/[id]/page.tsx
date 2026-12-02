@@ -218,7 +218,7 @@ export default function AttestationPreviewPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-20">
       {/* Header Mobile-friendly */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-none border border-slate-200">
         <div className="flex items-center gap-4">
           <Link href="/attestations">
             <Button
@@ -252,7 +252,7 @@ export default function AttestationPreviewPage() {
       </div>
 
       {/* Zone de Certificat (Paysage) */}
-      <Card className="overflow-hidden bg-slate-50 border-none shadow-2xl transition-all duration-500 hover:shadow-brand/10">
+      <Card className="overflow-hidden bg-slate-50 border border-slate-200 shadow-none">
         <div className="p-4 md:p-8 flex justify-center">
              <div className="w-full max-w-[1000px] shadow-2xl origin-top transition-transform">
                  <OfficialDocument

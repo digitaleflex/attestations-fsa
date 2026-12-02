@@ -5,16 +5,18 @@ import { useForm } from "react-hook-form";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { 
-  XCircle, 
-  Loader2, 
-  Search, 
-  Info
+import {
+  XCircle,
+  Loader2,
+  Search,
+  Info,
+  CheckCircle2,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { div as MotionDiv } from "framer-motion/client";
 import { AnimatePresence } from "@/lib/framer-motion-client";
-import OfficialDocument from "@/components/OfficialDocument";
 import Link from "next/link";
 
 const schema = z.object({
@@ -29,6 +31,10 @@ type AttestationType = "FORMATION" | "STAGE" | "CERTIFICATION";
 interface AttestationProof {
   revoked: boolean;
   reason?: string | null;
+  sealed: boolean;
+  valid: boolean;
+  checkedAt: string;
+  sealVersion?: number | null;
 }
 
 // #281 — la réponse publique est une WHITELIST stricte. Ce type doit refléter
@@ -39,9 +45,9 @@ interface AttestationProof {
 // de les republier.
 //
 // Le cuid interne `id` a été retiré de la whitelist : il n'est ni utile ni
-// justifié pour un tiers. `<OfficialDocument>` se passe de lui (empreinte
-// rattachée au `code`, pied de document sans identifiant interne), donc ce
-// type ne le déclare plus — sans quoi il ferait croire que l'API le publie.
+// justifié pour un tiers. La mini-carte de vérification s'en passe (résultat
+// rattaché au `code`), donc ce type ne le déclare plus — sans quoi il ferait
+// croire que l'API le publie.
 interface PublishedAttestation {
   code: string;
   fullName: string;
@@ -69,6 +75,92 @@ interface RevokedAttestation {
 }
 
 type Attestation = PublishedAttestation | RevokedAttestation;
+
+const TYPE_LABEL: Record<AttestationType, string> = {
+  CERTIFICATION: "Certification",
+  FORMATION: "Formation",
+  STAGE: "Stage",
+};
+
+/**
+ * Mini-carte de vérification (volontairement PAS le certificat complet).
+ *
+ * Un tiers qui saisit un code obtient uniquement : le verdict (valide /
+ * révoquée / sceau invalide), le titulaire, le type de document, la
+ * formation, la date d'émission et — pour une CERTIFICATION — le score.
+ * Aucune donnée sensible (naissance, contact, identifiants internes), aucun
+ * rendu intégral du document, aucun téléchargement du PDF depuis cette page.
+ */
+function VerificationMiniCard({ attestation }: { attestation: PublishedAttestation }) {
+  const sealOk = attestation.proof.sealed && attestation.proof.valid;
+  const verdict = !sealOk ? (
+    { label: "Sceau invalide", tone: "amber" as const }
+  ) : attestation.type === "CERTIFICATION" ? (
+    { label: "Réussite", tone: "emerald" as const }
+  ) : (
+    { label: "Délivrée", tone: "emerald" as const }
+  );
+  const toneClasses =
+    verdict.tone === "emerald"
+      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      : "bg-amber-50 text-amber-800 border-amber-200";
+  const Icon = !sealOk ? AlertTriangle : CheckCircle2;
+
+  return (
+    <div className="bg-white rounded-xl overflow-hidden border border-slate-200">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200">
+        <span className={`flex h-10 w-10 items-center justify-center rounded-xl border ${toneClasses}`}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold text-slate-900">
+            {!sealOk ? "Document à contrôler" : "Document valable"}
+          </h2>
+          <p className="font-mono text-xs text-slate-500 truncate">{attestation.code}</p>
+        </div>
+        <span className={`shrink-0 inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${toneClasses}`}>
+          {verdict.label}
+        </span>
+      </div>
+
+      <dl className="px-5 py-4 space-y-3 text-sm">
+        <div className="flex items-start justify-between gap-4">
+          <dt className="font-semibold text-slate-500">Titulaire</dt>
+          <dd className="font-bold text-slate-900 text-right">{attestation.fullName}</dd>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <dt className="font-semibold text-slate-500">Document</dt>
+          <dd className="font-bold text-slate-900 text-right">{TYPE_LABEL[attestation.type]}</dd>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <dt className="font-semibold text-slate-500">Formation</dt>
+          <dd className="font-bold text-slate-900 text-right">{attestation.formation?.name || "—"}</dd>
+        </div>
+        {attestation.type === "CERTIFICATION" && attestation.score > 0 && (
+          <div className="flex items-start justify-between gap-4">
+            <dt className="font-semibold text-slate-500">Score</dt>
+            <dd className="font-bold text-slate-900 text-right">{attestation.score}/100</dd>
+          </div>
+        )}
+        <div className="flex items-start justify-between gap-4">
+          <dt className="font-semibold text-slate-500">Émise le</dt>
+          <dd className="font-bold text-slate-900 text-right">
+            {new Date(attestation.issuedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <p className="text-xs font-medium text-slate-500">
+          {!sealOk
+            ? "Sceau non reconnu : contactez la FSA avant de tenir compte de ce document."
+            : `Sceau vérifié le ${new Date(attestation.proof.checkedAt).toLocaleDateString("fr-FR")} · v${attestation.proof.sealVersion ?? "?"}`}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function isRevokedAttestation(attestation: Attestation): attestation is RevokedAttestation {
   return "proof" in attestation && attestation.proof.revoked;
@@ -283,7 +375,7 @@ function VerifierContent() {
               </div>
 
               {isRevokedAttestation(result) ? (
-                <div className="bg-white rounded-2xl border border-rose-100 p-8 text-center space-y-3">
+                <div className="bg-white rounded-xl border border-rose-200 p-8 text-center space-y-3">
                   <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
                   <h2 className="text-xl font-bold text-brand-ink">Attestation révoquée</h2>
                   <p className="text-sm text-brand-muted">
@@ -292,22 +384,7 @@ function VerifierContent() {
                   <p className="text-xs font-mono text-brand-muted">{result.code}</p>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-brand-line">
-                  <OfficialDocument
-                    data={{
-                      code: result.code,
-                      fullName: result.fullName,
-                      formationName: result.formation?.name || "Formation",
-                      type: result.type,
-                      startDate: result.startDate,
-                      endDate: result.endDate,
-                      score: result.score,
-                      status: result.status,
-                      issuedAt: result.issuedAt
-                    }}
-                    hideStepper={true}
-                  />
-                </div>
+                <VerificationMiniCard attestation={result} />
               )}
             </MotionDiv>
           )}

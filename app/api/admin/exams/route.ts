@@ -21,6 +21,8 @@ interface QuestionPayload {
   points: number;
   order?: number;
   options?: OptionPayload[];
+  modelAnswer?: string | null;
+  gradingNotes?: string | null;
 }
 
 const ExamSchema = z.object({
@@ -57,6 +59,8 @@ const ExamSchema = z.object({
               type: z.string(),
               points: z.coerce.number(),
               order: z.coerce.number().optional(),
+              modelAnswer: z.string().max(20000).optional().nullable(),
+              gradingNotes: z.string().max(20000).optional().nullable(),
               options: z
                 .array(
                   z.object({
@@ -218,6 +222,8 @@ export async function POST(request: Request) {
                 type: q.type as QuestionType,
                 points: q.points, // Question.points is Float
                 order: q.order ?? qIdx + 1,
+                modelAnswer: q.modelAnswer?.toString().slice(0, 20000) || null,
+                gradingNotes: q.gradingNotes?.toString().slice(0, 20000) || null,
                 options: (q.options?.length || 0) > 0 ? {
                   create: q.options!.map((o: OptionPayload) => ({
                     text: o.text,

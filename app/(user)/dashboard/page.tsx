@@ -80,9 +80,10 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-2xl border border-slate-100 bg-white shadow-sm">
+    <section aria-labelledby={id} className="rounded-xl border border-slate-200 bg-white shadow-none">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-        <h2 id={id} className="text-base font-semibold text-brand-ink">
+        <h2 id={id} className="flex items-center gap-2.5 text-base font-semibold text-brand-ink">
+          <span aria-hidden="true" className="inline-block h-3.5 w-1.5 rounded-sm bg-brand" />
           {title}
         </h2>
         {action && (
@@ -237,7 +238,7 @@ export default function UserDashboardPage() {
       </header>
 
       {profile.formation?.name && (
-        <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-none dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-bold text-slate-600 dark:text-slate-500">Formation visée</p>
           <p className="mt-1 text-sm font-semibold text-brand-ink dark:text-slate-100">{profile.formation.name}</p>
           <div className="mt-3 flex flex-wrap gap-2">

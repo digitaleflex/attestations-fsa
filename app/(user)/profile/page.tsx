@@ -30,6 +30,7 @@ function parseDateForInput(dateStr: string): string {
 }
 
 import { Card } from "@/components/ui/card";
+import { PushOptIn } from "@/components/PushOptIn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -336,7 +337,7 @@ export default function UserProfilePage() {
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       {/* En-tête */}
-      <Card className="p-6 text-white shadow-xl bg-brand">
+      <Card className="p-6 text-white shadow-none bg-brand border border-brand-dark/30">
         <div className="flex items-center gap-6">
           <div className="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-md">
             <User className="w-10 h-10" />
@@ -352,7 +353,7 @@ export default function UserProfilePage() {
       </Card>
 
       {/* Formulaire Informations Personnelles */}
-      <Card className="p-8 bg-white shadow-md border-slate-100 relative overflow-hidden">
+      <Card className="p-8 bg-white shadow-none border border-slate-200 relative overflow-hidden">
         <div className="flex items-center justify-between mb-8 border-b pb-4">
           <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <User className="w-6 h-6 text-brand" />
@@ -451,7 +452,7 @@ export default function UserProfilePage() {
 
       {/* Code FSA personnel : retrouvable ici si le courriel est perdu */}
       {user?.fsaCode && (
-        <Card className="p-6 bg-white shadow-md border-slate-100">
+        <Card className="p-6 bg-white shadow-none border border-slate-200">
           <h3 className="text-lg font-bold text-slate-800 mb-1">
             Mon code FSA personnel
           </h3>
@@ -470,7 +471,7 @@ export default function UserProfilePage() {
 
       {/* Dossier FSA */}
       {!user?.attestations?.length && (
-        <Card className="p-8 bg-white shadow-md border-slate-100">
+        <Card className="p-8 bg-white shadow-none border border-slate-200">
           <div className="flex items-center gap-3 mb-6 border-b pb-4">
             <Link2 className="w-6 h-6 text-brand" />
             <h3 className="text-xl font-bold text-slate-800">
@@ -518,7 +519,7 @@ export default function UserProfilePage() {
       )}
 
       {/* Section Sécurité */}
-      <Card className="p-8 bg-white shadow-md border-slate-100">
+      <Card className="p-8 bg-white shadow-none border border-slate-200">
         <div className="flex items-center justify-between mb-8">
           <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <Lock className="w-6 h-6 text-brand" /> Sécurité & Mot de passe
@@ -591,7 +592,7 @@ export default function UserProfilePage() {
           d'accès, l'interrupteur vaut consentement ou révocation marketing,
           le lien de suppression pré-remplit la demande (le clic sur
           « Envoyer » dans le formulaire de contact vaut demande). */}
-      <Card className="p-8 bg-white shadow-md border-slate-100">
+      <Card className="p-8 bg-white shadow-none border border-slate-200">
         <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-brand" aria-hidden="true" /> Mes données
         </h3>
@@ -599,7 +600,7 @@ export default function UserProfilePage() {
           Exportez vos données, réglez vos communications ou demandez la suppression de votre compte — en un clic, sans formulaire.
         </p>
         <div className="space-y-6 max-w-2xl">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div>
               <p className="text-sm font-semibold text-slate-800 flex items-center gap-2">
                 <Download className="w-4 h-4 text-brand" aria-hidden="true" /> Recevoir une copie de mes données
@@ -619,7 +620,7 @@ export default function UserProfilePage() {
             </Button>
           </div>
 
-          <div className="flex items-center gap-4 justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+          <div className="flex items-center gap-4 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div>
               <Label htmlFor="marketing-switch" className="text-sm font-semibold text-slate-800 flex items-center gap-2 cursor-pointer">
                 <Megaphone className="w-4 h-4 text-brand" aria-hidden="true" /> Recevoir nos informations
@@ -637,7 +638,9 @@ export default function UserProfilePage() {
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+          <PushOptIn />
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div>
               <p className="text-sm font-semibold text-slate-800 flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-rose-600" aria-hidden="true" /> Supprimer mon compte

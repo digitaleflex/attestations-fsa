@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   examPartFindMany: vi.fn(),
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 
@@ -77,6 +79,9 @@ function stubAuthorized() {
   deps.applyRateLimitByUser.mockResolvedValue({ allowed: true } as never);
   deps.getAdminUser.mockResolvedValue(null as never);
   db.enrollmentFindUnique.mockResolvedValue({ id: "enrollment-1", status: "ACTIVE" } as never);
+  // Identité vérifiée par défaut : ces tests couvrent l'inscription et la
+  // soumission, pas la vérification d'identité.
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
 }
 
 beforeEach(() => {
