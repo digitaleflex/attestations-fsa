@@ -1,12 +1,10 @@
 import * as React from "react";
-import {
-  SidebarProvider,
-  SidebarInset,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AdminSidebarTrigger } from "@/components/admin/AdminSidebarTrigger";
+import { AdminMobileTitle } from "@/components/admin/AdminMobileTitle";
 import { auth, isAdminUser } from "@/lib/auth";
 import { enforceAccountStatus } from "@/lib/account-status";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminBreadcrumbs } from "@/components/admin/AdminBreadcrumbs";
@@ -27,7 +25,9 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const headerList = await headers();
+  const cookieStore = await cookies();
   const pathname = headerList.get("x-pathname") || "";
+  const defaultSidebarOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
   // Récupération de la session (le proxy a optimisé la latence, c'est ici qu'on valide le rôle)
   const session = await auth.api.getSession({
@@ -77,15 +77,16 @@ export default async function AdminLayout({
   }
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <SidebarProvider defaultOpen={defaultSidebarOpen}>
       <AdminSidebar admin={session?.user || null} />
 
-      <SidebarInset className="flex min-w-0 flex-col min-h-screen bg-slate-50 dark:bg-slate-900">
+      <SidebarInset className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-hidden bg-slate-50 dark:bg-slate-900">
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-white px-4 md:px-6 dark:bg-slate-900 dark:border-slate-800">
           <div className="flex-1 flex items-center justify-between">
             <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger className="-ml-1 h-11 w-11" aria-label="Basculer la barre latérale" />
-              <div className="h-4 w-px bg-slate-200 mx-2 dark:bg-slate-700" aria-hidden="true" />
+              <AdminSidebarTrigger className="-ml-1 h-11 w-11" />
+              <AdminMobileTitle />
+              <div className="mx-2 hidden h-4 w-px bg-slate-200 sm:block dark:bg-slate-700" aria-hidden="true" />
               <AdminBreadcrumbs className="hidden sm:block" />
             </div>
 
