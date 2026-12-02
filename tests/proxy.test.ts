@@ -58,6 +58,7 @@ describe("proxy - routes techniques et publiques", () => {
     "/_next/static/chunk.js",
     "/api/auth/sign-in",
     "/api/public/internships",
+    "/api/user/verify-email",
     "/favicon.ico",
   ])("laisse passer %s sans session", async (pathname) => {
     const res = await proxy(makeRequest(pathname));
