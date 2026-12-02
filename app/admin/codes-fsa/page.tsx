@@ -45,11 +45,12 @@ function downloadCsv(rows: Row[], filename: string) {
 }
 
 function AccountTable({
-  caption, rows, max, mode, revealedCodes, onReveal, selected, onToggleSelect,
+  caption, rows, max, mode, revealedCodes, onReveal, selected, onToggleSelect, onResend, sending,
 }: {
   caption: string; rows: Row[] | null; max: number; mode: "verification" | "code";
   revealedCodes: Record<string, string>; onReveal: (id: string) => void;
   selected: Record<string, boolean>; onToggleSelect: (id: string) => void;
+  onResend: (id: string) => void; sending: boolean;
 }) {
   if (rows === null) return <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Liste indisponible pour le moment.</p>;
   if (rows.length === 0) return <p className="text-sm text-slate-600 dark:text-slate-400">Aucun compte à suivre.</p>;
@@ -65,6 +66,7 @@ function AccountTable({
             <th scope="col" className="px-3 py-2">{mode === "code" ? "Code envoyé le" : "Inscrit le"}</th>
             <th scope="col" className="px-3 py-2">Rappels</th>
             <th scope="col" className="px-3 py-2">Dernier rappel</th>
+            <th scope="col" className="px-3 py-2"><span className="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -90,6 +92,16 @@ function AccountTable({
                 <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{mode === "code" && !row.since ? "Pas encore" : formatDate(row.since)}</td>
                 <td className="px-3 py-2 font-semibold tabular-nums text-slate-800 dark:text-slate-200">{reminderProgress(row.remindersSent, max)}</td>
                 <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{row.lastReminderAt ? formatDateTime(row.lastReminderAt) : "Aucun"}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <Button
+                    variant="outline" size="sm" className="h-8 rounded-lg text-xs"
+                    disabled={sending}
+                    onClick={() => onResend(row.id)}
+                    aria-label={mode === "code" ? `Renvoyer le code FSA à ${row.name || row.email}` : `Renvoyer le lien de vérification à ${row.name || row.email}`}
+                  >
+                    <Send className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Renvoyer
+                  </Button>
+                </td>
               </tr>
             );
           })}
@@ -128,7 +140,16 @@ export default function FsaCodesOverviewPage() {
       const parts: string[] = [];
       if (res.verification) parts.push(`vérification: ${res.verification.sent ?? 0}`);
       if (res.codes) parts.push(`codes initiaux: ${res.codes.initial ?? 0}, rappels: ${res.codes.reminders ?? 0}`);
-      if (res.codes?.failed || res.verification?.failed) parts.push(`échecs: ${(res.codes?.failed ?? 0) + (res.verification?.failed ?? 0)}`);
+      const failed = (res.codes?.failed ?? 0) + (res.verification?.failed ?? 0);
+      if (failed) parts.push(`échecs: ${failed}`);
+      const sent = (res.verification?.sent ?? 0) + (res.codes?.initial ?? 0) + (res.codes?.reminders ?? 0);
+      if (!res.dryRun && res.targeted && sent === 0) {
+        toast.warning("Aucun e-mail envoyé", {
+          description: "Compte déjà à jour (vérifié / code utilisé), plafond de rappels atteint, e-mail non vérifié (pour un code FSA), ou compte inactif / banni.",
+        });
+        setSelected({});
+        return;
+      }
       toast.success(`${prefix} terminé${res.targeted ? " (ciblé)" : ""}`, { description: parts.join(" · ") || "Aucune action" });
       setSelected({});
     },
@@ -165,6 +186,18 @@ export default function FsaCodesOverviewPage() {
     if (!reason || reason.trim().length < 3) { if (reason !== null) toast.error("Motif trop court"); return; }
     reveal.mutate({ userId: id, reason: reason.trim() });
   };
+  /**
+   * Renvoi en un clic depuis la ligne du tableau (sans case à cocher ni
+   * confirmation : l'action est limitée à un seul compte visible et auditée).
+   * Le délai de 70 h est contourné côté serveur pour les envois ciblés.
+   */
+  const resendTo = (id: string, sendMode: "verification" | "code") => {
+    action.mutate({
+      action: sendMode === "code" ? "send-codes" : "send-verification",
+      confirm: true,
+      userIds: [id],
+    });
+  };
   const toggleSelect = (id: string) => setSelected((s) => ({ ...s, [id]: !s[id] }));
   const submitSearch = () => { setCodesPage(1); setVerifyPage(1); setQ(search.trim()); };
 
@@ -192,7 +225,7 @@ export default function FsaCodesOverviewPage() {
           <Button variant="outline" className="rounded-xl" onClick={() => downloadCsv(allVisibleRows, "codes-fsa-visibles.csv")}><Download className="w-4 h-4 mr-2" />CSV (masqué)</Button>
           <Button variant="ghost" className="rounded-xl ml-auto" disabled={isFetching} onClick={() => refetch()}><RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />Actualiser</Button>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Envois réels = confirmation. Ciblé = comptes sélectionnés, envoi immédiat (délai de 70 h contourné). Global = tous les comptes éligibles, délai respecté : un « 0 envoyé » signifie qu'aucun compte n'est dû (déjà rappelé il y a moins de 70 h, plafond atteint, compte vérifié/confirmé, inactif ou banni). Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Bouton « Renvoyer » sur chaque ligne = renvoi immédiat à ce compte (délai de 70 h contourné). Ciblé = comptes sélectionnés, même effet. Global = tous les comptes éligibles, délai respecté : un « 0 envoyé » signifie qu'aucun compte n'est dû. Codes masqués par défaut; révélation auditée avec motif. Export CSV sans code en clair.</p>
       </Card>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -227,11 +260,11 @@ export default function FsaCodesOverviewPage() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Section id="codes-title" title="Code FSA : état des rappels" description={`Deux rappels par semaine, ${data.codes.maxReminders} au plus.`}>
-          <AccountTable caption="Candidats dont le code n'a pas encore été utilisé" rows={data.attention.codes as Row[] | null} max={data.codes.maxReminders} mode="code" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} />
+          <AccountTable caption="Candidats dont le code n'a pas encore été utilisé" rows={data.attention.codes as Row[] | null} max={data.codes.maxReminders} mode="code" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} onResend={(id) => resendTo(id, "code")} sending={action.isPending} />
           <Pager page={codesPage} total={data.attention.codesTotal} pageSize={pageSize} onChange={setCodesPage} />
         </Section>
         <Section id="verify-title" title="E-mails à confirmer" description={`Deux rappels par semaine, ${data.verification.maxReminders} au plus.`}>
-          <AccountTable caption="Candidats dont l'adresse e-mail n'est pas confirmée" rows={data.attention.unverified as Row[] | null} max={data.verification.maxReminders} mode="verification" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} />
+          <AccountTable caption="Candidats dont l'adresse e-mail n'est pas confirmée" rows={data.attention.unverified as Row[] | null} max={data.verification.maxReminders} mode="verification" revealedCodes={revealedCodes} onReveal={onReveal} selected={selected} onToggleSelect={toggleSelect} onResend={(id) => resendTo(id, "verification")} sending={action.isPending} />
           <Pager page={verifyPage} total={data.attention.unverifiedTotal} pageSize={pageSize} onChange={setVerifyPage} />
         </Section>
       </div>

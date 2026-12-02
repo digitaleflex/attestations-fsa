@@ -85,4 +85,10 @@ describe("page /admin/codes-fsa", () => {
     const out = html({ attention: { unverified: [], codes: [] } });
     expect(out).toContain("Aucun compte à suivre.");
   });
+
+  it("chaque ligne propose un renvoi en un clic vers la bonne action", () => {
+    const out = html();
+    expect(out).toContain("Renvoyer le lien de vérification à Alice");
+    expect(out).toContain("Renvoyer le code FSA à Bob");
+  });
 });
