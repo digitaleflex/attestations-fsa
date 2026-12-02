@@ -21,6 +21,7 @@ interface QuestionPayload {
   points: number | string;
   order?: number | string;
   options?: OptionPayload[];
+  isRequired?: boolean;
   modelAnswer?: string | null;
   gradingNotes?: string | null;
 }
@@ -276,6 +277,7 @@ export async function PATCH(
                   type: q.type as QuestionType,
                   points: q.points ? parseFloat(q.points.toString()) : 0,
                   order: q.order ? parseInt(q.order.toString()) : qIdx + 1,
+                  isRequired: q.isRequired !== false,
                   modelAnswer: q.modelAnswer?.toString().slice(0, 20000) || null,
                   gradingNotes: q.gradingNotes?.toString().slice(0, 20000) || null,
                   options: (q.options || []).length > 0 ? {

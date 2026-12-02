@@ -21,6 +21,7 @@ interface QuestionPayload {
   points: number;
   order?: number;
   options?: OptionPayload[];
+  isRequired?: boolean;
   modelAnswer?: string | null;
   gradingNotes?: string | null;
 }
@@ -61,6 +62,7 @@ const ExamSchema = z.object({
               type: z.string(),
               points: z.coerce.number(),
               order: z.coerce.number().optional(),
+              isRequired: z.boolean().default(true),
               modelAnswer: z.string().max(20000).optional().nullable(),
               gradingNotes: z.string().max(20000).optional().nullable(),
               options: z
@@ -228,6 +230,7 @@ export async function POST(request: Request) {
                 type: q.type as QuestionType,
                 points: q.points, // Question.points is Float
                 order: q.order ?? qIdx + 1,
+                isRequired: q.isRequired !== false,
                 modelAnswer: q.modelAnswer?.toString().slice(0, 20000) || null,
                 gradingNotes: q.gradingNotes?.toString().slice(0, 20000) || null,
                 options: (q.options?.length || 0) > 0 ? {

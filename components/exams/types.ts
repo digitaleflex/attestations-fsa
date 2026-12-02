@@ -15,6 +15,9 @@ export interface Question {
   points: number;
   order: number;
   options?: QuestionOption[];
+  // Soumission : décochée = la question peut rester sans réponse.
+  // Défaut VRAI, comme le modèle Prisma.
+  isRequired?: boolean;
   // Corrigé type admin : réponse attendue + consignes de notation.
   // Jamais exposé au candidat (routes candidat en select explicite).
   modelAnswer?: string;

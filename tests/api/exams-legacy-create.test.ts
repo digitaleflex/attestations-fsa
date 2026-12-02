@@ -25,7 +25,7 @@ vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
 import { NextRequest } from "next/server";
 import { POST } from "../../app/api/exams/route";
 
-function callCreate(extra: Record<string, unknown> = {}) {
+function callCreate(extra: Record<string, unknown> = {}, parts?: unknown[]) {
   const request = new NextRequest("http://localhost/api/exams", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -35,7 +35,7 @@ function callCreate(extra: Record<string, unknown> = {}) {
       status: "DRAFT",
       type: "OFFICIAL",
       ...extra,
-      parts: [
+      parts: parts ?? [
         {
           title: "QCM",
           type: "QCM",
@@ -137,6 +137,19 @@ describe("POST /api/exams (legacy) — barème depuis les parts m5 (#130)", () =
         data: expect.objectContaining({ part1AutoGrade: false }),
       }),
     );
+  });
+
+  it("question facultative : isRequired:false est persisté (défaut : requis)", async () => {
+    const parts = [
+      { title: "QCM", type: "QCM", points: 30, order: 1, duration: 30, questions: [{ text: "Q1", type: "SINGLE_CHOICE", points: 10, order: 1, isRequired: false }] },
+      { title: "QCM2", type: "QCM", points: 20, order: 2, duration: 30, questions: [{ text: "Q2", type: "SINGLE_CHOICE", points: 20, order: 1 }] },
+      { title: "Rédaction", type: "OPEN", points: 50, order: 3, duration: 60, questions: [] },
+    ];
+    const res = await callCreate({}, parts as never);
+    expect(res.status).toBe(201);
+    const partsCreated = (db.examCreate.mock.calls[0][0] as { data: { parts: { create: { questions: { create: { isRequired: boolean }[] } }[] } } }).data.parts.create;
+    expect(partsCreated[0].questions.create[0].isRequired).toBe(false);
+    expect(partsCreated[1].questions.create[0].isRequired).toBe(true);
   });
 
 });

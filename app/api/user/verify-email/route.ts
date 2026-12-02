@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { handleApiError } from '@/lib/error-handler'
 import { sanitizeInput } from '@/lib/sanitization'
 import { getAuth } from '@/lib/auth'
+import { applyRateLimit } from '@/lib/rate-limit'
 
 /**
  * Le lien est ouvert depuis la boîte mail, souvent SANS session (autre
@@ -59,6 +60,12 @@ function publicOrigin(request: Request): string {
 
 export async function GET(request: Request) {
   try {
+    // Boucle de devinette du token : quota dédié (distinct des envois).
+    const rateLimit = await applyRateLimit(request, 'emailVerificationClick')
+    if (!rateLimit.allowed && rateLimit.response) {
+      return rateLimit.response
+    }
+
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
 
@@ -126,7 +133,8 @@ export async function GET(request: Request) {
     })
 
     // Logger l'événement
-    console.log(`[SECURITY] Email verified for user: ${user.email}`)
+    // Logger l'événement sans PII (jamais d'e-mail en clair dans les logs).
+    console.log(`[SECURITY] Email verified for user id: ${user.id}`)
 
     // Succès : tableau de bord + popup si déjà connecté, sinon connexion
     // avec bandeau de succès (le proxy laisse passer cette route sans session).

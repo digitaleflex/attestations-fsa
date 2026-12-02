@@ -436,7 +436,7 @@ export function AdminSidebar({
         </button>
       </SidebarHeader>
 
-      <SidebarContent id="admin-sidebar-nav" className="flex-1 gap-0 overflow-x-hidden overflow-y-auto px-2 py-3">
+      <SidebarContent id="admin-sidebar-nav" role="navigation" aria-label="Navigation principale" className="flex-1 gap-0 overflow-x-hidden overflow-y-auto px-2 py-3">
         {NAV_SECTIONS.map((section) => (
           <SidebarGroup key={section.title} className="p-0 pb-0">
             <SidebarGroupLabel className="h-5 px-3 pb-0 text-xs font-semibold leading-5 text-slate-500">

@@ -35,8 +35,10 @@ export default function NotificationsPage() {
       }
       return res.json();
     },
-    refetchInterval: 15000,
-    staleTime: 10000,
+    // 4 req/min/onglet même caché : espacé à 60 s, recalcul au focus.
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    refetchIntervalInBackground: false,
   });
 
   const markReadMutation = useMutation({

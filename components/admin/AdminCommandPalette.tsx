@@ -232,13 +232,13 @@ export function AdminCommandPalette() {
         className="top-[12%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-2xl border-2 border-slate-100 p-0 shadow-md"
       >
         <DialogTitle className="sr-only">Recherche rapide admin</DialogTitle>
-        <div className="flex items-center gap-2 border-b border-slate-100 px-4">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
           <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
           <input
             role="combobox"
             aria-expanded="true"
             aria-controls="admin-palette-list"
-            aria-activedescendant={activeId ?? undefined}
+            aria-activedescendant={activeId ? `palette-${activeId}` : undefined}
             aria-label="Rechercher une page, une action ou un candidat"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -286,9 +286,8 @@ export function AdminCommandPalette() {
                   const Icon = entry.icon;
                   const active = entry.id === activeId;
                   return (
-                    <button
+                    <div
                       key={entry.id}
-                      type="button"
                       role="option"
                       id={`palette-${entry.id}`}
                       aria-selected={active}
@@ -298,7 +297,7 @@ export function AdminCommandPalette() {
                         if (!active) setActiveId(entry.id);
                       }}
                       className={cn(
-                        "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand",
+                        "flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand",
                         active ? "bg-brand/10" : "bg-transparent",
                       )}
                     >
@@ -327,7 +326,7 @@ export function AdminCommandPalette() {
                           aria-hidden="true"
                         />
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

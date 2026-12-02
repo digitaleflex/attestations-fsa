@@ -38,6 +38,11 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
 import { ExamInstructions } from "./_components/ExamInstructions";
 import type { ExamData, ExamPart, Question, QuestionOption } from "./_components/types";
+import {
+  findMissingRequired,
+  missingRequiredPoints,
+  type CompletenessPart,
+} from "@/lib/exams/completeness";
 
 type SaveState = "idle" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
@@ -172,11 +177,15 @@ export default function ExamSessionPage() {
       router.push("/results");
     },
     onError: (error) => {
-      toast.error(
-        error.message || "Erreur lors de la soumission. Vos réponses sont conservées.",
-      );
+      // Le dialogue reste ouvert : le candidat peut réessayer sans perdre
+      // ni ses réponses ni le résumé.
+      const detail =
+        error.message && error.message.includes("obligatoire")
+          ? error.message
+          : "Erreur lors de la soumission. Vos réponses sont conservées.";
+      toast.error(detail);
       setIsSubmitting(false);
-      setShowSubmitDialog(false);
+      setShowSubmitDialog(true);
     },
   });
 
@@ -258,11 +267,43 @@ export default function ExamSessionPage() {
     if (!isSubmitting) setShowSubmitDialog(true);
   };
 
+  // Retour direct à une question signalée comme manquante dans le résumé.
+  const [focusQuestion, setFocusQuestion] = useState<string | null>(null);
+  const jumpToQuestion = useCallback(
+    (partIndex: number, questionId: string | null) => {
+      setShowSubmitDialog(false);
+      setCurrentPartIndex(partIndex);
+      setFocusQuestion(questionId);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!focusQuestion || showSubmitDialog) return;
+    const timer = setTimeout(() => {
+      document
+        .getElementById(`q-${focusQuestion}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document
+        .getElementById(`q-${focusQuestion}`)
+        ?.focus({ preventScroll: true });
+      setFocusQuestion(null);
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [focusQuestion, showSubmitDialog, currentPartIndex]);
+
   const handleSubmit = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     setShowSubmitDialog(false);
-    submitMutation.mutate(answersRef.current);
+    // Garantit que le serveur a la dernière version avant la soumission.
+    void (async () => {
+      try {
+        await persistDraft();
+      } catch {
+        // La soumission embarque de toute façon les réponses en mémoire.
+      }
+      submitMutation.mutate(answersRef.current);
+    })();
   };
 
   const handleSubmitRef = useRef(handleSubmit);
@@ -328,6 +369,21 @@ export default function ExamSessionPage() {
   const answeredCount = partSummaries.reduce((sum, p) => sum + p.answered, 0);
   const expectedAnswers = partSummaries.reduce((sum, p) => sum + p.total, 0);
   const unansweredCount = Math.max(0, expectedAnswers - answeredCount);
+
+  // Règles de complétude partagées avec le serveur : tant qu'une question
+  // obligatoire est sans réponse, la soumission est interdite des deux côtés.
+  const missingRequired = findMissingRequired(
+    parts as unknown as CompletenessPart[],
+    answers,
+  );
+  const missingByPart = new Map<number, typeof missingRequired>();
+  for (const m of missingRequired) {
+    const list = missingByPart.get(m.partIndex) ?? [];
+    list.push(m);
+    missingByPart.set(m.partIndex, list);
+  }
+  const missingPoints = missingRequiredPoints(missingRequired);
+  const canConfirm = missingRequired.length === 0 && !isSubmitting;
 
   const saveLabel =
     saveState === "saving"
@@ -460,6 +516,7 @@ export default function ExamSessionPage() {
                 onSubmit={requestSubmitConfirmation}
                 isLastPart={currentPartIndex >= totalParts - 1}
                 isSubmitting={isSubmitting}
+                focusQuestionId={focusQuestion}
               />
             ) : (
               <>
@@ -489,35 +546,81 @@ export default function ExamSessionPage() {
       </main>
 
       <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle>Résumé de votre examen</AlertDialogTitle>
             <AlertDialogDescription>
-              Vérifiez vos réponses avant la soumission. Cette action est définitive.
+              {missingRequired.length > 0
+                ? "Des questions obligatoires sont sans réponse : complétez-les pour soumettre. Vos réponses déjà saisies sont conservées."
+                : "Vérifiez vos réponses avant la soumission. Cette action est définitive."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="rounded-md border p-4 text-sm">
             <p><strong>{answeredCount} / {expectedAnswers}</strong> réponses renseignées</p>
-            <ul className="mt-3 space-y-1 text-slate-600" aria-label="Détail des réponses">
-              {partSummaries.map(({ part, answered, total }) => (
-                <li key={part.id}>{part.title} : {answered} / {total}</li>
-              ))}
+            <ul className="mt-3 space-y-2 text-slate-600" aria-label="Détail des réponses">
+              {partSummaries.map(({ part, answered, total }, partIndex) => {
+                const missing = missingByPart.get(partIndex) ?? [];
+                return (
+                  <li key={part.id} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {part.title} : {answered} / {total}
+                      {missing.length === 0 && total > 0 && (
+                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                          Complète
+                        </span>
+                      )}
+                      {missing.length > 0 && (
+                        <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
+                          {missing.length} obligatoire{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""}
+                        </span>
+                      )}
+                    </span>
+                    {missing.length > 0 && (
+                      <span className="flex flex-wrap gap-1" role="group" aria-label={`Questions manquantes de ${part.title}`}>
+                        {missing.map((m) => (
+                          <Button
+                            key={m.key}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-9 min-h-[36px] px-2.5 text-xs font-bold"
+                            onClick={() => jumpToQuestion(m.partIndex, m.questionId ?? m.key)}
+                            aria-label={`Revenir à la question ${m.number} de ${part.title}${m.points ? `, ${m.points} points en jeu` : ""}`}
+                          >
+                            Q{m.number} — Revoir
+                          </Button>
+                        ))}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-            {unansweredCount > 0 && (
-              <p className="mt-3 text-amber-700">
-                {unansweredCount} réponse{unansweredCount > 1 ? "s" : ""} sans contenu. Vous pouvez continuer l’examen.
+            {missingRequired.length > 0 ? (
+              <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">
+                Soumission bloquée : {missingRequired.length} réponse{missingRequired.length > 1 ? "s" : ""} obligatoire{missingRequired.length > 1 ? "s" : ""} manquante{missingRequired.length > 1 ? "s" : ""}
+                {missingPoints > 0 ? ` (${missingPoints} point${missingPoints > 1 ? "s" : ""} non tenté${missingPoints > 1 ? "s" : ""})` : ""}.
+                Revenez aux questions ci-dessus — aucune réponse saisie n'est perdue.
               </p>
+            ) : (
+              unansweredCount > 0 && (
+                <p className="mt-3 text-amber-700">
+                  {unansweredCount} réponse{unansweredCount > 1 ? "s" : ""} facultative{unansweredCount > 1 ? "s" : ""} sans contenu : elle{unansweredCount > 1 ? "s" : ""} sera notée{unansweredCount > 1 ? "s" : ""} 0. Vous pouvez soumettre.
+                </p>
+              )
             )}
             <p className="mt-3 text-slate-500">Vos réponses sont conservées jusqu’à la confirmation.</p>
           </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Continuer l’examen</AlertDialogCancel>
+          <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2">
+            <AlertDialogCancel className="min-h-11">Continuer l’examen</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();
                 handleSubmit();
               }}
-              disabled={isSubmitting}
+              disabled={!canConfirm}
+              aria-disabled={!canConfirm}
+              title={missingRequired.length > 0 ? "Complétez les questions obligatoires pour activer la soumission" : "Soumettre définitivement"}
             >
               Confirmer la soumission
             </AlertDialogAction>
@@ -525,6 +628,21 @@ export default function ExamSessionPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function RequiredMark({ required }: { required?: boolean | null }) {
+  if (required === false) {
+    return (
+      <span className="ml-2 inline-block rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-bold text-slate-500">
+        Facultatif
+      </span>
+    );
+  }
+  return (
+    <span className="ml-2 inline-block rounded-full bg-brand/10 px-2 py-0.5 align-middle text-xs font-bold text-brand-dark">
+      Obligatoire
+    </span>
   );
 }
 
@@ -541,10 +659,11 @@ function QuestionField({
 }) {
   if (isQcmQuestion(question)) {
     return (
-      <fieldset className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <fieldset id={`q-${question.id}`} tabIndex={-1} className="p-4 bg-slate-50 rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-brand scroll-mt-24">
         <legend className="text-base font-medium text-slate-800 mb-4">
           <span className="font-semibold mr-2">Q{index + 1}.</span>
           {question.text}
+          <RequiredMark required={question.isRequired} />
         </legend>
         <RadioGroup value={value} onValueChange={onChange} className="space-y-3">
           {question.options?.map((option: QuestionOption, idx: number) => (
@@ -566,8 +685,11 @@ function QuestionField({
   }
 
   return (
-    <fieldset className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-      <legend className="text-sm font-semibold text-slate-700 mb-3">Question {index + 1}</legend>
+    <fieldset id={`q-${question.id}`} tabIndex={-1} className="p-4 bg-slate-50 rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-brand scroll-mt-24">
+      <legend className="text-sm font-semibold text-slate-700 mb-3">
+        Question {index + 1}
+        <RequiredMark required={question.isRequired} />
+      </legend>
       <p className="text-base text-slate-800 mb-4">{question.text}</p>
       <label htmlFor={`answer-${question.id}`} className="sr-only">Votre réponse à la question {index + 1}</label>
       <Textarea
@@ -649,9 +771,11 @@ function CaseStudyPart({
       </details>
 
       {usesLegacyKey ? (
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-2" id={`q-part3`} tabIndex={-1}>
           <legend className="sr-only">Composition de l’étude de cas</legend>
-          <Label htmlFor={`case-${part.id}`} className="text-sm font-semibold text-slate-700">Votre réponse :</Label>
+          <Label htmlFor={`case-${part.id}`} className="text-sm font-semibold text-slate-700">
+            Votre réponse : <RequiredMark required />
+          </Label>
           <Textarea
             id={`case-${part.id}`}
             value={answerValue}
@@ -687,6 +811,7 @@ function QcmQuestions({
   onSubmit,
   isLastPart,
   isSubmitting,
+  focusQuestionId,
 }: {
   questions: Question[];
   answers: Record<string, string>;
@@ -695,8 +820,15 @@ function QcmQuestions({
   onSubmit: () => void;
   isLastPart: boolean;
   isSubmitting: boolean;
+  focusQuestionId?: string | null;
 }) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  // Retour direct depuis le résumé : afficher la question manquante.
+  useEffect(() => {
+    if (!focusQuestionId) return;
+    const idx = questions.findIndex((q) => q.id === focusQuestionId);
+    if (idx >= 0) setCurrentQuestion(idx);
+  }, [focusQuestionId, questions]);
   const question = questions[currentQuestion];
   if (!question) return null;
 

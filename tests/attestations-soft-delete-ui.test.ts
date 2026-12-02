@@ -171,7 +171,8 @@ describe("Fiche admin — les deux autres actions de cycle de vie restent honnê
   it("le champ motif partagé valide la longueur et reste accessible", () => {
     expect(REASON_FIELD).toMatch(/LIFECYCLE_REASON_MIN_LENGTH = 5/);
     expect(REASON_FIELD).toMatch(/htmlFor=\{id\}/);
-    expect(REASON_FIELD).toMatch(/aria-describedby=\{`\$\{id\}-hint`\}/);
+    // Le hint est toujours annoncé ; l'erreur s'y ajoute quand elle apparaît.
+    expect(REASON_FIELD).toMatch(/aria-describedby=\{error \? `\$\{id\}-hint \$\{id\}-error` : `\$\{id\}-hint`\}/);
     expect(REASON_FIELD).toMatch(/rows=\{3\}/);
     expect(REASON_FIELD).toMatch(/role="alert"/);
   });

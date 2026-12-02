@@ -141,7 +141,7 @@ export default function AdminAnalyticsPage() {
     <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
       <PageHeader title="Analytique" description="Vue d'ensemble des apprenants, formations et attestations." breadcrumb={[{ label: "Administration", href: "/admin/dashboard" }, { label: "Analytique" }]} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Total apprenants" value={stats?.total ?? "—"} icon={Users} color="brand" />
         <StatCard title="Apprenants actifs" value={stats?.active ?? "—"} icon={UserCheck} color="success" />
         <StatCard title="Apprenants vérifiés" value={stats?.verified ?? "—"} icon={BadgeCheck} color="warning" />
@@ -196,16 +196,31 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <Card className="p-5 dark:bg-slate-900">
-        <h2 className="text-base font-bold text-[var(--admin-text)] mb-4">5 derniers apprenants inscrits</h2>
+        <h2 className="text-base font-bold text-[var(--admin-text)]">5 derniers apprenants inscrits</h2>
         {latest.length === 0 ? (
-          <p className="text-sm text-[var(--admin-text-secondary)]">Aucun apprenant.</p>
+          <p className="mt-2 text-sm text-[var(--admin-text-secondary)]">Aucun apprenant.</p>
         ) : (
           <>
-          <p className="mb-2 text-xs text-[var(--admin-text-secondary)] md:hidden">
-            Faites défiler le tableau horizontalement pour voir toutes les colonnes.
-          </p>
+          {/* Mobile : cartes empilées, aucune dépendance au défilement horizontal. */}
+          <ul className="mt-4 space-y-3 lg:hidden">
+            {latest.map((u) => (
+              <li
+                key={u.id}
+                className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3"
+              >
+                <p className="truncate text-sm font-bold text-[var(--admin-text)]">{u.name || "—"}</p>
+                <p className="truncate text-xs text-[var(--admin-text-secondary)]">{u.email || "—"}</p>
+                <p className="mt-2 flex items-center justify-between gap-2 text-xs text-[var(--admin-text-secondary)]">
+                  <span>Inscrit le {formatDate(u.createdAt)}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {u.status ?? "—"}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
           <div
-            className="overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
+            className="mt-2 hidden overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)] lg:block"
             tabIndex={0}
             role="region"
             aria-label="Cinq derniers apprenants inscrits, tableau défilable horizontalement"

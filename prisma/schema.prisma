@@ -332,6 +332,10 @@ model Question {
   type    QuestionType     @default(SINGLE_CHOICE)
   points  Float            @default(1)
   order   Int
+  // Soumission : une question non obligatoire peut rester sans réponse.
+  // Défaut VRAI : les questions existantes restent bloquantes, aucun
+  // changement de comportement sans action explicite de l'admin.
+  isRequired Boolean        @default(true)
   // Corrigé type admin (gestion + visualisation côté correction). Champs
   // additifs NULL : aucune backfill obligatoire, jamais exposés au candidat
   // (routes candidat en `select` explicite). Modifiables via l'édition d'examen.
