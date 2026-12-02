@@ -86,6 +86,7 @@ export default function UserExamsPage() {
           isAvailable?: boolean | null;
           status: string;
           duration?: number | null;
+          identityVerified?: boolean | null;
         }>;
       }>("/api/exams/scheduled?type=OFFICIAL");
     },
@@ -320,6 +321,8 @@ export default function UserExamsPage() {
                   examName={exam.name || exam.title || "Examen programmé"}
                   examDescription={exam.description ?? null}
                   duration={exam.duration ?? null}
+                  identityVerified={exam.identityVerified ?? null}
+                  identityRequired
                 />
               ))}
             </div>

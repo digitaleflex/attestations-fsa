@@ -16,6 +16,7 @@ export type PendingCounts = {
   internships: number | null;
   submissions: number | null;
   attestations: number | null;
+  identities: number | null;
 };
 
 async function safeCount(
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 
-  const [corrections, reclamations, contacts, internships, submissions, attestations] =
+  const [corrections, reclamations, contacts, internships, submissions, attestations, identities] =
     await Promise.all([
       safeCount("corrections", () =>
         prisma.correctionRequest.count({ where: { status: "PENDING" } }),
@@ -54,6 +55,9 @@ export async function GET(request: Request) {
       safeCount("attestations", () =>
         prisma.attestation.count({ where: { status: "PENDING", deletedAt: null } }),
       ),
+      safeCount("identities", () =>
+        prisma.user.count({ where: { identityStatus: "PENDING" } }),
+      ),
     ]);
 
   const body: PendingCounts = {
@@ -63,6 +67,7 @@ export async function GET(request: Request) {
     internships,
     submissions,
     attestations,
+    identities,
   };
   return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
 }

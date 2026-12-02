@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { revokeUserSessions } from '@/lib/account-status';
+import { createAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 // Schéma de validation pour la modification du profil
 const UserProfileSchema = z.object({
@@ -95,6 +97,50 @@ export async function PATCH(request: Request) {
 
     const { name, email, phone, address, birthDate, birthPlace, gender, oldPassword, newPassword } = parse.data;
 
+    // L'approbation d'identité porte sur des valeurs précises. Toute
+    // modification ultérieure doit remettre le dossier en revue : sinon un
+    // candidat resterait VERIFIED avec une identité différente de celle que
+    // l'admin a examinée.
+    const currentIdentity = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        birthDate: true,
+        birthPlace: true,
+        address: true,
+        identityStatus: true,
+      },
+    });
+
+    const parsedBirthDate = birthDate
+      ? (() => {
+          const match = birthDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+          if (match) {
+            const [, d, m, y] = match;
+            return new Date(parseInt(y), parseInt(m) - 1, parseInt(d), 12, 0, 0);
+          }
+          return new Date(birthDate);
+        })()
+      : null;
+
+    const sameDay = (a: Date | null | undefined, b: Date) =>
+      Boolean(
+        a &&
+          a.getFullYear() === b.getFullYear() &&
+          a.getMonth() === b.getMonth() &&
+          a.getDate() === b.getDate(),
+      );
+
+    const identityFieldsChanged =
+      currentIdentity?.identityStatus === 'VERIFIED' &&
+      Boolean(
+        (name !== undefined && name !== currentIdentity.name) ||
+        (birthPlace !== undefined && birthPlace !== currentIdentity.birthPlace) ||
+        (address !== undefined && address !== currentIdentity.address) ||
+        (parsedBirthDate !== null &&
+          !sameDay(currentIdentity.birthDate, parsedBirthDate)),
+      );
+
     // 🔒 SÉCURITÉ: Vérifier si l'utilisateur tente de changer des données d'identité critiques
     // après avoir déjà passé un examen ou obtenu une attestation.
     const hasCritialUpdate = name || birthDate || birthPlace;
@@ -151,6 +197,14 @@ export async function PATCH(request: Request) {
     }
     if (birthPlace) updateData.birthPlace = birthPlace;
     if (gender) updateData.gender = gender;
+
+    if (identityFieldsChanged) {
+      updateData.identityStatus = 'PENDING';
+      updateData.identityVerifiedAt = null;
+      updateData.identitySubmittedAt = new Date();
+      updateData.identityRejectReason =
+        "Vos informations d'identité ont changé. Une nouvelle vérification est nécessaire.";
+    }
 
     // Gestion du changement de mot de passe (Compatibilité Hybride)
     if (oldPassword && newPassword) {
@@ -219,6 +273,33 @@ export async function PATCH(request: Request) {
         gender: true,
       }
     });
+
+    if (identityFieldsChanged) {
+      await createAuditLog({
+        userId,
+        action: 'IDENTITY_INVALIDATED',
+        resource: 'User',
+        resourceId: userId,
+        newValue: {
+          reason: 'identity_fields_changed',
+          changed: [
+            name !== undefined && name !== currentIdentity?.name ? 'name' : null,
+            birthDate !== undefined ? 'birthDate' : null,
+            birthPlace !== undefined && birthPlace !== currentIdentity?.birthPlace ? 'birthPlace' : null,
+            address !== undefined && address !== currentIdentity?.address ? 'address' : null,
+          ].filter(Boolean),
+        },
+        ipAddress: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+      });
+      await createNotification({
+        userId,
+        type: 'GENERAL',
+        title: 'Identité à vérifier à nouveau',
+        message:
+          "Vos informations d'identité ont changé. Déposez votre pièce à jour pour retrouver l'accès aux épreuves officielles.",
+        link: '/profile',
+      });
+    }
 
     // Changement d'adresse : les sessions ouvertes sur l'ancienne identité
     // sont révoquées. L'utilisateur devra se reconnecter, puis vérifier la

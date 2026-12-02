@@ -3,6 +3,7 @@
 // Returns only public exam info (no questions/answers)
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 import { hasOpened, opensOn } from "@/lib/exams/time";
 import { VISIBLE_EXAM_STATUSES } from "@/lib/exams/availability";
 
@@ -14,6 +15,19 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
+
+    // Route publique : si une session existe, on peut exposer un état
+    // d'éligibilité booléen (jamais l'identité elle-même) pour que le bouton
+    // « Commencer » ne propose pas une action que le serveur refusera.
+    const user = await getCurrentUser(request).catch(() => null);
+    let identityVerified: boolean | null = null;
+    if (user) {
+      const profile = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { identityStatus: true },
+      });
+      identityVerified = profile?.identityStatus === "VERIFIED";
+    }
 
     // Examens encore programmés : annonce publique uniquement.
     // #256 m9 — la route publique ne déclenche AUCUNE mutation (lazy-open
@@ -59,6 +73,7 @@ export async function GET(request: Request) {
         type: exam.type,
         status: exam.status,
         locked: !opened,
+        identityVerified,
         ...(opened
           ? { description: exam.description, duration: exam.duration }
           : {}),

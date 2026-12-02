@@ -47,6 +47,9 @@ vi.mock("better-auth/crypto", () => ({
   verifyPassword: cryptoDeps.verifyPassword,
 }));
 
+vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
+vi.mock("@/lib/notifications", () => ({ createNotification: vi.fn() }));
+
 import { GET, PATCH } from "../../app/api/user/profile/route";
 import { makeRequest } from "../helpers/request";
 
@@ -198,5 +201,43 @@ describe("PATCH /api/user/profile", () => {
     db.userUpdate.mockRejectedValue(new Error("db down") as never);
     const res = await callPatch({ phone: "+237600000000" });
     expect(res.status).toBe(500);
+  });
+
+  it("invalide une identité VERIFIED quand un champ contrôlé change (#454)", async () => {
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      name: "Alice",
+      birthDate: new Date(2000, 0, 2, 12, 0, 0),
+      birthPlace: "Cotonou",
+      address: "Rue 1",
+      identityStatus: "VERIFIED",
+    } as never);
+    const res = await callPatch({ name: "Alice Martin" });
+    expect(res.status).toBe(200);
+    expect(db.userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: "Alice Martin",
+          identityStatus: "PENDING",
+          identityVerifiedAt: null,
+          identitySubmittedAt: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
+  it("ne touche pas à une identité VERIFIED si les valeurs sont identiques (#454)", async () => {
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      name: "Alice",
+      birthDate: new Date(2000, 0, 2, 12, 0, 0),
+      birthPlace: "Cotonou",
+      address: "Rue 1",
+      identityStatus: "VERIFIED",
+    } as never);
+    const res = await callPatch({ name: "Alice" });
+    expect(res.status).toBe(200);
+    const call = db.userUpdate.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(call.data.identityStatus).toBeUndefined();
   });
 });

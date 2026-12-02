@@ -21,6 +21,7 @@ const db = vi.hoisted(() => ({
   examFindMany: vi.fn(),
   examUpdateMany: vi.fn(),
   enrollmentFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -31,6 +32,7 @@ vi.mock("@/lib/prisma", () => ({
       updateMany: db.examUpdateMany,
     },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 
@@ -154,6 +156,7 @@ beforeEach(() => {
   db.examUpdateMany.mockResolvedValue({ count: 0 } as never);
   db.examFindUnique.mockResolvedValue(FUTURE_EXAM as never);
   db.examFindMany.mockResolvedValue([] as never);
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
 });
 
 describe("GET /api/exams/[id] — examen non ouvert", () => {
@@ -292,6 +295,32 @@ describe("GET /api/exams/scheduled — annonces publiques", () => {
     expect(exam.opensOn).toBeTruthy();
     // Champs de planning seuls : le compte à rebours se calcule dessus.
     expect(exam.status).toBe("SCHEDULED");
+  });
+
+
+  it("expose identityVerified=false pour un candidat non vérifié (#455)", async () => {
+    db.examFindMany.mockResolvedValue([FUTURE_EXAM] as never);
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
+    const res = await callGetScheduled();
+    const [exam] = (await res.json()).exams;
+    expect(exam.identityVerified).toBe(false);
+  });
+
+  it("expose identityVerified=true pour un candidat vérifié (#455)", async () => {
+    db.examFindMany.mockResolvedValue([FUTURE_EXAM] as never);
+    db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
+    const res = await callGetScheduled();
+    const [exam] = (await res.json()).exams;
+    expect(exam.identityVerified).toBe(true);
+  });
+
+  it("n'expose aucun état d'identité à un visiteur anonyme (#455)", async () => {
+    deps.getCurrentUser.mockResolvedValue(null as never);
+    db.examFindMany.mockResolvedValue([FUTURE_EXAM] as never);
+    const res = await callGetScheduled();
+    const [exam] = (await res.json()).exams;
+    expect(exam.identityVerified).toBeNull();
+    expect(db.userFindUnique).not.toHaveBeenCalled();
   });
 
   it("la route publique ne déclenche plus de mutation (lazy-open retiré)", async () => {

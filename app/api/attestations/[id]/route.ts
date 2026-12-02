@@ -277,7 +277,7 @@ export async function PATCH(
         status,
         sessionId: oldAttestation.sessionId,
         userId: oldAttestation.userId,
-        formationId: oldAttestation.formationId,
+        formationId: formationId ?? oldAttestation.formationId,
         formationName: newFormationName ?? oldAttestation.formation.name,
         fullName: (merged.fullName as string) ?? oldAttestation.fullName,
         email: (merged.email as string | null) ?? oldAttestation.email,

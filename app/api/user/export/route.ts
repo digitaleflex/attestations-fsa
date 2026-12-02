@@ -80,7 +80,17 @@ export async function GET(request: Request) {
           birthPlace: true,
           phone: true,
           address: true,
+          addressStreet: true,
+          addressCity: true,
+          addressCountry: true,
           gender: true,
+          identityDocType: true,
+          identityDocKey: true,
+          identityStatus: true,
+          identitySubmittedAt: true,
+          identityVerifiedAt: true,
+          identityRejectReason: true,
+          avatarKey: true,
           examId: true,
           examScheduledAt: true,
           formationId: true,
@@ -303,6 +313,14 @@ export async function GET(request: Request) {
       );
     }
 
+    // Les clés de stockage ne sortent JAMAIS de l'export : on expose seulement
+    // la présence d'un document (le contenu reste accessible via l'interface).
+    const {
+      identityDocKey,
+      avatarKey,
+      ...profileWithoutStorageKeys
+    } = profile;
+
     // La preuve officielle est référencée, jamais divulguée.
     const attestationsWithProofPresence = attestations.map((attestation) => ({
       ...attestation,
@@ -322,7 +340,11 @@ export async function GET(request: Request) {
           "Aucune clé de stockage (clé de PDF, clé de CV)",
           "Aucune valeur probante de scellement",
         ],
-        profile,
+        profile: {
+          ...profileWithoutStorageKeys,
+          hasIdentityDocument: Boolean(identityDocKey),
+          hasAvatar: Boolean(avatarKey),
+        },
         attestations: attestationsWithProofPresence,
         examSessions,
         examEnrollments,

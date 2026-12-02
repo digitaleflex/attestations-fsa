@@ -109,7 +109,17 @@ const FULL_USER = {
   birthPlace: "Abomey-Calavi",
   phone: "+229 90 00 00 00",
   address: "Cotonou",
+  addressStreet: "Rue 12",
+  addressCity: "Cotonou",
+  addressCountry: "Bénin",
   gender: "F",
+  identityDocType: "CNI",
+  identityDocKey: "identites/secret.jpg",
+  identityStatus: "VERIFIED",
+  identitySubmittedAt: new Date("2026-11-01T00:00:00.000Z"),
+  identityVerifiedAt: new Date("2026-11-02T00:00:00.000Z"),
+  identityRejectReason: null,
+  avatarKey: "avatars/secret.jpg",
   examId: "exam-1",
   examScheduledAt: null,
   formationId: "formation-1",
@@ -335,8 +345,20 @@ describe("GET /api/user/export — export RGPD (#291)", () => {
       email: "awa.diallo@exemple.test",
       phone: "+229 90 00 00 00",
       address: "Cotonou",
+      addressStreet: "Rue 12",
+      addressCity: "Cotonou",
+      addressCountry: "Bénin",
       birthPlace: "Abomey-Calavi",
+      identityDocType: "CNI",
+      identityStatus: "VERIFIED",
+      hasIdentityDocument: true,
+      hasAvatar: true,
     });
+    // #453 — les clés de stockage restent internes, même dans un export.
+    expect(payload.profile).not.toHaveProperty("identityDocKey");
+    expect(payload.profile).not.toHaveProperty("avatarKey");
+    expect(JSON.stringify(payload)).not.toContain("identites/secret.jpg");
+    expect(JSON.stringify(payload)).not.toContain("avatars/secret.jpg");
     expect(payload.attestations).toHaveLength(1);
     expect(payload.attestations[0]).toMatchObject({
       code: "FSA-2026-M09-00001-abcde",

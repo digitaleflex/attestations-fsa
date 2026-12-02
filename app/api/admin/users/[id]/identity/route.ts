@@ -49,7 +49,11 @@ export async function PATCH(
     }
     await prisma.user.update({
       where: { id },
-      data: { identityStatus: "REJECTED", identityRejectReason: parse.data.reason },
+      data: {
+        identityStatus: "REJECTED",
+        identityVerifiedAt: null,
+        identityRejectReason: parse.data.reason,
+      },
     });
     await createAuditLog({
       userId: admin.id,

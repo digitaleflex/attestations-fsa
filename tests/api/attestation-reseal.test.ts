@@ -166,6 +166,30 @@ describe("PATCH /api/attestations/[id] — reseal d'une CERTIFICATION liée (#25
     ).toBe(false);
   });
 
+
+  it("scelle la formation effectivement enregistrée lors d'un changement (#456)", async () => {
+    db.attestationFindUnique.mockResolvedValue(official() as never);
+    db.formationFindFirst.mockResolvedValue({
+      id: "formation-2",
+      name: "Aquaculture",
+      category: "Elevage",
+      description: "Elevage de tilapia",
+    } as never);
+
+    const res = await callPatch({ formation: "Aquaculture" });
+    expect(res.status).toBe(200);
+
+    const payload = db.generateOfficialPdf.mock.calls[0][0] as {
+      formationId: string;
+      formationName: string;
+    };
+    expect(payload.formationId).toBe("formation-2");
+    expect(payload.formationName).toBe("Aquaculture");
+
+    const data = (db.attestationUpdate.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+    expect(data.formationId).toBe("formation-2");
+  });
+
   it("un rejet ne republie pas de PDF : le statut et le sceau suffisent", async () => {
     db.attestationFindUnique.mockResolvedValue(official() as never);
 

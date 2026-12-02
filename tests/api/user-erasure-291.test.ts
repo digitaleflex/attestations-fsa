@@ -31,6 +31,9 @@ const db = vi.hoisted(() => ({
   accountDeleteMany: vi.fn(),
   twoFactorDeleteMany: vi.fn(),
   verificationDeleteMany: vi.fn(),
+  storedObjectFindMany: vi.fn(),
+  storedObjectDeleteMany: vi.fn(),
+  storageDelete: vi.fn(),
   userDelete: vi.fn(),
   $transaction: vi.fn(),
 }));
@@ -49,7 +52,15 @@ vi.mock("@/lib/prisma", () => ({
     account: { deleteMany: db.accountDeleteMany },
     twoFactor: { deleteMany: db.twoFactorDeleteMany },
     verification: { deleteMany: db.verificationDeleteMany },
+    storedObject: {
+      findMany: db.storedObjectFindMany,
+      deleteMany: db.storedObjectDeleteMany,
+    },
   },
+}));
+
+vi.mock("@/lib/storage", () => ({
+  getStorage: () => ({ delete: db.storageDelete }),
 }));
 
 const deps = vi.hoisted(() => ({
@@ -105,6 +116,12 @@ beforeEach(() => {
   db.accountDeleteMany.mockResolvedValue({ count: 1 } as never);
   db.twoFactorDeleteMany.mockResolvedValue({ count: 1 } as never);
   db.verificationDeleteMany.mockResolvedValue({ count: 2 } as never);
+  db.storedObjectFindMany.mockResolvedValue([
+    { key: "identites/doc-1.jpg" },
+    { key: "avatars/avatar-1.jpg" },
+  ] as never);
+  db.storedObjectDeleteMany.mockResolvedValue({ count: 2 } as never);
+  db.storageDelete.mockResolvedValue(undefined as never);
   db.userUpdate.mockResolvedValue(makeTarget({ email: null }) as never);
 
   // Le client Prisma étendu n'est pas généré au moment du test : on rejoue
@@ -122,6 +139,10 @@ beforeEach(() => {
       account: { deleteMany: db.accountDeleteMany },
       twoFactor: { deleteMany: db.twoFactorDeleteMany },
       verification: { deleteMany: db.verificationDeleteMany },
+      storedObject: {
+        findMany: db.storedObjectFindMany,
+        deleteMany: db.storedObjectDeleteMany,
+      },
     }),
   );
 });
@@ -327,4 +348,32 @@ describe("DELETE /api/users/[id] — effacement de compte (#291)", () => {
     expect(res.status).toBe(500);
     expect(db.userDelete).not.toHaveBeenCalled();
   });
+  it("purge les données d'identité, l'avatar et leurs fichiers stockés (#452)", async () => {
+    await callDelete();
+    expect(db.userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          identityStatus: "REJECTED",
+          identityDocKey: null,
+          identityVerifiedAt: null,
+          identityRejectReason: expect.stringContaining("anonymisé"),
+          avatarKey: null,
+          addressStreet: null,
+          addressCity: null,
+          addressCountry: null,
+        }),
+      }),
+    );
+    expect(db.storedObjectDeleteMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          ownerUserId: "user-1",
+          purpose: { in: expect.arrayContaining(["identity", "avatar"]) },
+        }),
+      }),
+    );
+    expect(db.storageDelete).toHaveBeenCalledWith("identites/doc-1.jpg");
+    expect(db.storageDelete).toHaveBeenCalledWith("avatars/avatar-1.jpg");
+  });
+
 });

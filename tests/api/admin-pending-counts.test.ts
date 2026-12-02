@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   internship: vi.fn(),
   session: vi.fn(),
   attestation: vi.fn(),
+  user: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
     internshipRequest: { count: db.internship },
     examSession: { count: db.session },
     attestation: { count: db.attestation },
+    user: { count: db.user },
   },
 }));
 
@@ -48,6 +50,7 @@ describe("GET /api/admin/pending-counts", () => {
     db.internship.mockResolvedValue(1);
     db.session.mockResolvedValue(4);
     db.attestation.mockResolvedValue(7);
+    db.user.mockResolvedValue(6);
     const res = await call();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -57,12 +60,14 @@ describe("GET /api/admin/pending-counts", () => {
       internships: 1,
       submissions: 4,
       attestations: 7,
+      identities: 6,
     });
     expect(db.correction).toHaveBeenCalledWith({ where: { status: "PENDING" } });
     expect(db.reclamation).toHaveBeenCalledWith({ where: { type: "RECLAMATION", status: "PENDING" } });
     expect(db.contact).toHaveBeenCalledWith({ where: { status: "UNREAD" } });
     expect(db.session).toHaveBeenCalledWith({ where: { status: "PENDING_REVIEW" } });
     expect(db.attestation).toHaveBeenCalledWith({ where: { status: "PENDING", deletedAt: null } });
+    expect(db.user).toHaveBeenCalledWith({ where: { identityStatus: "PENDING" } });
   });
 
   it("renvoie null (pas 0) pour une file dont le comptage échoue", async () => {
