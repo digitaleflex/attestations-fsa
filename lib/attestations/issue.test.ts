@@ -44,6 +44,7 @@ function baseSession(overrides: Record<string, unknown> = {}) {
       formationId: "formation-1",
       formation: { name: "Formation FSA" },
       passingScore: 65,
+      internshipEnabled: true,
     },
     candidate: {
       name: "Alice Candidat",
@@ -93,8 +94,20 @@ describe("issueExamAttestation", () => {
     expect(mocks.attestationCreate).not.toHaveBeenCalled();
   });
 
-  it("est idempotent par session : ne recrée pas une attestation existante", async () => {
-    mocks.sessionFindUnique.mockResolvedValue(baseSession() as never);
+  it("examen sans note de stage : stageScore 0 (non pris en compte)", async () => {
+    const session = baseSession() as unknown as Record<string, any>;
+    session.exam = { ...(session.exam as Record<string, unknown>), internshipEnabled: false };
+    mocks.sessionFindUnique.mockResolvedValue(session as never);
+    mocks.attestationFindFirst.mockResolvedValue(null);
+
+    const result = await issueExamAttestation("session-1", issueOptions);
+
+    expect(result.created).toBe(true);
+    const data = (mocks.attestationCreate.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+    expect(data.stageScore).toBe(0);
+  });
+
+  it("est idempotent par session : ne recrée pas une attestation existante", async () => {   mocks.sessionFindUnique.mockResolvedValue(baseSession() as never);
     mocks.attestationFindFirst.mockResolvedValue({
       id: "existing",
       code: "FSA-2026-M01-00001-existing",

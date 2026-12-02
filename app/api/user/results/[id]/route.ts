@@ -43,6 +43,7 @@ export async function GET(
             totalPoints: true,
             passingScore: true,
             showResults: true,
+            internshipEnabled: true,
             type: true,
             name: true, // legacy field probably
           }
@@ -90,6 +91,8 @@ export async function GET(
       scorePart1: gradesVisible ? submission.scorePart1 : null,
       scorePart2: gradesVisible ? submission.scorePart2 : null,
       scorePart3: gradesVisible ? submission.scorePart3 : null,
+      // Note de stage : masquée si l'examen ne l'attribue pas.
+      internshipScore: gradesVisible && exam?.internshipEnabled ? submission.internshipScore : null,
       maxScore,
       passingScore,
       scorePercent: gradesVisible ? finalScoreValue : null,

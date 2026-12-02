@@ -51,6 +51,7 @@ function makeSession(overrides: Record<string, unknown> = {}) {
       formation: { name: "Pisciculture" },
       type: "OFFICIAL",
       passingScore: 65,
+      internshipEnabled: true,
     },
     candidate: {
       id: "user-1",

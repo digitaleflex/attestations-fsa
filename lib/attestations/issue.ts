@@ -34,6 +34,7 @@ type SessionForIssue = {
   exam: {
     type: "OFFICIAL" | "MOCK";
     passingScore: number;
+    internshipEnabled: boolean | null;
     formationId: string | null;
     formation: { name: string } | null;
   };
@@ -132,7 +133,8 @@ export async function issueExamAttestation(
     }
 
     const finalScore = session.finalScore;
-    const internshipScore = session.internshipScore;
+    // Note de stage : uniquement si l'examen l'attribue, sinon 0 (masquée partout).
+    const internshipScore = session.exam.internshipEnabled ? session.internshipScore : 0;
     const passed = isPassed(finalScore, session.exam.passingScore);
 
     let formationId = session.exam.formationId;

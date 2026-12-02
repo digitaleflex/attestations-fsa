@@ -10,6 +10,7 @@ const ExamSchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED']).default('DRAFT'),
   type: z.enum(['OFFICIAL', 'MOCK']).default('OFFICIAL'),
   scheduledAt: z.string().optional().nullable(),
+  internshipEnabled: z.boolean().optional().default(false),
   parts: z.array(z.object({
     title: z.string(),
     type: z.string(),
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Entrée invalide', details: parse.error.issues }, { status: 400 });
     }
 
-    const { title, description, status, type, scheduledAt, parts } = parse.data;
+    const { title, description, status, type, scheduledAt, parts, internshipEnabled } = parse.data;
 
     const exam = await prisma.exam.create({
       data: {
@@ -88,6 +89,7 @@ export async function POST(request: NextRequest) {
         part2Points: Math.round(parts.filter((p) => p.type === "OPEN").reduce((n, p) => n + (p.points || 0), 0)),
         part3Points: Math.round(parts.filter((p) => p.type === "CASE_STUDY").reduce((n, p) => n + (p.points || 0), 0)),
         totalPoints: Math.round(parts.reduce((n, p) => n + (p.points || 0), 0)),
+        internshipEnabled: internshipEnabled ?? false,
         parts: {
           create: parts.map((part) => ({
             title: part.title,

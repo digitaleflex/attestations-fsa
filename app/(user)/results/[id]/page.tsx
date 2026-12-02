@@ -389,6 +389,7 @@ export default function ResultDetailPage() {
                   </p>
                   <p className="text-xl font-bold text-slate-800">
                     {data.internshipScore}
+                    <span className="text-sm font-medium text-slate-500">/20</span>
                   </p>
                 </div>
               </CardContent>
