@@ -109,7 +109,8 @@
       "@humanfs/node": "^0.16.8",
       "@vitest/mocker": "^4.1.11",
       "vite": "8.4.0",
-      "effect": ">=3.22.1 <4.0.0"
+      "effect": ">=3.22.1 <4.0.0",
+      "cross-spawn": "^7.1.0"
     }
   },
   "devDependencies": {
