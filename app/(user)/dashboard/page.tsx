@@ -13,18 +13,22 @@ import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
 import {
-  attestationState,
   buildJourney,
   buildTodo,
   noteOn20,
   pastExams,
   pickNextExam,
   pickNextScheduled,
-  resultState,
   type ExamEntry,
   type ResultTone,
   type ScheduledExam,
 } from "@/lib/candidate/dashboard";
+import {
+  attestationStatusLabel,
+  examSessionStatusLabel,
+  identityStatusLabel,
+  type StatusTone,
+} from "@/lib/candidate/status-labels";
 
 type Profile = {
   id?: string | null;
@@ -50,11 +54,14 @@ type AttestationRow = {
 
 type NotificationRow = { id: string; title: string; message: string; isRead: boolean; createdAt: string };
 
-const TONE: Record<ResultTone, string> = {
-  success: "bg-emerald-50 text-emerald-800",
-  danger: "bg-rose-50 text-rose-800",
+const TONE: Record<StatusTone | ResultTone, string> = {
+  positive: "bg-emerald-50 text-emerald-800",
+  negative: "bg-rose-50 text-rose-800",
+  info: "bg-blue-50 text-blue-800",
   warning: "bg-amber-50 text-amber-800",
   neutral: "bg-slate-100 text-slate-700",
+  success: "bg-emerald-50 text-emerald-800",
+  danger: "bg-rose-50 text-rose-800",
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -99,7 +106,7 @@ function Section({
   );
 }
 
-function Pill({ tone, children }: { tone: ResultTone; children: React.ReactNode }) {
+function Pill({ tone, children }: { tone: StatusTone | ResultTone; children: React.ReactNode }) {
   return <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-semibold", TONE[tone])}>{children}</span>;
 }
 
@@ -220,6 +227,14 @@ export default function UserDashboardPage() {
   // récapitulées en bas, sinon la liste donne l'illusion qu'il reste à agir.
   const pending = todo.filter((item) => !item.done);
   const doneCount = todo.length - pending.length;
+  // Statut d'identité canonique : la même vérification porte le même libellé
+  // que sur les autres écrans, sans perdre le détail porté par `item.detail`.
+  const identityState =
+    profile.identityStatus === "VERIFIED"
+      ? identityStatusLabel("VERIFIED")
+      : profile.identityStatus === "REJECTED"
+        ? identityStatusLabel("REJECTED")
+        : identityStatusLabel("PENDING");
   const journey = buildJourney({
     hasAccount: Boolean(profile.id),
     fsaCode: Boolean(profile.fsaCode),
@@ -360,7 +375,9 @@ export default function UserDashboardPage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="block text-sm font-semibold text-brand-ink">{item.label}</span>
-                      <Pill tone={item.tone}>{item.status}</Pill>
+                      <Pill tone={item.key === "identity-doc" ? identityState.tone : item.tone}>
+                        {item.key === "identity-doc" ? identityState.label : item.status}
+                      </Pill>
                     </span>
                     <span className="mt-1 block text-sm text-slate-700">{item.why}</span>
                     <span className="mt-0.5 block text-sm text-slate-600">{item.detail}</span>
@@ -399,8 +416,20 @@ export default function UserDashboardPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {past.map((exam) => {
-              const state = resultState(exam);
-              const note = exam.status === "COMPLETED" ? noteOn20(exam.finalScore) : null;
+              const session = examSessionStatusLabel(exam.status);
+              const note =
+                exam.status === "COMPLETED" && !exam.resultsHidden
+                  ? noteOn20(exam.finalScore)
+                  : null;
+              // Le statut de la session et le résultat sont deux informations
+              // distinctes : la note est textuelle, le libellé de statut vient
+              // de la table partagée.
+              const outcome =
+                exam.status === "COMPLETED" && !exam.resultsHidden && exam.passed != null
+                  ? exam.passed
+                    ? "Réussi"
+                    : "Non admis"
+                  : null;
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
@@ -413,7 +442,15 @@ export default function UserDashboardPage() {
                         {note.toLocaleString("fr-FR")}/20
                       </span>
                     )}
-                    <Pill tone={state.tone}>{state.label}</Pill>
+                    <Pill tone={session.tone}>{session.label}</Pill>
+                    {outcome && (
+                      <span className={cn("text-xs font-semibold", exam.passed ? "text-emerald-800" : "text-rose-800")}>
+                        {outcome}
+                      </span>
+                    )}
+                    {exam.resultsHidden && (
+                      <span className="text-xs text-slate-600">Notes masquées</span>
+                    )}
                   </span>
                 </>
               );
@@ -447,7 +484,11 @@ export default function UserDashboardPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {attestations.slice(0, 5).map((att) => {
-              const state = attestationState(att.status, att.isLocked);
+              // `isLocked` prime sur le statut stocké : un document verrouillé
+              // est en délibération et n'a aucun lien d'ouverture.
+              const state = attestationStatusLabel(att.status, { locked: att.isLocked });
+              const canOpen =
+                !att.isLocked && (att.status === "VALIDATED" || att.status === "CLAIMED");
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
@@ -463,7 +504,7 @@ export default function UserDashboardPage() {
               );
               return (
                 <li key={att.id}>
-                  {state.downloadable ? (
+                  {canOpen ? (
                     <Link href={`/attestations/${att.id}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-slate-50">
                       {content}
                     </Link>
