@@ -13,10 +13,10 @@
 
 | Commande | Résultat |
 |---|---|
-| `E2E_DATABASE_URL=… npx playwright test e2e/attestations-mobile.e2e.ts --reporter=list` (run initial) | **5 échoués / 2 passés** (bugs applicatifs réels de débordement, §4) |
-| `E2E_DATABASE_URL=… npx playwright test e2e/attestations-mobile.e2e.ts --reporter=dot` (rejeu après correctifs) | **7 passés / 0 échec** (1,6 min) |
+| `E2E_DATABASE_URL=… npx playwright test e2e/z-attestations-mobile.e2e.ts --reporter=list` (run initial) | **5 échoués / 2 passés** (bugs applicatifs réels de débordement, §4) |
+| `E2E_DATABASE_URL=… npx playwright test e2e/z-attestations-mobile.e2e.ts --reporter=dot` (rejeu après correctifs) | **7 passés / 0 échec** (1,6 min) |
 | `npx tsc --noEmit --pretty false` | **exit 0**, aucune erreur |
-| `npx eslint e2e/attestations-mobile.e2e.ts` | **exit 0**, aucune erreur |
+| `npx eslint e2e/z-attestations-mobile.e2e.ts` | **exit 0**, aucune erreur |
 | `npx vitest run` | **197 fichiers / 2 095 tests passés, 0 échec** (112,66 s) |
 
 La commande de rejeu complète est en §6.
@@ -77,7 +77,7 @@ Depuis le worktree `…/.worktrees/attestations-redesign/.worktrees/attestations
 
 ```bash
 E2E_DATABASE_URL='postgresql://attestation_fsa_user:attestation_fsa_password@127.0.0.1:5434/attestation_fsa_e2e' \
-  npx playwright test e2e/attestations-mobile.e2e.ts --reporter=list
+  npx playwright test e2e/z-attestations-mobile.e2e.ts --reporter=list
 ```
 
 Prérequis : base E2E 5434 migrée/seedée, dépendances installées dans le worktree, client Prisma généré depuis son `prisma/schema.prisma`. Après correction des deux bugs de débordement, la suite se termine avec **7 tests passés / 0 échec**.
