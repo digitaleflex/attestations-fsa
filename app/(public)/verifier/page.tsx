@@ -19,8 +19,10 @@ import { div as MotionDiv } from "framer-motion/client";
 import { AnimatePresence } from "@/lib/framer-motion-client";
 import Link from "next/link";
 
+// Mêmes bornes que GET /api/verifier : un code plus court ou plus long serait
+// refusé par l'API. Éviter l'aller-retour inutile et garder le même message.
 const schema = z.object({
-  code: z.string().min(3, "Veuillez entrer au moins 3 caractères").max(64, "Code trop long")
+  code: z.string().min(5, "Veuillez entrer au moins 5 caractères").max(50, "Code trop long")
 });
 
 type FormData = z.infer<typeof schema>;
@@ -211,10 +213,15 @@ function VerifierContent() {
   };
 
   useEffect(() => {
-    if (codeParam) {
-      setValue("code", codeParam);
-      onSubmit({ code: codeParam });
-    }
+    if (!codeParam) return;
+    // Un lien entrant (QR code du PDF, message, favori) ne doit jamais
+    // déclencher un appel avec un code que l'API refuserait : on applique la
+    // même validation que pour la saisie manuelle avant auto-soumission.
+    const parsed = schema.safeParse({ code: codeParam.trim() });
+    if (!parsed.success) return;
+    const code = parsed.data.code;
+    setValue("code", code);
+    void onSubmit({ code });
   }, [codeParam, setValue]);
 
   useEffect(() => {

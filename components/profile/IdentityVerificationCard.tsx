@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api-client";
+import { identityStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 import {
   IDENTITY_DOC_LABELS,
   IDENTITY_DOC_TYPES,
@@ -56,16 +57,14 @@ const ALLOWED_FILE_TYPES = [
   "image/webp",
 ];
 
-const STATUS_STYLES: Record<IdentityStatus, string> = {
-  PENDING: "border-amber-200 bg-amber-50 text-amber-800",
-  VERIFIED: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  REJECTED: "border-rose-200 bg-rose-50 text-rose-800",
-};
-
-const STATUS_LABELS: Record<IdentityStatus, string> = {
-  PENDING: "En attente de vérification",
-  VERIFIED: "Identité vérifiée",
-  REJECTED: "Pièce refusée",
+// Le libellé et le ton viennent de la table unique : aucun statut ne doit
+// porter un libellé différent d'une surface à l'autre.
+const TONE_STYLES: Record<StatusTone, string> = {
+  positive: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  neutral: "border-slate-200 bg-slate-50 text-slate-700",
+  info: "border-blue-200 bg-blue-50 text-blue-800",
+  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  negative: "border-rose-200 bg-rose-50 text-rose-800",
 };
 
 function formatDate(value: string | null | undefined): string {
@@ -203,9 +202,7 @@ export function IdentityVerificationCard() {
   const submitted = Boolean(identity.identitySubmittedAt);
   const rejected = identity.identityStatus === "REJECTED";
   const canEdit = !verified;
-  const statusLabel = submitted || rejected || verified
-    ? STATUS_LABELS[identity.identityStatus]
-    : "Non déposée";
+  const status = identityStatusLabel(identity.identityStatus);
 
   return (
     <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
@@ -216,11 +213,11 @@ export function IdentityVerificationCard() {
             Vérification d’identité
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            Obligatoire pour passer une épreuve officielle.
+            La vérification d'identité est requise pour recevoir vos attestations. Vous pouvez passer vos épreuves sans attendre.
           </p>
         </div>
-        <Badge className={cn("w-fit border font-semibold", STATUS_STYLES[identity.identityStatus])}>
-          {statusLabel}
+        <Badge className={cn("w-fit border font-semibold", TONE_STYLES[status.tone])}>
+          {status.label}
         </Badge>
       </div>
 
@@ -231,7 +228,6 @@ export function IdentityVerificationCard() {
             <p className="text-sm font-medium text-emerald-900">
               Votre identité est vérifiée
               {identity.identityVerifiedAt ? ` depuis le ${formatDate(identity.identityVerifiedAt)}` : ""}.
-              Vous pouvez passer les épreuves officielles.
             </p>
           </div>
         ) : rejected ? (
@@ -261,8 +257,7 @@ export function IdentityVerificationCard() {
             <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <p className="text-sm text-slate-700">
               Déposez votre adresse et une pièce d’identité (CNI, CIP, acte de naissance ou
-              passeport). La vérification est requise pour recevoir vos attestations officielles —
-              vous pouvez passer vos épreuves sans attendre.
+              passeport).
             </p>
           </div>
         )}
