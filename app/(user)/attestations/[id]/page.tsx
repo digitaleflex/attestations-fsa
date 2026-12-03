@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ArrowLeft, Download, QrCode, Share2, ShieldCheck, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import OfficialDocument from "@/components/OfficialDocument";
@@ -40,6 +39,17 @@ import {
   CandidateLoading,
 } from "@/components/CandidateStates";
 
+/**
+ * Données transmises à l'aperçu. `score` est le score de l'examen (libellé
+ * « Évaluation Théorique (Examen) » par `OfficialDocument`) ; `stageScore`
+ * reste le score pratique, affiché séparément par le composant. Aucune valeur
+ * n'est fabriquée : un champ absent reste `null` et le composant gère lui-même
+ * son affichage.
+ */
+type PreviewDocumentData = React.ComponentProps<typeof OfficialDocument>["data"] & {
+  stageScore?: number | null;
+};
+
 /** 404 : le document n'existe pas — état vide, aucun retry inutile. */
 class AttestationNotFoundError extends Error {
   constructor() {
@@ -51,16 +61,15 @@ class AttestationNotFoundError extends Error {
 /** Retour vers la liste des attestations, réutilisé par tous les états. */
 function BackLink() {
   return (
-    <Link href="/attestations">
+    <Link href="/attestations" className="inline-flex">
       <Button
         variant="outline"
-        size="sm"
-        className="rounded-full gap-2"
+        className="min-h-11 gap-2 rounded-xl"
         // `aria-label` explicite : le libellé visible ne doit pas être la seule
-        // source du nom accessible (traductions, modes reduits, lecteurs).
+        // source du nom accessible (traductions, modes réduits, lecteurs).
         aria-label="Retour à mes attestations"
       >
-        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        <ArrowLeft aria-hidden="true" />
         Retour à mes attestations
       </Button>
     </Link>
@@ -78,7 +87,7 @@ export default function AttestationPreviewPage() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
-  
+
   // Correction Form State
   const [field, setField] = useState("fullName");
   const [newValue, setNewValue] = useState("");
@@ -91,6 +100,8 @@ export default function AttestationPreviewPage() {
       if (res.status === 404) {
         throw new AttestationNotFoundError();
       }
+      // 403 (délibération en cours) et 401 restent des erreurs de chargement :
+      // elles ne doivent jamais être présentées comme un document introuvable.
       if (!res.ok) throw new Error("Attestation non trouvée");
       return res.json();
     },
@@ -132,7 +143,7 @@ export default function AttestationPreviewPage() {
       });
 
       if (!res.ok) throw new Error("Erreur");
-      
+
       toast.success("Demande envoyée ! Un administrateur va l'étudier.");
       setOpen(false);
       setNewValue("");
@@ -150,7 +161,12 @@ export default function AttestationPreviewPage() {
       // (lu sans interrompre la navigation) et `aria-busy="true"` tant que le
       // document n'est pas là. `CandidateLoading` porte le rendu visuel et son
       // propre libellé ; ce wrapper est la région annoncée au niveau de la page.
-      <div role="status" aria-live="polite" aria-busy="true">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="mx-auto max-w-3xl px-4"
+      >
         <CandidateLoading
           label="Chargement du document officiel…"
           className="py-24 justify-center"
@@ -165,17 +181,17 @@ export default function AttestationPreviewPage() {
     // 404 : ce n'est pas une panne, proposer un retry serait trompeur.
     if (attError instanceof AttestationNotFoundError) {
       return (
-        <div className="space-y-6 max-w-3xl mx-auto">
+        <div className="mx-auto max-w-3xl space-y-6 px-4">
           <BackLink />
           <CandidateEmptyState
             icon={
               <FileQuestion
-                className="h-8 w-8 text-slate-500"
+                className="h-8 w-8 text-brand-muted"
                 aria-hidden="true"
               />
             }
             title="Document introuvable"
-            description="Cette attestation n'existe pas ou n'est plus accessible. Elle est peut-être verrouillée jusqu'à la délibération finale."
+            description="Cette attestation n'existe pas ou n'est plus accessible."
             primaryAction={{
               label: "Voir mes attestations",
               onClick: () => router.push("/attestations"),
@@ -186,11 +202,11 @@ export default function AttestationPreviewPage() {
     }
 
     return (
-      <div className="space-y-6 max-w-3xl mx-auto">
+      <div className="mx-auto max-w-3xl space-y-6 px-4">
         <BackLink />
         <CandidateErrorState
           title="Impossible d'ouvrir ce document"
-          description="Le document n'a pas pu être récupéré : connexion instable, session expirée ou document inaccessible. Réessayez, ou revenez à la liste de vos attestations."
+          description="Le document n'a pas pu être récupéré : connexion instable, session expirée ou délibération en cours. Réessayez, ou revenez à la liste de vos attestations."
         />
         {/* Relance portée par la page : le libellé d'attente dépend de
             `isFetching` et le bouton reste atteignable au clavier sous le
@@ -202,7 +218,7 @@ export default function AttestationPreviewPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             aria-busy={isFetching}
-            className="min-h-[44px] gap-2 rounded-xl border-rose-200 font-bold text-rose-700 hover:bg-rose-50"
+            className="min-h-11 gap-2 rounded-xl"
           >
             <RefreshCw
               className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
@@ -215,159 +231,188 @@ export default function AttestationPreviewPage() {
     );
   }
 
+  // `score` porte la note de l'examen, `stageScore` la note pratique : on ne
+  // substitue pas l'une à l'autre selon le type, et on n'invente aucune valeur.
+  const documentData: PreviewDocumentData = {
+    code: att.code,
+    fullName: att.fullName,
+    formationName: att.formation?.name || "Formation Saint André",
+    type: att.type,
+    startDate: att.startDate,
+    endDate: att.endDate,
+    score: att.certificationScore ?? null,
+    stageScore: att.stageScore ?? null,
+    status: att.status,
+    issuedAt: att.issuedAt,
+  };
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-20">
-      {/* Header Mobile-friendly */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-none border border-slate-200">
-        <div className="flex items-center gap-4">
-          <Link href="/attestations">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-12">
+      {/* En-tête : retour accessible, titre, code et action principale. */}
+      <header className="flex flex-col gap-4 rounded-2xl border border-brand-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/attestations" className="inline-flex">
             <Button
               variant="ghost"
-              size="sm"
-              className="rounded-full"
-              // Bouton icône seule : sans `aria-label`, il n'a pas de nom
-              // accessible du tout.
+              size="icon"
+              className="rounded-xl text-brand-muted"
               aria-label="Retour à mes attestations"
             >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              <ArrowLeft aria-hidden="true" />
             </Button>
           </Link>
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">Aperçu officiel</h1>
-            <p className="text-xs text-slate-500 font-mono">{att.code}</p>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-brand-ink">Mon attestation</h1>
+            <p className="break-all text-sm font-mono text-brand-muted">{att.code}</p>
           </div>
         </div>
 
-        <div className="flex gap-2">
-          <Button
-            onClick={handleDownload}
-            disabled={isDownloading || !isOfficialPdfDownloadable(att.status)}
-            aria-busy={isDownloading}
-            className="flex-1 md:flex-none bg-brand hover:bg-brand-dark gap-2"
-          >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            Télécharger (PDF)
-          </Button>
-        </div>
-      </div>
+        <Button
+          onClick={handleDownload}
+          disabled={isDownloading || !isOfficialPdfDownloadable(att.status)}
+          aria-busy={isDownloading}
+          className="w-full min-h-11 rounded-xl bg-brand text-white shadow-sm sm:w-auto"
+        >
+          <Download aria-hidden="true" />
+          Télécharger (PDF)
+        </Button>
+      </header>
 
-      {/* Zone de Certificat (Paysage) */}
-      <Card className="overflow-hidden bg-slate-50 border border-slate-200 shadow-none">
-        <div className="p-4 md:p-8 flex justify-center">
-             <div className="w-full max-w-[1000px] shadow-2xl origin-top transition-transform">
-                 <OfficialDocument
-                     id={`attestation-preview-${att.id}`}
-                     hideStepper
-                     data={{
-                        code: att.code,
-                        fullName: att.fullName,
-                        formationName: att.formation?.name || "Formation Saint André",
-                        type: att.type,
-                        startDate: att.startDate,
-                        endDate: att.endDate,
-                        score: att.type === "FORMATION" ? (att.certificationScore || 0) : (att.stageScore || 0),
-                        status: att.status,
-                        issuedAt: att.issuedAt
-                    }}
-                />
-             </div>
+      {/* Aperçu du document officiel : l'encadrement reste neutre, sans ombre
+          portée ni ornement — le contenu du document est inchangé. */}
+      <section aria-label="Aperçu du document officiel" className="flex justify-center p-1 sm:p-4">
+        <div className="w-full rounded-2xl border border-brand-line bg-white">
+          <div className="p-3 sm:p-6">
+            <OfficialDocument
+              id={`attestation-preview-${att.id}`}
+              hideStepper
+              data={documentData}
+            />
+          </div>
         </div>
-      </Card>
+      </section>
 
-      {/* Info & Sécurité */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="p-6 bg-white border border-slate-100 italic text-slate-600 text-sm flex items-start gap-3">
-            <ShieldCheck className="w-6 h-6 text-emerald-500 flex-shrink-0" />
-            <div>
-                <p className="font-bold text-slate-800 mb-1">Document Certifié</p>
-                Ce certificat est un exemplaire officiel émis par la Ferme Saint André. 
-                Il est protégé contre les falsifications et peut être vérifié en temps réel via son code unique.
+      {/* Informations et vérification : une colonne sur mobile, deux à partir
+          de `sm`. */}
+      <section aria-label="Informations sur l'attestation" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-brand-line bg-white p-4">
+          <div className="flex items-start gap-3">
+            <div
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
+            >
+              <ShieldCheck className="h-5 w-5" />
             </div>
-        </Card>
-        
-        <Card className="p-4 sm:p-6 bg-white border border-slate-100 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center flex-shrink-0">
-                    <QrCode className="w-5 h-5 text-brand" />
-                </div>
-                <div className="min-w-0">
-                   <p className="font-bold text-slate-800">Partageable</p>
-                   <p className="text-slate-500 text-xs sm:text-sm">Un recruteur peut scanner cette attestation.</p>
-                </div>
+            <div className="min-w-0 space-y-1">
+              <h2 className="text-base font-semibold text-brand-ink">Document officiel</h2>
+              <p className="text-sm text-brand-muted">
+                Cet exemplaire est émis par la Ferme Saint André. Son code permet de le vérifier.
+              </p>
             </div>
-            <div className="flex items-center gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 sm:justify-end">
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                        <Button variant="ghost" size="sm" className="flex-1 sm:flex-none gap-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 px-2 sm:px-3 h-10 sm:h-9" aria-label={`Signaler une erreur sur l'attestation ${att.code}`}>
-                            <AlertTriangle className="w-4 h-4" />
-                            <span className="sm:hidden lg:inline text-xs sm:text-sm">Signaler</span>
-                            <span className="hidden sm:inline lg:hidden">Signaler</span>
-                        </Button>
-                    </DialogTrigger>
-                    {/* ... (DialogContent reste inchangé) */}
-                    <DialogContent className="sm:max-w-md">
-                        <form onSubmit={handleCorrectionSubmit}>
-                            <DialogHeader>
-                                <DialogTitle>Signaler une erreur</DialogTitle>
-                                <DialogDescription>
-                                    Votre attestation contient une erreur ? Indiquez-nous les corrections à apporter.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="field">Champ à corriger</Label>
-                                    <Select value={field} onValueChange={setField}>
-                                        <SelectTrigger id="field">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="fullName">Nom Complet</SelectItem>
-                                            <SelectItem value="birthDate">Date de Naissance</SelectItem>
-                                            <SelectItem value="birthPlace">Lieu de Naissance</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="newValue">Valeur correcte</Label>
-                                    <Input 
-                                        id="newValue" 
-                                        placeholder={field === 'fullName' ? 'Ex: Jean Dupont' : field === 'birthDate' ? 'Ex: 1990-01-01' : 'Ex: Cotonou'}
-                                        type={field === 'birthDate' ? 'date' : 'text'}
-                                        v-model="newValue"
-                                        value={newValue}
-                                        onChange={(e) => setNewValue(e.target.value)}
-                                        required 
-                                    />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="reason">Motif (Optionnel)</Label>
-                                    <Textarea 
-                                        id="reason" 
-                                        placeholder="Pourquoi souhaitez-vous cette correction ?"
-                                        value={reason}
-                                        onChange={(e) => setReason(e.target.value)}
-                                      />
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? "Envoi..." : "Envoyer la demande"}
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
-                
-                <Button variant="outline" size="sm" className="flex-1 sm:flex-none gap-2 h-10 sm:h-9 px-2 sm:px-3" aria-label={`Copier le lien de vérification de l'attestation ${att.code}`} onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}${attestationVerificationPath(att.code)}`);
-                    toast.success("Lien de vérification copié !");
-                }}>
-                    <Share2 className="w-4 h-4" />
-                    <span className="text-xs sm:text-sm whitespace-nowrap">Copier</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-brand-line bg-white p-4">
+          <div className="flex items-start gap-3">
+            <div
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
+            >
+              <QrCode className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <h2 className="text-base font-semibold text-brand-ink">Vérification</h2>
+              <p className="text-sm text-brand-muted">
+                Un recruteur peut vérifier ce document avec son code, sans compte.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2 border-t border-brand-line pt-4 sm:flex-row">
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="min-h-11 flex-1 gap-2 rounded-xl"
+                  aria-label={`Signaler une erreur sur l'attestation ${att.code}`}
+                >
+                  <AlertTriangle aria-hidden="true" />
+                  <span>Signaler une erreur</span>
                 </Button>
-            </div>
-        </Card>
-      </div>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <form onSubmit={handleCorrectionSubmit}>
+                  <DialogHeader>
+                    <DialogTitle>Signaler une erreur</DialogTitle>
+                    <DialogDescription>
+                      Votre attestation contient une erreur ? Indiquez-nous les corrections à apporter.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="field">Champ à corriger</Label>
+                      <Select value={field} onValueChange={setField}>
+                        <SelectTrigger id="field" className="rounded-xl text-base">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="fullName">Nom complet</SelectItem>
+                          <SelectItem value="birthDate">Date de naissance</SelectItem>
+                          <SelectItem value="birthPlace">Lieu de naissance</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="newValue">Valeur correcte</Label>
+                      <Input
+                        id="newValue"
+                        className="rounded-xl text-base"
+                        placeholder={field === "fullName" ? "Ex : Jean Dupont" : field === "birthDate" ? "Ex : 1990-01-01" : "Ex : Cotonou"}
+                        type={field === "birthDate" ? "date" : "text"}
+                        value={newValue}
+                        onChange={(e) => setNewValue(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="reason">Motif (facultatif)</Label>
+                      <Textarea
+                        id="reason"
+                        className="min-h-11 rounded-xl text-base"
+                        placeholder="Pourquoi souhaitez-vous cette correction ?"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="min-h-11 rounded-xl bg-brand text-white"
+                    >
+                      {isSubmitting ? "Envoi..." : "Envoyer la demande"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+
+            <Button
+              variant="outline"
+              className="min-h-11 flex-1 gap-2 rounded-xl"
+              aria-label={`Copier le lien de vérification de l'attestation ${att.code}`}
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}${attestationVerificationPath(att.code)}`);
+                toast.success("Lien de vérification copié !");
+              }}
+            >
+              <Share2 aria-hidden="true" />
+              <span>Copier le lien</span>
+            </Button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
