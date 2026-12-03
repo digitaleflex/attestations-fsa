@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle, XCircle, Clock, BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AttestationWatermark } from "@/components/AttestationWatermark";
+import { attestationStatusLabel } from "@/lib/candidate/status-labels";
 
 interface PublishedDocumentData {
   /**
@@ -29,7 +30,7 @@ interface PublishedDocumentData {
 
 interface RevokedDocumentData {
   code: string;
-  status: "REJECTED";
+  status: "REJECTED" | "REVOKED";
 }
 
 interface OfficialDocumentProps {
@@ -72,14 +73,18 @@ export default function OfficialDocument({ data, id = "official-document-content
     });
   };
 
+  // Le libellé vient de la table partagée ; la couleur ne fait que l'accompagner.
+  // La casse visuelle est portée par la classe `uppercase`, pas par la donnée.
   const statusConfig = {
-    VALIDATED: { label: "ADMIS", color: "#059669", bg: "#ecfdf5", icon: CheckCircle },
-    CLAIMED: { label: "RÉCUPÉRÉE", color: "#2563eb", bg: "#eff6ff", icon: BadgeCheck },
-    REJECTED: { label: "REFUSÉ", color: BRAND, bg: "color-mix(in srgb, var(--color-brand) 7%, white)", icon: XCircle },
-    PENDING: { label: "EN ATTENTE", color: "#b45309", bg: "#fffbeb", icon: Clock },
+    VALIDATED: { color: "#059669", bg: "#ecfdf5", icon: CheckCircle },
+    CLAIMED: { color: "#2563eb", bg: "#eff6ff", icon: BadgeCheck },
+    REJECTED: { color: BRAND, bg: "color-mix(in srgb, var(--color-brand) 7%, white)", icon: XCircle },
+    REVOKED: { color: BRAND, bg: "color-mix(in srgb, var(--color-brand) 7%, white)", icon: XCircle },
+    PENDING: { color: "#b45309", bg: "#fffbeb", icon: Clock },
   };
 
-  const currentStatus = statusConfig[data.status as keyof typeof statusConfig] || statusConfig.PENDING;
+  const statusLabel = attestationStatusLabel(data.status);
+  const currentStatus = statusConfig[data.status as keyof typeof statusConfig] ?? statusConfig.PENDING;
 
   // Une révocation est affichée sans reprendre les données du titulaire.
   // Le retour public peut donc légitimement ne contenir que le statut et le code.
@@ -91,7 +96,7 @@ export default function OfficialDocument({ data, id = "official-document-content
         style={{ boxShadow: "0 0 0 1px var(--color-brand-line), 0 0 0 4px var(--color-brand)" }}
       >
         <XCircle aria-hidden="true" className="w-14 h-14 mb-6 @lg:w-16 @lg:h-16" style={{ color: BRAND }} />
-        <p className="text-2xl @lg:text-3xl font-black tracking-[0.15em] @lg:tracking-[0.2em] uppercase" style={{ color: BRAND }}>
+        <p className="text-2xl @lg:text-3xl font-bold tracking-[0.15em] @lg:tracking-[0.2em] uppercase" style={{ color: BRAND }}>
           Attestation révoquée
         </p>
         <p className="mt-4 text-sm font-medium" style={{ color: MUTED }}>Ce document n&apos;est plus valable.</p>
@@ -133,10 +138,10 @@ export default function OfficialDocument({ data, id = "official-document-content
                         data.status === "PENDING" ? "animate-pulse" : ""
                     )} style={{
                         backgroundColor: data.status === "PENDING" ? "#f59e0b" :
-                                        (data.status === "VALIDATED" || data.status === "REJECTED") ? "#10b981" : LINE,
-                        color: (data.status === "PENDING" || data.status === "VALIDATED" || data.status === "REJECTED") ? "#ffffff" : MUTED_ON_WHITE
+                                        (data.status === "VALIDATED" || data.status === "CLAIMED") ? "#10b981" : LINE,
+                        color: (data.status === "PENDING" || data.status === "VALIDATED" || data.status === "CLAIMED") ? "#ffffff" : MUTED_ON_WHITE
                     }}>
-                        { (data.status === "VALIDATED" || data.status === "REJECTED") ? "✓" : "2" }
+                        { (data.status === "VALIDATED" || data.status === "CLAIMED") ? "✓" : "2" }
                     </div>
                     <span className="text-[10px] font-bold uppercase tracking-tighter" style={{ color: MUTED_ON_WHITE }}>Examen</span>
                 </div>
@@ -144,11 +149,11 @@ export default function OfficialDocument({ data, id = "official-document-content
                 {/* Étape 3: Décision */}
                 <div className="flex flex-col items-center gap-2 z-10">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold ring-4 ring-white shadow-sm transition-all duration-500" style={{
-                        backgroundColor: data.status === "VALIDATED" ? "#059669" :
-                                        data.status === "REJECTED" ? BRAND : LINE,
-                        color: (data.status === "VALIDATED" || data.status === "REJECTED") ? "#ffffff" : MUTED_ON_WHITE
+                        backgroundColor: data.status === "VALIDATED" || data.status === "CLAIMED" ? "#059669" :
+                                        data.status === "REJECTED" || data.status === "REVOKED" ? BRAND : LINE,
+                        color: (data.status === "VALIDATED" || data.status === "CLAIMED" || data.status === "REJECTED" || data.status === "REVOKED") ? "#ffffff" : MUTED_ON_WHITE
                     }}>
-                        { data.status === "VALIDATED" ? "✓" : data.status === "REJECTED" ? "✕" : "3" }
+                        { data.status === "VALIDATED" || data.status === "CLAIMED" ? "✓" : data.status === "REJECTED" || data.status === "REVOKED" ? "✕" : "3" }
                     </div>
                     <span className="text-[10px] font-bold uppercase tracking-tighter" style={{ color: MUTED_ON_WHITE }}>Décision</span>
                 </div>
@@ -184,7 +189,7 @@ export default function OfficialDocument({ data, id = "official-document-content
                 />
             </div>
 
-            {/* ✅ ANTI-FORGERY: Security watermark
+            {/* Identifiant visuel — vérification en ligne avec le code FSA.
                 #281 — l'empreinte se rattache au CODE FSA, seule donnée
                 publique et unique du document. Elle ne dépend plus d'un
                 identifiant interne (cuid `id`) : celui-ci n'est pas publié
@@ -199,11 +204,11 @@ export default function OfficialDocument({ data, id = "official-document-content
               invisible={false}
             />
 
-            {/* 🛡️ SECURITY OVERLAY: REJECTED WATERMARK */}
-            {data.status === "REJECTED" && (
+            {/* Filigrane de document invalidé (refus ou révocation). */}
+            {(data.status === "REJECTED" || data.status === "REVOKED") && (
                 <div aria-hidden="true" className="absolute inset-0 z-[100] flex items-center justify-center pointer-events-none overflow-hidden" style={{ backgroundColor: 'rgba(255, 255, 255, 0.4)' }}>
                     <div className="rotate-[-25deg] border-[8px] @lg:border-[12px] px-4 @lg:px-12 py-4 @lg:py-6 rounded-3xl flex flex-col items-center gap-2 @lg:scale-150" style={{ borderColor: 'rgba(230, 0, 35, 0.3)' }}>
-                        <span className="text-4xl @lg:text-6xl @3xl:text-7xl font-black uppercase tracking-[0.15em] @lg:tracking-[0.2em]" style={{ color: 'rgba(230, 0, 35, 0.5)' }}>RÉVOQUÉ</span>
+                        <span className="text-4xl @lg:text-6xl @3xl:text-7xl font-bold uppercase tracking-[0.15em] @lg:tracking-[0.2em]" style={{ color: 'rgba(230, 0, 35, 0.5)' }}>RÉVOQUÉ</span>
                         <span className="text-[13px] @lg:text-xl @3xl:text-2xl font-bold uppercase tracking-[0.2em] @lg:tracking-[0.5em]" style={{ color: 'rgba(230, 0, 35, 0.4)' }}>DOCUMENT INVALIDÉ</span>
                     </div>
                 </div>
@@ -213,10 +218,10 @@ export default function OfficialDocument({ data, id = "official-document-content
                 que la largeur de référence des container queries soit bien celle
                 du document : 1120 px figés en impression, la largeur réelle sur
                 mobile. Le rendu A4 est donc identique à l'existant. */}
-            <div className="relative z-10 flex flex-col items-center w-full p-5 @lg:p-8 @3xl:p-14 space-y-6 @lg:space-y-8 @3xl:space-y-10" style={{ opacity: data.status === "REJECTED" ? 0.6 : 1 }}>
+            <div className="relative z-10 flex flex-col items-center w-full p-5 @lg:p-8 @3xl:p-14 space-y-6 @lg:space-y-8 @3xl:space-y-10" style={{ opacity: data.status === "REJECTED" || data.status === "REVOKED" ? 0.6 : 1 }}>
                     <div className="space-y-2 text-center">
-                        <p className="text-[10px] uppercase tracking-[0.3em] @lg:tracking-[0.4em] font-black" style={{ color: BRAND }}>Document Officiel</p>
-                        <h2 className="text-2xl @lg:text-3xl @3xl:text-4xl font-black tracking-tight leading-tight @lg:leading-none break-words" style={{ color: INK_SOFT }}>
+                        <p className="text-[10px] uppercase tracking-[0.3em] @lg:tracking-[0.4em] font-bold" style={{ color: BRAND }}>Document Officiel</p>
+                        <h2 className="text-2xl @lg:text-3xl @3xl:text-4xl font-bold tracking-tight leading-tight @lg:leading-none break-words" style={{ color: INK_SOFT }}>
                             {data.type === "STAGE" ? "Certificat de Stage" : "Attestation de Fin de Formation"}
                         </h2>
                     </div>
@@ -226,7 +231,7 @@ export default function OfficialDocument({ data, id = "official-document-content
                     <div className="py-1 text-center w-full">
                         <p className="text-xs @lg:text-[11px] mb-2 @lg:mb-3 font-medium" style={{ color: MUTED }}>Ce document certifie officiellement le parcours de</p>
                         <p className={cn(
-                            "font-black tracking-tighter capitalize leading-[1.15] @lg:leading-[1.1] break-words hyphens-none",
+                            "font-bold tracking-tighter capitalize leading-[1.15] @lg:leading-[1.1] break-words hyphens-none",
                             nameSize
                         )} style={{ color: INK }}>
                             {data.fullName}
@@ -235,14 +240,14 @@ export default function OfficialDocument({ data, id = "official-document-content
 
                 <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3 @lg:gap-5 w-full">
                     <div className="doc-block p-4 @lg:p-5 rounded-3xl border flex flex-col justify-center min-w-0" style={{ backgroundColor: SURFACE, borderColor: LINE }}>
-                        <p className="text-[10px] @3xl:text-[9px] uppercase font-black mb-1 tracking-widest" style={{ color: MUTED }}>Formation / Projet</p>
+                        <p className="text-[10px] @3xl:text-[9px] uppercase font-bold mb-1 tracking-widest" style={{ color: MUTED }}>Formation / Projet</p>
                         <p className="font-bold text-sm @lg:text-base leading-tight @3xl:text-lg break-words" style={{ color: INK }}>
                             {data.formationName}
                         </p>
                     </div>
 
                     <div className="doc-block p-4 @lg:p-5 rounded-3xl border flex flex-col justify-center min-w-0" style={{ backgroundColor: SURFACE, borderColor: LINE }}>
-                        <p className="text-[10px] @3xl:text-[9px] uppercase font-black mb-1 tracking-widest" style={{ color: MUTED }}>Période d&apos;évaluation</p>
+                        <p className="text-[10px] @3xl:text-[9px] uppercase font-bold mb-1 tracking-widest" style={{ color: MUTED }}>Période d&apos;évaluation</p>
                         <p className="font-bold text-sm @lg:text-base @3xl:text-lg break-words" style={{ color: INK }}>
                             {formatDate(data.startDate)} — {formatDate(data.endDate)}
                         </p>
@@ -252,16 +257,16 @@ export default function OfficialDocument({ data, id = "official-document-content
                     <div className="doc-block p-4 @lg:p-5 rounded-3xl border flex flex-col justify-center text-left" style={{ backgroundColor: SURFACE, borderColor: LINE }}>
                         <div className="space-y-3 @lg:space-y-4">
                             <div>
-                                <p className="text-[10px] @3xl:text-[9px] uppercase font-black mb-1 tracking-widest" style={{ color: MUTED }}>Évaluation Théorique (Examen)</p>
-                                <p className="font-black text-xl @lg:text-2xl @3xl:text-3xl" style={{ color: BRAND }}>
+                                <p className="text-[10px] @3xl:text-[9px] uppercase font-bold mb-1 tracking-widest" style={{ color: MUTED }}>Évaluation Théorique (Examen)</p>
+                                <p className="font-bold text-xl @lg:text-2xl @3xl:text-3xl" style={{ color: BRAND }}>
                                     {data.score || 0} / 100
                                 </p>
                             </div>
                             
                             {(data as any).stageScore > 0 && (
                                 <div>
-                                    <p className="text-[10px] @3xl:text-[9px] uppercase font-black mb-1 tracking-widest" style={{ color: MUTED }}>Évaluation Pratique (Stage)</p>
-                                    <p className="font-black text-xl @lg:text-2xl @3xl:text-3xl" style={{ color: "#047857" }}>
+                                    <p className="text-[10px] @3xl:text-[9px] uppercase font-bold mb-1 tracking-widest" style={{ color: MUTED }}>Évaluation Pratique (Stage)</p>
+                                    <p className="font-bold text-xl @lg:text-2xl @3xl:text-3xl" style={{ color: "#047857" }}>
                                         {(data as any).stageScore} / 100
                                     </p>
                                 </div>
@@ -270,11 +275,11 @@ export default function OfficialDocument({ data, id = "official-document-content
                     </div>
 
                     <div className="doc-block p-4 @lg:p-5 rounded-3xl border flex flex-col justify-center text-left" style={{ backgroundColor: SURFACE, borderColor: LINE }}>
-                        <p className="text-[10px] @3xl:text-[9px] uppercase font-black mb-1 tracking-widest" style={{ color: MUTED }}>Décision Finale du Jury</p>
+                        <p className="text-[10px] @3xl:text-[9px] uppercase font-bold mb-1 tracking-widest" style={{ color: MUTED }}>Décision Finale du Jury</p>
                         <div className="flex flex-col gap-2">
                              <div className="flex items-center gap-2 @lg:gap-3">
-                                <span className="font-black text-lg @lg:text-2xl @3xl:text-3xl uppercase" style={{ color: currentStatus.color }}>
-                                    {currentStatus.label}
+                                <span className="font-bold text-lg @lg:text-2xl @3xl:text-3xl uppercase" style={{ color: currentStatus.color }}>
+                                    {statusLabel.label}
                                 </span>
                                 {data.status === "VALIDATED" && <BadgeCheck aria-hidden="true" className="w-5 h-5 @lg:w-6 @lg:h-6 @3xl:w-7 @3xl:h-7" style={{ color: "#059669" }} />}
                              </div>
@@ -298,7 +303,7 @@ export default function OfficialDocument({ data, id = "official-document-content
                     <div className="flex flex-wrap justify-center @lg:justify-start gap-x-4 gap-y-1 min-w-0">
                         <span className="font-bold break-all" style={{ color: INK_SOFT }}>CODE: {data.code}</span>
                     </div>
-                    <span className="font-black tracking-[0.15em] @lg:tracking-[0.2em] uppercase" style={{ color: INK_SOFT }}>© FERME SAINT ANDRÉ • PORTAL</span>
+                    <span className="font-bold tracking-[0.15em] @lg:tracking-[0.2em] uppercase" style={{ color: INK_SOFT }}>© FERME SAINT ANDRÉ • PORTAL</span>
                 </div>
             </div>
         </div>

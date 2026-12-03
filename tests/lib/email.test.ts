@@ -192,6 +192,60 @@ describe("emailService - chemin nominal d'envoi", () => {
     ["sendFsaLoginOTP", () => emailService.sendFsaLoginOTP(TO, NAME, "999888")],
   ];
 
+  describe("sendExamResults — promesse d'attestation conditionnelle (vague 2 — 2.5)", () => {
+    const send = (attestationGenerated?: boolean) =>
+      emailService.sendExamResults(
+        TO,
+        NAME,
+        "Filtre FSA",
+        80,
+        true,
+        "OFFICIAL",
+        attestationGenerated,
+      );
+
+    it("sans 7e argument : aucune promesse ni CTA de téléchargement", async () => {
+      await send();
+
+      const payload = mocks.send.mock.calls[0][0] as { html: string; subject: string };
+      expect(payload.subject).toBe("🎓 ADMIS ! Votre attestation est prête - Filtre FSA");
+      expect(payload.html).not.toContain("générée automatiquement");
+      expect(payload.html).not.toContain("télécharger dès maintenant");
+      expect(payload.html).not.toContain("Télécharger mon attestation");
+      expect(payload.html).toContain("Votre réussite est enregistrée");
+      expect(payload.html).toContain("Voir mes résultats");
+    });
+
+    it("attestationGenerated=false explicitement : même texte neutre", async () => {
+      await send(false);
+
+      const payload = mocks.send.mock.calls[0][0] as { html: string };
+      expect(payload.html).not.toContain("Télécharger mon attestation");
+      expect(payload.html).toContain("Voir mes résultats");
+    });
+
+    it("attestationGenerated=true : promesse et CTA conditionnels", async () => {
+      await send(true);
+
+      const payload = mocks.send.mock.calls[0][0] as { html: string; subject: string };
+      expect(payload.subject).toBe("🎓 ADMIS ! Votre attestation est prête - Filtre FSA");
+      expect(payload.html).toContain("générée automatiquement");
+      expect(payload.html).toContain("télécharger dès maintenant");
+      expect(payload.html).toContain("Télécharger mon attestation");
+      // Le score et le reste du template restent inchangés.
+      expect(payload.html).toContain("16.00 / 20");
+      expect(payload.html).toContain(NAME);
+    });
+
+    it("un échec d'examen ne promet jamais d'attestation", async () => {
+      await emailService.sendExamResults(TO, NAME, "Filtre FSA", 40, false, "OFFICIAL", true);
+
+      const payload = mocks.send.mock.calls[0][0] as { html: string };
+      expect(payload.html).not.toContain("Télécharger mon attestation");
+      expect(payload.html).not.toContain("générée automatiquement");
+    });
+  });
+
   it.each(nominalCases)("%s envoie via le SDK et renvoie success", async (_name, run) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
 

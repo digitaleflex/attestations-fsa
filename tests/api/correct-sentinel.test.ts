@@ -117,6 +117,22 @@ describe("POST /api/admin/submissions/[id]/correct — transitions et barème (#
     },
   );
 
+  it.each(["ARCHIVED", "EXPIRED", "IN_PROGRESS", "PENDING"] as const)(
+    "refuse une correction d'une session %s (matrice partagée, vague 2 — 2.2)",
+    async (status) => {
+      db.sessionFindUnique.mockResolvedValue(
+        makeSubmission({ status, submittedAt: new Date() }),
+      );
+
+      const res = await callCorrect({ part1Score: 60, part2Score: 20, part3Score: 20 });
+
+      expect(res.status).toBe(409);
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+      expect(deps.issueExamAttestation).not.toHaveBeenCalled();
+      expect(deps.sendExamResults).not.toHaveBeenCalled();
+    },
+  );
+
   it("refuse une correction quand submittedAt est absent même si le statut est PENDING_REVIEW", async () => {
     db.sessionFindUnique.mockResolvedValue(makeSubmission({ submittedAt: null }));
 
@@ -184,6 +200,49 @@ describe("POST /api/admin/submissions/[id]/correct — transitions et barème (#
       }),
     );
     expect(deps.issueExamAttestation).toHaveBeenCalledWith("sub-1");
+    // 2.5 — l'e-mail ne promet un téléchargement que si l'attestation a
+    // réellement été créée (7e argument de `sendExamResults`).
+    expect(deps.sendExamResults).toHaveBeenCalledWith(
+      "alice@example.com",
+      "Alice",
+      "Examen FSA",
+      100,
+      true,
+      "OFFICIAL",
+      true,
+    );
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("Votre attestation est prête."),
+      }),
+    );
+  });
+
+  it("une simple mise à jour d'attestation ne promet pas de téléchargement", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSubmission());
+    deps.issueExamAttestation.mockResolvedValue({ created: false, updated: true } as never);
+
+    const res = await callCorrect({
+      part1Score: 60,
+      part2Score: 20,
+      part3Score: 20,
+    });
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.attestationGenerated).toBe(false);
+    expect(deps.sendExamResults).toHaveBeenCalledWith(
+      "alice@example.com",
+      "Alice",
+      "Examen FSA",
+      100,
+      true,
+      "OFFICIAL",
+      false,
+    );
+    expect(deps.createNotification.mock.calls[0][0].message).not.toContain(
+      "Votre attestation est prête.",
+    );
   });
 
   it("124 — internshipScore (note de stage) n'affecte PAS finalScore", async () => {

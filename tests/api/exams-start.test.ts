@@ -189,6 +189,23 @@ describe("POST /api/exams/[id]/start", () => {
     expect(body.error).toContain("déjà soumis");
   });
 
+  // Vague 2 (F14) : ARCHIVED est terminal, comme EXPIRED, mais garde son
+  // code 409 de conflit de statut (EXPIRED conserve le 400 historique).
+  it("rejette une session ARCHIVED avec 409", async () => {
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      status: "ARCHIVED",
+      startedAt: new Date(Date.now() - 3600_000),
+    } as never);
+    const res = await callStart();
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error).toContain("terminée");
+    expect(body.status).toBe("ARCHIVED");
+    expect(db.sessionUpsert).not.toHaveBeenCalled();
+    expect(deps.createAuditLog).not.toHaveBeenCalled();
+  });
+
   // #318 — Une session expirée ne peut pas être reprise.
   it("rejette une session EXPIRED", async () => {
     db.sessionFindFirst.mockResolvedValue({

@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
   sessionFindMany: vi.fn(),
+  attestationFindMany: vi.fn(),
   getSignedUrl: vi.fn(),
   createAuditLog: vi.fn(),
   createNotification: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/lib/prisma", () => ({
     examSession: {
       findMany: db.sessionFindMany,
     },
+    attestation: { findMany: db.attestationFindMany },
   },
 }));
 
@@ -71,6 +73,7 @@ beforeEach(() => {
   db.createAuditLog.mockResolvedValue(undefined as never);
   db.createNotification.mockResolvedValue(undefined as never);
   db.sessionFindMany.mockResolvedValue([] as never);
+  db.attestationFindMany.mockResolvedValue([] as never);
   db.issueExamAttestation.mockResolvedValue({ created: false } as never);
 });
 
@@ -224,13 +227,129 @@ describe("PATCH /api/admin/users/[id]/identity — décision", () => {
     const res = await callPatch({ action: "VERIFY" });
 
     expect(res.status).toBe(200);
+    // 2.6 — on exclut TOUT sessionId déjà rattaché à une attestation, y
+    // compris une ligne récupérée / révoquée / supprimée qu'issue.ts refuse.
+    expect(db.attestationFindMany).toHaveBeenCalledWith({
+      where: { sessionId: { not: null } },
+      select: { sessionId: true },
+    });
     expect(db.sessionFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ userId: "user-1", status: "GRADED" }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "user-1",
+          status: "GRADED",
+          exam: { type: "OFFICIAL" },
+          id: { notIn: [] },
+        }),
+        orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+        take: 20,
+      }),
     );
     expect(db.issueExamAttestation).toHaveBeenCalledWith("sess-1");
     expect(db.issueExamAttestation).toHaveBeenCalledWith("sess-2");
     const body = await res.json();
-    expect(body.attestationsIssued).toBe(2);
+    expect(body).toMatchObject({
+      attestationsIssued: 2,
+      attestationsSkipped: 0,
+      attestationsFailed: 0,
+      batches: 1,
+    });
+  });
+
+  it("2.6 — rattrapage au-delà de 20 sessions : 25 sessions en 2 lots avec curseur", async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => `sess-${String(i + 1).padStart(2, "0")}`);
+    db.sessionFindMany
+      .mockResolvedValueOnce(ids.slice(0, 20).map((id) => ({ id })) as never)
+      .mockResolvedValueOnce(ids.slice(20).map((id) => ({ id })) as never);
+    db.issueExamAttestation.mockResolvedValue({ created: true } as never);
+
+    const res = await callPatch({ action: "VERIFY" });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      attestationsIssued: 25,
+      attestationsSkipped: 0,
+      attestationsFailed: 0,
+      batches: 2,
+    });
+    expect(db.sessionFindMany).toHaveBeenCalledTimes(2);
+    // Le second lot est paginé : curseur sur la dernière clé du premier lot,
+    // `skip: 1` pour ne jamais rejouer la frontière.
+    expect(db.sessionFindMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        cursor: { id: ids[19] },
+        skip: 1,
+        orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+        take: 20,
+      }),
+    );
+    for (const id of ids) {
+      expect(db.issueExamAttestation).toHaveBeenCalledWith(id);
+    }
+  });
+
+  it("2.6 — plafond de sécurité : 5 lots de 20 au maximum, sans réactiver CLAIMED/REVOKED", async () => {
+    const linked = ["claimed-1", "revoked-1", "deleted-1"];
+    db.attestationFindMany.mockResolvedValue(
+      linked.map((sessionId) => ({ sessionId })) as never,
+    );
+    const sessions = Array.from({ length: 100 }, (_, i) => ({ id: `s-${i}` }));
+    db.sessionFindMany.mockImplementation(async () => sessions.slice(0, 20) as never);
+    db.issueExamAttestation.mockResolvedValue({ created: true } as never);
+
+    const res = await callPatch({ action: "VERIFY" });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.batches).toBe(5);
+    expect(body.attestationsIssued).toBe(100);
+    expect(db.sessionFindMany).toHaveBeenCalledTimes(5);
+    expect(db.sessionFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: { notIn: linked },
+        }),
+      }),
+    );
+    for (const id of linked) {
+      expect(db.issueExamAttestation).not.toHaveBeenCalledWith(id);
+    }
+  });
+
+  it("2.6 — `skipped`/`revoked`/erreur d'identité ne comptent pas comme émis", async () => {
+    db.sessionFindMany.mockResolvedValue([
+      { id: "s-claimed" },
+      { id: "s-revoked" },
+      { id: "s-identity" },
+      { id: "s-technical" },
+      { id: "s-noop" },
+    ] as never);
+    db.issueExamAttestation
+      .mockResolvedValueOnce({ created: false, skipped: true } as never)
+      .mockResolvedValueOnce({ created: false, revoked: true } as never)
+      .mockResolvedValueOnce({ created: false, error: "IDENTITY_NOT_VERIFIED : ..." } as never)
+      .mockResolvedValueOnce({ created: false, error: "PDF indisponible" } as never)
+      .mockResolvedValueOnce({ created: false } as never);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await callPatch({ action: "VERIFY" });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      attestationsIssued: 0,
+      attestationsSkipped: 4,
+      attestationsFailed: 1,
+      batches: 1,
+    });
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("ADMIN_IDENTITY_CATCHUP_ISSUE"),
+      "s-technical",
+      "PDF indisponible",
+    );
+    errorSpy.mockRestore();
   });
 
   it("rejette avec un motif et notifie le candidat", async () => {

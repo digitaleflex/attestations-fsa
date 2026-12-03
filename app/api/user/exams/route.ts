@@ -12,6 +12,7 @@ import {
   computeFinalScore,
   isPassed,
 } from "@/lib/exams/scoring";
+import { isGradesVisible } from "@/lib/exams/grades-visibility";
 
 /** Mapping d'affichage canonique des statuts de session. */
 function displayStatus(
@@ -186,9 +187,10 @@ export async function GET(request: Request) {
           : computeFinalScore(sub.totalScore, maxScore)
         : null;
       const passingScore = exam.passingScore ?? 65;
-      // `showResults=false` : le statut reste visible, pas la note ni la
-      // réussite (cohérent avec /api/user/results et results/[id]).
-      const gradesVisible = exam.showResults !== false;
+      // Le statut reste toujours visible ; la note, le pourcentage et la
+      // réussite ne le sont qu'après correction ET publication (sentinelle
+      // `PENDING_REVIEW` incluse), comme sur /api/user/results.
+      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
 
       return {
         id: sub.examId,

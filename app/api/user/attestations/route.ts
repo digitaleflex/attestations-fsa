@@ -22,7 +22,20 @@ interface AttestationWithFormation {
   id: string;
   formationId: string | null;
   status: string;
+  type: string;
   code: string;
+  formation: { id: string; name: string; category?: string } | null;
+  fullName: string;
+  birthDate: Date;
+  issuedAt: Date;
+  startDate: Date;
+  endDate: Date;
+  certificationScore: number | null;
+  certificationMention: string | null;
+  certificationObservations: string | null;
+  stageScore: number | null;
+  stageHours: number | null;
+  stageObservations: string | null;
   isLocked?: boolean;
 }
 
@@ -122,11 +135,33 @@ export async function GET(request: Request) {
       const isLocked = session ? !session.exam.showResults : false;
       const isPublic = (att.status === "VALIDATED" || att.status === "CLAIMED") && !isLocked;
 
+      // Whitelist explicite : le `...att` exposait les champs probants même
+      // sur une attestation verrouillée (scores, mention, sceau, clé et hash
+      // PDF, code réel). Seules les données d'affichage sortent de cette route.
       return {
-        ...att,
-        isLocked,
-        // Sécurité : Masquer le code officiel si l'attestation n'est pas encore prête/validée
+        id: att.id,
+        // Sécurité : masquer le code officiel si l'attestation n'est pas prête.
         code: isPublic ? att.code : "••••-••••-••••",
+        status: att.status,
+        type: att.type,
+        formation: att.formation,
+        fullName: att.fullName,
+        birthDate: att.birthDate,
+        issuedAt: att.issuedAt,
+        startDate: att.startDate,
+        endDate: att.endDate,
+        isLocked,
+        // Champs probants : uniquement sur un document déverrouillé.
+        ...(isLocked
+          ? {}
+          : {
+              certificationScore: att.certificationScore,
+              certificationMention: att.certificationMention,
+              certificationObservations: att.certificationObservations,
+              stageScore: att.stageScore,
+              stageHours: att.stageHours,
+              stageObservations: att.stageObservations,
+            }),
       };
     });
 

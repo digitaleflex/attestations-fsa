@@ -3,6 +3,7 @@ import { getAdminUser, getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { applyRateLimitByUser } from '@/lib/rate-limit';
 import { hasOpened, lockedPayload } from '@/lib/exams/time';
+import { canDraft } from '@/lib/exams/session-status';
 import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
@@ -69,6 +70,29 @@ async function ensureEligible(request: Request, examId: string, userId: string) 
     : enrollmentForbiddenResponse(eligibility);
 }
 
+/**
+ * Garde de statut de la session (vague 2 — F17). Une session soumise, expirée
+ * ou archivée ne peut plus avoir de brouillon lu/écrit. En revanche, l'absence
+ * de session reste autorisée : le POST peut créer un brouillon avant /start.
+ */
+async function ensureDraftSession(examId: string, userId: string) {
+  const session = await prisma.examSession.findFirst({
+    where: { examId, userId },
+    select: { status: true },
+  });
+  if (session && !canDraft(session.status)) {
+    return NextResponse.json(
+      {
+        error: "Brouillon indisponible : la session d'examen n'est plus en cours.",
+        code: "EXAM_SESSION_LOCKED",
+        status: session.status,
+      },
+      { status: 409 },
+    );
+  }
+  return null;
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -85,6 +109,9 @@ export async function POST(
     const { id: examId } = await params;
     const forbidden = await ensureEligible(request, examId, user.id);
     if (forbidden) return forbidden;
+
+    const sessionLock = await ensureDraftSession(examId, user.id);
+    if (sessionLock) return sessionLock;
 
     const body = await request.json();
     const { answers, timeRemaining, currentPart } = body;
@@ -135,6 +162,9 @@ export async function GET(
     const forbidden = await ensureEligible(request, examId, user.id);
     if (forbidden) return forbidden;
 
+    const sessionLock = await ensureDraftSession(examId, user.id);
+    if (sessionLock) return sessionLock;
+
     const draft = await loadDraft(examId, user.id);
 
     if (!draft) {
@@ -164,6 +194,9 @@ export async function DELETE(
     const { id: examId } = await params;
     const forbidden = await ensureEligible(request, examId, user.id);
     if (forbidden) return forbidden;
+
+    const sessionLock = await ensureDraftSession(examId, user.id);
+    if (sessionLock) return sessionLock;
 
     const deleted = await deleteDraft(examId, user.id);
 

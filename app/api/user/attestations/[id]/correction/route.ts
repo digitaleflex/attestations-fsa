@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { notifyAllAdmins } from "@/lib/notifications";
 
 export async function POST(
   request: Request,
@@ -52,8 +53,18 @@ export async function POST(
       }
     });
 
-    // TODO: Envoyer une notification aux admins ?
-    
+    // Notifier les administrateurs de la nouvelle demande (elle apparaît dans
+    // la file `/admin/corrections`). `notifyAllAdmins` absorbe ses propres
+    // erreurs : une panne de notification ne doit pas faire échouer la demande
+    // déjà enregistrée. Le message reste factuel et sans donnée personnelle.
+    await notifyAllAdmins({
+      type: "GENERAL",
+      title: "Nouvelle demande de correction d'attestation",
+      message:
+        "Un candidat a demandé la correction d'une donnée d'identité sur une attestation. La demande est en attente de traitement.",
+      link: "/admin/corrections",
+    });
+
     return NextResponse.json({
       message: "Demande de correction envoyée avec succès",
       id: reclamation.id

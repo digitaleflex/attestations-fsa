@@ -23,17 +23,17 @@ export default function VerifierQrPage() {
         <div className="mb-8 space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-brand-line/40 px-3 py-1.5 text-xs font-bold text-brand-muted">
             <ScanLine aria-hidden="true" className="h-3.5 w-3.5" />
-            État du service : scan désactivé
+            Vérification avec code pré-rempli
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-brand-ink md:text-5xl">Le scan QR n’est pas disponible</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-brand-ink md:text-5xl">Vérifiez votre attestation</h1>
           <p className="mx-auto max-w-md text-sm font-medium leading-7 text-brand-muted md:text-base">
-            La lecture du QR code est désactivée pour le moment. Vous pouvez toujours vérifier une attestation gratuitement avec son code unique.
+            Le QR code imprimé sur votre attestation ouvre directement la vérification avec le code pré-rempli.
           </p>
         </div>
 
         <div className="rounded-2xl border border-brand-line bg-brand-line/30 p-5 text-left">
-          <p className="text-xs font-bold text-brand-muted">Solution disponible</p>
-          <p className="mt-1 font-bold text-brand-ink">Saisissez le code imprimé sur l’attestation.</p>
+          <p className="text-xs font-bold text-brand-muted">Comment ça marche</p>
+          <p className="mt-1 font-bold text-brand-ink">Contrôlez le code affiché puis lancez la vérification.</p>
         </div>
 
         <div className="mt-7 flex flex-col items-center gap-3">

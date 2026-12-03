@@ -10,10 +10,12 @@ import {
   computePart1Score,
   createScoringSnapshot,
   isPassed,
-  isSubmittableStatus,
   round2,
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
+import { canSubmit } from '@/lib/exams/session-status';
+import { isGradesVisible } from '@/lib/exams/grades-visibility';
+import { createNotification, notifyAllAdmins } from '@/lib/notifications';
 import { issueExamAttestation } from '@/lib/attestations/issue';
 import {
   findMissingRequired,
@@ -31,6 +33,37 @@ const MAX_ANSWERS_BYTES = 1_000_000;
 const MAX_ANSWER_ENTRIES = 1_000;
 const MAX_TEXT_LENGTH = 20_000;
 const MAX_SELECTED_OPTIONS = 100;
+
+/**
+ * Refus d'émission lié à l'identité : le rattrapage post-vérification
+ * informera le candidat, aucune notification immédiate ici.
+ */
+function isIdentityBlock(error: string | undefined): boolean {
+  return (
+    error === 'IDENTITY_NOT_VERIFIED' ||
+    error?.startsWith('IDENTITY_NOT_VERIFIED') === true
+  );
+}
+
+/**
+ * Code de raison transmis aux admins — jamais le message technique brut :
+ * celui-ci peut contenir des chemins, des identifiants ou des données civiles.
+ */
+function attestationFailureReason(error: string | undefined): string {
+  if (!error) return 'UNKNOWN';
+  const value = error.toLowerCase();
+  if (value.includes('identity_not_verified')) return 'IDENTITY_NOT_VERIFIED';
+  if (value.includes('pdf')) return 'PDF_GENERATION';
+  if (value.includes('scellement') || value.includes('seal')) return 'SEAL';
+  if (value.includes('formation')) return 'FORMATION';
+  if (
+    value.includes('identité incomplète') ||
+    value.includes('identite incomplete')
+  ) {
+    return 'IDENTITY_INCOMPLETE';
+  }
+  return 'TECHNICAL';
+}
 
 type AnswerValue = string | string[];
 type AnswerMap = Record<string, AnswerValue>;
@@ -229,7 +262,13 @@ export async function POST(
 
     const existingSession = await prisma.examSession.findFirst({
       where: { examId, userId: user.id },
-      select: { id: true, startedAt: true, status: true, submittedAt: true },
+      select: {
+        id: true,
+        startedAt: true,
+        status: true,
+        submittedAt: true,
+        expiresAt: true,
+      },
     });
     if (!existingSession) {
       return NextResponse.json(
@@ -237,10 +276,9 @@ export async function POST(
         { status: 409 },
       );
     }
-    if (
-      !isSubmittableStatus(existingSession.status) ||
-      existingSession.submittedAt !== null
-    ) {
+    // Matrice de statuts partagée : `PENDING_REVIEW`/`GRADED`/`COMPLETED` et
+    // les statuts terminaux (`ARCHIVED`, `EXPIRED`) refusent la soumission.
+    if (!canSubmit(existingSession.status) || existingSession.submittedAt !== null) {
       return NextResponse.json({ error: 'Session déjà soumise' }, { status: 409 });
     }
 
@@ -309,14 +347,19 @@ export async function POST(
       );
     }
 
-    if (exam.duration > 0) {
-      const deadlineMs = existingSession.startedAt.getTime() + exam.duration * 1000;
-      if (Date.now() > deadlineMs + SUBMIT_GRACE_MS) {
-        return NextResponse.json(
-          { error: 'Temps écoulé : la durée de l\'examen est dépassée' },
-          { status: 400 },
-        );
-      }
+    // 2.1 — une seule source d'échéance : `ExamSession.expiresAt`, posée une
+    // fois pour toutes à `/start`. La durée COURANTE de l'examen ne doit pas
+    // pouvoir repousser (ni raccourcir) une limite déjà communiquée au
+    // candidat. Repli uniquement pour les sessions historiques sans expiresAt.
+    const storedDeadlineMs = existingSession.expiresAt?.getTime() ?? null;
+    const fallbackDeadlineMs =
+      existingSession.startedAt.getTime() + exam.duration * 1000;
+    const deadlineMs = storedDeadlineMs ?? fallbackDeadlineMs;
+    if (Number.isFinite(deadlineMs) && Date.now() > deadlineMs + SUBMIT_GRACE_MS) {
+      return NextResponse.json(
+        { error: 'Temps écoulé : la durée de l\'examen est dépassée' },
+        { status: 400 },
+      );
     }
 
     // Partie 1 : correction automatique SAUF dispense explicite par examen
@@ -391,6 +434,11 @@ export async function POST(
       },
     });
 
+    // 2.5 — l'échec d'émission n'est plus avalé dans un console.error. Une
+    // attestation non émise reste visible comme « en attente » pour le
+    // candidat et remontée aux admins, SAUF quand le refus est intentionnel
+    // (identité non vérifiée, attestation récupérée/révoquée).
+    let attestationPending = false;
     if (
       finalStatus === 'GRADED' &&
       isPassed(score.finalScore, exam.passingScore) &&
@@ -398,16 +446,41 @@ export async function POST(
       exam.formationId &&
       updatedSession?.id
     ) {
+      let issueResult: Awaited<ReturnType<typeof issueExamAttestation>> | undefined;
       try {
-        await issueExamAttestation(updatedSession.id);
-      } catch (attestationError) {
-        console.error('[ATTESTATION_ISSUE_ERROR]', attestationError);
+        issueResult = await issueExamAttestation(updatedSession.id);
+      } catch {
+        // Une panne d'émission ne doit jamais transformer une soumission
+        // acceptée en erreur : le rattrapage administratif reprendra la main.
+        issueResult = { created: false, error: 'TECHNICAL' };
+      }
+      const issueError = issueResult?.error;
+      if (issueError && !isIdentityBlock(issueError) && !issueResult?.skipped) {
+        attestationPending = true;
+        await createNotification({
+          userId: user.id,
+          type: 'GENERAL',
+          title: 'Attestation en attente',
+          message:
+            'Votre réussite est enregistrée. Votre attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.',
+          link: '/attestations',
+        });
+        await notifyAllAdmins({
+          type: 'GENERAL',
+          title: "Émission d'attestation en échec",
+          message: `L'émission de l'attestation a échoué pour une session réussie (${updatedSession.id}).`,
+          link: '/admin/attestations',
+          metadata: {
+            sessionId: updatedSession.id,
+            reason: attestationFailureReason(issueError),
+          },
+        });
       }
     }
 
     // `showResults=false` : même une soumission immédiatement corrigée
     // (QCM seul) ne révèle ni note ni pourcentage au candidat.
-    const gradesVisible = exam.showResults !== false;
+    const gradesVisible = isGradesVisible(finalStatus, exam.showResults);
     return NextResponse.json({
       message: 'Examen soumis avec succès',
       submissionId: updatedSession?.id,
@@ -418,6 +491,8 @@ export async function POST(
         : null,
       maxScore: snapshot.totalMax,
       status: finalStatus,
+      // Aucun message technique brut côté candidat : seulement ce drapeau.
+      ...(attestationPending ? { attestationPending: true } : {}),
     }, { status: 201 });
   } catch (error: unknown) {
     // #321 — le champ `details` renvoyait le message Prisma brut au candidat

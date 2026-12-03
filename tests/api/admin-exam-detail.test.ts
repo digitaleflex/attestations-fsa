@@ -5,6 +5,8 @@ const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   examUpdate: vi.fn(),
   examDelete: vi.fn(),
+  sessionFindFirst: vi.fn(),
+  partFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -14,6 +16,10 @@ vi.mock("@/lib/prisma", () => ({
       update: db.examUpdate,
       delete: db.examDelete,
     },
+    // Verrou F15 : le PATCH avec `parts` vérifie d'abord l'existence d'une
+    // session soumise, puis la structure figée du snapshot / des parties.
+    examSession: { findFirst: db.sessionFindFirst },
+    examPart: { findMany: db.partFindMany },
   },
 }));
 
@@ -67,6 +73,9 @@ beforeEach(() => {
   } as never);
   db.examUpdate.mockResolvedValue({ id: "exam-1", title: "Examen A" } as never);
   db.examDelete.mockResolvedValue({ id: "exam-1" } as never);
+  // Aucune copie soumise par défaut : les PATCH avec `parts` restent autorisés.
+  db.sessionFindFirst.mockResolvedValue(null as never);
+  db.partFindMany.mockResolvedValue([] as never);
 });
 
 describe("GET /api/admin/exams/[id] (#137)", () => {
@@ -157,6 +166,79 @@ describe("PATCH /api/admin/exams/[id] (#137)", () => {
     await callPatch({ title: "X", randomizeQuestions: true });
     const call = db.examUpdate.mock.calls[0][0];
     expect(call.data.randomizeQuestions).toBe(true);
+  });
+
+  it("F15 — 409 EXAM_PARTS_LOCKED sans écriture si une copie soumise existe et la structure change", async () => {
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      submittedAt: new Date("2026-09-01T10:00:00Z"),
+      answers: {
+        _customBareme: {
+          version: 1,
+          maxPart1: 30,
+          maxPart2: 0,
+          maxPart3: 0,
+          totalMax: 30,
+          parts: [
+            { order: 1, type: "QCM", points: 30, questionIds: [] },
+          ],
+        },
+      },
+    } as never);
+
+    const res = await callPatch({
+      title: "Barème modifié",
+      parts: [
+        { title: "QCM", type: "QCM", points: 50, order: 1, enabled: true, questions: [] },
+      ],
+    });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      code: "EXAM_PARTS_LOCKED",
+      message: "Les parties d'un examen déjà soumis ne peuvent pas être modifiées.",
+    });
+    // Aucun `deleteMany`/`create` imbriqué n'a atteint la base : l'update
+    // entier est refusé avant toute écriture.
+    expect(db.examUpdate).not.toHaveBeenCalled();
+    expect(deps.createAuditLog).not.toHaveBeenCalled();
+    expect(deps.revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("F15 — structure identique à celle figée → PATCH accepté (pas de faux positif)", async () => {
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      submittedAt: new Date("2026-09-01T10:00:00Z"),
+      answers: {
+        _customBareme: {
+          version: 1,
+          maxPart1: 30,
+          maxPart2: 0,
+          maxPart3: 0,
+          totalMax: 30,
+          parts: [
+            { order: 1, type: "QCM", points: 30, questionIds: [] },
+          ],
+        },
+      },
+    } as never);
+
+    const res = await callPatch({
+      title: "Titre inchangé dans sa structure",
+      parts: [
+        { title: "QCM", type: "QCM", points: 30, order: 1, enabled: true, questions: [] },
+      ],
+    });
+
+    expect(res.status).toBe(200);
+    expect(db.examUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("F15 — un PATCH sans `parts` ne consulte pas la garde de verrouillage", async () => {
+    await callPatch({ title: "Titre seul" });
+    expect(db.sessionFindFirst).not.toHaveBeenCalled();
+    expect(db.partFindMany).not.toHaveBeenCalled();
+    expect(db.examUpdate).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { notifyAllAdmins } from "@/lib/notifications";
 import { z } from "zod";
 
 // Seuls les champs d'identité verrouillés peuvent faire l'objet d'une demande
@@ -98,6 +99,18 @@ export async function POST(req: Request) {
         attestationId,
         status: "PENDING",
       },
+    });
+
+    // Notifier les administrateurs de la nouvelle demande (lien vers le
+    // domaine des attestations concernées par l'identité corrigée). Les
+    // erreurs de notification sont absorbées par `notifyAllAdmins` : la
+    // demande du candidat reste créée et la réponse au candidat inchangée.
+    await notifyAllAdmins({
+      type: "GENERAL",
+      title: "Nouvelle demande de correction de profil",
+      message:
+        "Un candidat a demandé la correction d'une donnée d'identité de son profil. La demande est en attente de traitement.",
+      link: "/admin/attestations",
     });
 
     return NextResponse.json({

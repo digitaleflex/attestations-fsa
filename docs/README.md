@@ -96,7 +96,7 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 | 📝 Gestion des Examens | 90% | ✅ Complet | [docs/exam-management/01-creation-examens.md](exam-management/01-creation-examens.md) |
 | 📜 Gestion des Attestations | % hérité d'avril 2026, non recalculé — à vérifier | ⚠️ À vérifier (CI présente, pas de staging ; Sentry supprimé ; uptime externe : TODO humain) | [docs/attestation-management/01-creation-attestations.md](attestation-management/01-creation-attestations.md) |
 | ⏳ Waitlist d'inscription | — | 🗑️ Retiré (2026-06-22, `960852f`) | Module supprimé du produit : aucun modèle Prisma, aucune page, aucune API. |
-| 🎓 Résultats & Transcripts | 80% | ✅ Complet | [docs/results-transcripts/01-consultation-resultats.md](results-transcripts/01-consultation-resultats.md) |
+| 🎓 Résultats & relevés | — | ⚠️ Partiel : consultation des résultats disponible ; relevé de notes non livré (décision D5, retrait des placeholders) | [docs/results-transcripts/01-consultation-resultats.md](results-transcripts/01-consultation-resultats.md) |
 | ✏️ Demandes de Correction | 80% | ✅ Complet | Permet aux candidats de modifier leurs données personnelles d'identité sous validation admin. |
 | 💼 Gestion des Stages | 75% | ⚠️ Améliorable | [docs/internship-management/01-demandes-stage.md](internship-management/01-demandes-stage.md) |
 | 📚 Ressources pédagogiques | — | 🗑️ Retiré (2026-06-22, `960852f`) + docs supprimées (#67) | Module supprimé du produit. |
