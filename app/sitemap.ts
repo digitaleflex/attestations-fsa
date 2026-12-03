@@ -5,9 +5,12 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://fsa.eurin.tech";
 const routes: string[] = [
   "/",
   "/formations",
+  "/formations/inscription",
   "/examens",
   "/demande-stage",
+  "/signalement",
   "/contact",
+  "/inscription",
   "/faq",
   "/verifier",
   "/legal/confidentialite",

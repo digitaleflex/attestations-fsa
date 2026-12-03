@@ -58,9 +58,10 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5">
                 {[
                   { label: 'Accueil', href: '/' },
-                  { label: 'Nos Formations', href: '/formations' },
+                  { label: 'Nos formations', href: '/formations' },
+                  { label: 'Préinscription', href: '/formations/inscription' },
                   { label: 'Examens', href: '/examens' },
-                  { label: 'Demande de Stage', href: '/demande-stage' },
+                  { label: 'Demande de stage', href: '/demande-stage' },
                   { label: 'Contact', href: '/contact' }
                 ].map((item) => (
                   <li key={item.label}>
@@ -78,8 +79,8 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5">
                 {[
                   { label: 'Centre d\'aide (FAQ)', href: '/faq' },
-                  { label: 'Vérifier un Certificat', href: '/verifier' },
-                  { label: 'Signaler un Problème', href: '/signalement' }
+                  { label: 'Vérifier une attestation', href: '/verifier' },
+                  { label: 'Signaler un problème', href: '/signalement' }
                 ].map((item) => (
                   <li key={item.label}>
                     <Link href={item.href} className="group inline-flex min-h-11 items-center text-xs leading-5 text-brand-muted transition-colors hover:text-brand sm:text-sm">
