@@ -5,12 +5,16 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  FileText, Download, Search, Filter, X, QrCode, Eye, 
-  Share2, ChevronRight, Clock, Lock, AlertCircle, Send, 
-  CheckCircle, ClipboardList, Loader2, Award, FileSpreadsheet, BarChart3, RefreshCw
+import {
+  FileText, Download, Search, Filter, X, QrCode, Eye,
+  ChevronRight, Clock, Lock, AlertCircle, Send,
+  CheckCircle, Loader2, Award, RefreshCw
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  attestationStatusLabel,
+  type StatusTone,
+} from "@/lib/candidate/status-labels";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -114,27 +118,22 @@ export default function CandidateAttestationsPage() {
     return matchSearch && matchStatus && matchType;
   });
 
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case "VALIDATED": return "bg-emerald-100 text-emerald-700 border-emerald-200";
-      case "CLAIMED": return "bg-blue-100 text-blue-700 border-blue-200";
-      case "REJECTED":
-      case "REVOKED": return "bg-rose-100 text-rose-700 border-rose-200";
-      case "PENDING": return "bg-amber-100 text-amber-700 border-amber-200";
-      default: return "bg-slate-100 text-slate-700 border-slate-200";
-    }
+  const STATUS_TONE: Record<StatusTone, string> = {
+    positive: "bg-emerald-100 text-emerald-700",
+    negative: "bg-rose-100 text-rose-700",
+    warning: "bg-amber-100 text-amber-700",
+    info: "bg-blue-100 text-blue-700",
+    neutral: "bg-slate-100 text-slate-700",
   };
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "VALIDATED": return "Validée";
-      case "CLAIMED": return "Récupérée";
-      case "REJECTED": return "Refusée";
-      case "REVOKED": return "Révoquée";
-      case "PENDING": return "En validation";
-      default: return status;
-    }
-  };
+  // Le serveur ne compte pas `REVOKED` dans `stats.rejected` : le compteur
+  // « Rejetées » est calculé sur les documents affichés, sans sous-compter.
+  const allAttestations = (data?.attestations as CandidateAttestation[] | undefined) ?? [];
+  const rejectedCount = data?.attestations
+    ? allAttestations.filter(
+        (att) => att.status === "REJECTED" || att.status === "REVOKED",
+      ).length
+    : (data?.stats?.rejected ?? 0);
 
   if (isLoading) {
     return (
@@ -199,20 +198,25 @@ export default function CandidateAttestationsPage() {
 
   return (
     <div className="space-y-8 pb-20">
-      <Tabs defaultValue="attestations" className="w-full">
-        <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-2xl bg-slate-100/50 p-1.5 sm:h-11 sm:grid-cols-3">
-          <TabsTrigger value="attestations" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
-            <Award className="w-4 h-4 mr-2" /> Mes attestations
-          </TabsTrigger>
-          <TabsTrigger value="releves" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
-            <FileSpreadsheet className="w-4 h-4 mr-2" /> Mes Relevés de Notes
-          </TabsTrigger>
-          <TabsTrigger value="resultats" className="rounded-xl font-bold py-3 text-sm sm:text-base data-[state=active]:shadow-md">
-            <BarChart3 className="w-4 h-4 mr-2" /> Détail de mes Résultats
-          </TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="attestations" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+            Mes attestations
+          </h1>
+          <p className="text-slate-600 text-sm font-medium mt-1">
+            Consultez et téléchargez vos documents officiels.
+          </p>
+        </div>
+        <Link
+          href="/results"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline"
+        >
+          Voir mes résultats
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </header>
+
+      <div className="space-y-6">
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200">
@@ -220,16 +224,16 @@ export default function CandidateAttestationsPage() {
                 <p className="text-3xl font-bold text-slate-800 tracking-tight">{data?.stats?.total || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-emerald-500">
-                <p className="text-sm text-slate-500 font-medium">Validées</p>
+                <p className="text-sm text-slate-500 font-medium">{attestationStatusLabel("VALIDATED").label}s</p>
                 <p className="text-3xl font-bold text-emerald-600 tracking-tight">{data?.stats?.validated || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-amber-500">
-                <p className="text-sm text-slate-500 font-medium">En attente</p>
+                <p className="text-sm text-slate-500 font-medium">{attestationStatusLabel("PENDING").label}</p>
                 <p className="text-3xl font-bold text-amber-600 tracking-tight">{data?.stats?.pending || 0}</p>
               </Card>
               <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500">
                 <p className="text-sm text-slate-500 font-medium">Rejetées</p>
-                <p className="text-3xl font-bold text-rose-600 tracking-tight">{data?.stats?.rejected || 0}</p>
+                <p className="text-3xl font-bold text-rose-600 tracking-tight">{rejectedCount}</p>
               </Card>
             </div>
 
@@ -255,11 +259,11 @@ export default function CandidateAttestationsPage() {
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="all">Tous les statuts</SelectItem>
-                    <SelectItem value="VALIDATED">Validée</SelectItem>
-                    <SelectItem value="CLAIMED">Récupérée</SelectItem>
-                    <SelectItem value="PENDING">En validation</SelectItem>
-                    <SelectItem value="REJECTED">Refusée</SelectItem>
-                    <SelectItem value="REVOKED">Révoquée</SelectItem>
+                    {(["VALIDATED", "CLAIMED", "PENDING", "REJECTED", "REVOKED"] as const).map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {attestationStatusLabel(status).label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -323,7 +327,9 @@ export default function CandidateAttestationsPage() {
               )
             ) : (
               <div className="grid grid-cols-1 gap-6">
-                {filteredAttestations?.map((att) => (
+                {filteredAttestations?.map((att) => {
+                  const status = attestationStatusLabel(att.status, { locked: att.isLocked });
+                  return (
                   <Card key={att.id} className="p-6 bg-white shadow-none overflow-hidden border border-slate-200 rounded-xl group">
                     <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
                       <div className="flex items-start gap-5 flex-1 min-w-0 w-full">
@@ -335,17 +341,15 @@ export default function CandidateAttestationsPage() {
                             <h3 className="font-bold text-slate-900 text-lg leading-tight truncate" title={att.fullName}>
                               {att.fullName}
                             </h3>
-                            <Badge className={`${att.isLocked ? "bg-slate-100 text-slate-500" : getStatusBadgeColor(att.status)} text-xs font-bold px-2.5 py-1 border-none rounded-lg`}>
-                              {att.isLocked ? (
-                                <span className="flex items-center gap-1.5">
-                                  <Lock className="w-3 h-3" /> Délibération en cours
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-1.5">
-                                  {att.status === "CLAIMED" && <CheckCircle className="w-3 h-3" />}
-                                  {getStatusLabel(att.status)}
-                                </span>
-                              )}
+                            <Badge className={cn("text-xs font-bold px-2.5 py-1 border-none rounded-lg", STATUS_TONE[status.tone])}>
+                              <span className="flex items-center gap-1.5">
+                                {att.isLocked ? (
+                                  <Lock className="w-3 h-3" aria-hidden="true" />
+                                ) : att.status === "CLAIMED" ? (
+                                  <CheckCircle className="w-3 h-3" aria-hidden="true" />
+                                ) : null}
+                                {status.label}
+                              </span>
                             </Badge>
                           </div>
                           <p className="text-sm font-semibold text-slate-600 mb-3">
@@ -402,7 +406,7 @@ export default function CandidateAttestationsPage() {
                             onClick={(e) => {
                               if (att.isLocked) {
                                 e.preventDefault();
-                                toast.warning("🔒 Cette attestation sera disponible après la délibération finale.");
+                                toast.warning("Cette attestation sera disponible après la délibération finale.");
                               }
                             }}
                             className="w-full gap-2 rounded-xl h-12 sm:h-11 shadow-sm font-bold border-slate-200"
@@ -422,7 +426,7 @@ export default function CandidateAttestationsPage() {
                             className="h-12 w-12 sm:h-11 sm:w-11 rounded-xl shadow-sm border-slate-200"
                             onClick={() => {
                               if (att.isLocked) {
-                                toast.warning("🔒 Le partage sera activé après la délibération.");
+                                toast.warning("Le partage sera activé après la délibération.");
                                 return;
                               }
                               setSelectedAttestation(att);
@@ -448,7 +452,7 @@ export default function CandidateAttestationsPage() {
                             className={`h-12 w-12 sm:h-11 sm:w-11 rounded-xl shadow-sm border-slate-200 ${downloading === att.code ? 'border-emerald-200 bg-emerald-50' : ''} ${att.status === "CLAIMED" ? "border-blue-200 bg-blue-50 text-blue-600" : ""}`}
                             onClick={() => {
                               if (att.isLocked) {
-                                toast.warning("🔒 Le téléchargement sera disponible après la délibération.");
+                                toast.warning("Le téléchargement sera disponible après la délibération.");
                                 return;
                               }
                               if (att.status === "CLAIMED") {
@@ -478,45 +482,14 @@ export default function CandidateAttestationsPage() {
                       </div>
                     </div>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             )}
-        </TabsContent>
 
-        <TabsContent value="releves" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="p-12 border border-slate-200 shadow-none rounded-xl bg-brand/5 flex flex-col items-center text-center">
-            <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
-              <FileSpreadsheet className="w-12 h-12 text-brand" />
-            </div>
-            <h3 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Mes Relevés de Notes</h3>
-            <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto mb-10">
-              Retrouvez ici tous vos relevés de notes détaillés par module pour chaque session d'examen.
-            </p>
-            <Link href="/exams">
-              <Button className="bg-brand hover:bg-brand-dark text-white rounded-xl h-14 px-10 font-bold text-xs gap-3">
-                Accéder à mes épreuves <ChevronRight className="w-4 h-4" />
-              </Button>
-            </Link>
-          </Card>
-        </TabsContent>
 
-        <TabsContent value="resultats" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="p-12 border border-slate-200 shadow-none rounded-xl bg-brand/5 flex flex-col items-center text-center">
-            <div className="w-24 h-24 rounded-xl bg-brand/10 flex items-center justify-center mb-6">
-              <BarChart3 className="w-12 h-12 text-brand" />
-            </div>
-            <h3 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Détail de mes Résultats</h3>
-            <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto mb-10">
-              Consultez vos statistiques, votre progression et le détail de vos performances aux épreuves.
-            </p>
-            <Link href="/exams">
-              <Button className="bg-brand hover:bg-brand-dark text-white rounded-xl h-14 px-10 font-bold text-xs gap-3">
-                Voir mes statistiques <ChevronRight className="w-4 h-4" />
-              </Button>
-            </Link>
-          </Card>
-        </TabsContent>
-      </Tabs>
+
+      </div>
 
       {/* QR Code Dialog */}
       <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>

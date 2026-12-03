@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
   userFindUnique: vi.fn(),
+  sessionFindFirst: vi.fn(),
 }));
 
 const deps = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
     user: { findUnique: db.userFindUnique },
+    examSession: { findFirst: db.sessionFindFirst },
   },
 }));
 vi.mock("@/lib/auth", () => ({
@@ -67,6 +69,8 @@ beforeEach(() => {
   });
   db.enrollmentFindUnique.mockResolvedValue(null);
   db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" });
+  // Aucune session en cours : la garde de statut ne bloque pas ces scénarios.
+  db.sessionFindFirst.mockResolvedValue(null);
   deps.saveDraft.mockResolvedValue(true);
   deps.loadDraft.mockResolvedValue({ answers: {} });
 });

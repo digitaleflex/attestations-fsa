@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     question: "Comment passer un examen en ligne ?",
-    answer: "Créez votre compte, accédez à votre espace personnel et sélectionnez l'examen disponible. Vous pourrez répondre aux questions directement en ligne et recevoir vos résultats immédiatement après la soumission.",
+    answer: "Créez votre compte, accédez à votre espace personnel et sélectionnez l'examen disponible. Vous pourrez répondre aux questions directement en ligne. Les notes sont publiées selon les règles de l'établissement et les paramètres de l'épreuve : elles ne sont pas nécessairement disponibles immédiatement après la soumission.",
   },
   {
     question: "Comment vérifier l'authenticité d'une attestation ?",
@@ -21,7 +21,7 @@ const faqs = [
   },
   {
     question: "Combien de temps faut-il pour recevoir mon attestation ?",
-    answer: "Une fois votre examen réussi, votre attestation est générée après validation de votre dossier et disponible dans votre espace personnel. Elle est vérifiable grâce à son code unique.",
+    answer: "Après la réussite d'un examen officiel et la vérification de votre identité, l'attestation est délivrée automatiquement lors de la soumission ou de la correction de l'épreuve. Elle est disponible dans votre espace personnel et vérifiable grâce à son code unique.",
   },
   {
     question: "Que faire si mon code est indiqué comme invalide ?",
@@ -29,7 +29,7 @@ const faqs = [
   },
   {
     question: "Puis-je partager mon attestation sur les réseaux sociaux ?",
-    answer: "Oui ! Vous pouvez partager votre réussite sur LinkedIn, WhatsApp, Facebook ou X en un clic.",
+    answer: "Vous pouvez communiquer le code de vérification de votre attestation à un tiers (employeur, recruteur). La plateforme ne propose pas de bouton de partage vers les réseaux sociaux.",
   },
   {
     question: "Le service de vérification est-il gratuit ?",
@@ -37,7 +37,7 @@ const faqs = [
   },
   {
     question: "Mes données personnelles sont-elles protégées ?",
-    answer: "Absolument. Seules les informations essentielles (Nom, Prénom, Formation, Date) sont affichées lors d'une vérification. Aucune donnée sensible (email, téléphone, adresse) n'est accessible publiquement.",
+    answer: "Lors d'une vérification, les informations publiées sont le code de l'attestation, le nom du titulaire, le type, le statut, les dates de validité et d'émission, la formation, le score et les données de preuve (scellement et PDF). Aucune donnée sensible (email, téléphone, adresse, date et lieu de naissance) n'est accessible publiquement.",
   },
   {
     question: "Quels types de certifications puis-je obtenir ?",

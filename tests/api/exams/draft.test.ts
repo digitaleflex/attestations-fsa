@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
   userFindUnique: vi.fn(),
+  sessionFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -11,6 +12,7 @@ vi.mock("@/lib/prisma", () => ({
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
     user: { findUnique: db.userFindUnique },
+    examSession: { findFirst: db.sessionFindFirst },
   },
 }));
 
@@ -63,6 +65,8 @@ describe("POST /api/exams/[id]/draft", () => {
       scheduledAt: new Date(Date.now() - 60_000),
     } as never);
     db.enrollmentFindUnique.mockResolvedValue(null as never);
+    // Garde de statut (vague 2) : aucune session en cours par défaut.
+    db.sessionFindFirst.mockResolvedValue(null as never);
   });
 
   it("rejette sans authentification", async () => {
@@ -100,6 +104,8 @@ describe("GET /api/exams/[id]/draft", () => {
       scheduledAt: new Date(Date.now() - 60_000),
     } as never);
     db.enrollmentFindUnique.mockResolvedValue(null as never);
+    // Garde de statut (vague 2) : aucune session en cours par défaut.
+    db.sessionFindFirst.mockResolvedValue(null as never);
   });
 
   it("retourne un brouillon existant", async () => {
@@ -130,6 +136,8 @@ describe("DELETE /api/exams/[id]/draft", () => {
       scheduledAt: new Date(Date.now() - 60_000),
     } as never);
     db.enrollmentFindUnique.mockResolvedValue(null as never);
+    // Garde de statut (vague 2) : aucune session en cours par défaut.
+    db.sessionFindFirst.mockResolvedValue(null as never);
   });
 
   it("supprime le brouillon", async () => {
@@ -138,5 +146,62 @@ describe("DELETE /api/exams/[id]/draft", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.deleted).toBe(true);
+  });
+});
+
+describe("garde de statut de la session sur le brouillon (vague 2 — F14)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.enrollmentFindUnique.mockResolvedValue(null as never);
+    db.sessionFindFirst.mockResolvedValue(null as never);
+  });
+
+  it.each(["ARCHIVED", "EXPIRED"] as const)(
+    "une session %s refuse GET/POST/DELETE avec 409 EXAM_SESSION_LOCKED",
+    async (status) => {
+      db.examFindUnique.mockResolvedValue({
+        id: "exam-1",
+        type: "MOCK",
+        status: "PUBLISHED",
+        scheduledAt: new Date(Date.now() - 60_000),
+      } as never);
+      db.sessionFindFirst.mockResolvedValue({ id: "session-1", status } as never);
+      mockGetUser.mockResolvedValue({ id: "user-1", role: "user" });
+
+      for (const [method, call] of [
+        ["GET", () => GET(buildRequest(), buildParams("exam-1"))],
+        ["POST", () => POST(buildRequest({ answers: { q1: "A" } }), buildParams("exam-1"))],
+        ["DELETE", () => DELETE(buildRequest(), buildParams("exam-1"))],
+      ] as const) {
+        const res = await call();
+        expect(res.status, method).toBe(409);
+        expect((await res.json()).code).toBe("EXAM_SESSION_LOCKED");
+      }
+      expect(mockSave).not.toHaveBeenCalled();
+      expect(mockLoad).not.toHaveBeenCalled();
+      expect(mockDelete).not.toHaveBeenCalled();
+    },
+  );
+
+  it("une session IN_PROGRESS autorise toujours la lecture/écriture du brouillon", async () => {
+    db.examFindUnique.mockResolvedValue({
+      id: "exam-1",
+      type: "MOCK",
+      status: "PUBLISHED",
+      scheduledAt: new Date(Date.now() - 60_000),
+    } as never);
+    db.sessionFindFirst.mockResolvedValue({ id: "session-1", status: "IN_PROGRESS" } as never);
+    mockGetUser.mockResolvedValue({ id: "user-1", role: "user" });
+    mockSave.mockResolvedValue(true);
+
+    const res = await POST(
+      buildRequest({ answers: { q1: "A" }, timeRemaining: 3000, currentPart: 1 }),
+      buildParams("exam-1"),
+    );
+    expect(res.status).toBe(200);
+    expect(db.sessionFindFirst).toHaveBeenCalledWith({
+      where: { examId: "exam-1", userId: "user-1" },
+      select: { status: true },
+    });
   });
 });

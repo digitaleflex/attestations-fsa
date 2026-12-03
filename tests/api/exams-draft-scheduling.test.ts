@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   examFindUnique: vi.fn(),
   enrollmentFindUnique: vi.fn(),
   userFindUnique: vi.fn(),
+  sessionFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -22,6 +23,7 @@ vi.mock("@/lib/prisma", () => ({
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
     user: { findUnique: db.userFindUnique },
+    examSession: { findFirst: db.sessionFindFirst },
   },
 }));
 
@@ -101,6 +103,8 @@ beforeEach(() => {
   } as never);
   // Identité vérifiée par défaut (même raison).
   db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
+  // Session ouverte par défaut : la garde de statut est testée séparément.
+  db.sessionFindFirst.mockResolvedValue(null as never);
   deps.saveDraft.mockResolvedValue(true as never);
   deps.loadDraft.mockResolvedValue({ answers: { q1: "o1" } } as never);
   deps.deleteDraft.mockResolvedValue(true as never);
@@ -196,4 +200,23 @@ describe("draft — fonctionnement après ouverture", () => {
     expect(res.status).toBe(404);
     expect(deps.saveDraft).not.toHaveBeenCalled();
   });
+});
+
+describe("draft — statut de session terminal (vague 2 — F14)", () => {
+  it.each(["ARCHIVED", "EXPIRED"] as const)(
+    "un examen ouvert mais une session %s refuse tout brouillon (409)",
+    async (status) => {
+      db.examFindUnique.mockResolvedValue(openExam() as never);
+      db.sessionFindFirst.mockResolvedValue({ id: "session-1", status } as never);
+
+      for (const method of ["GET", "POST", "DELETE"] as const) {
+        const res = await callDraft(method);
+        expect(res.status, method).toBe(409);
+        expect((await res.json()).code).toBe("EXAM_SESSION_LOCKED");
+      }
+      expect(deps.saveDraft).not.toHaveBeenCalled();
+      expect(deps.loadDraft).not.toHaveBeenCalled();
+      expect(deps.deleteDraft).not.toHaveBeenCalled();
+    },
+  );
 });

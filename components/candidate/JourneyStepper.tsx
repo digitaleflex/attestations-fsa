@@ -3,6 +3,10 @@
 import { CheckCircle2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { JourneyState, JourneyStep } from "@/lib/candidate/dashboard";
+import {
+  attestationStatusLabel,
+  examSessionStatusLabel,
+} from "@/lib/candidate/status-labels";
 
 const STATE_STYLE: Record<JourneyState, { circle: string; label: string }> = {
   done: {
@@ -35,6 +39,28 @@ const STATE_NAME: Record<JourneyState, string> = {
   pending: "en attente",
 };
 
+/** Libellés du glossaire candidat pour les étapes portant un nom métier. */
+const GLOSSARY_LABEL: Partial<Record<JourneyStep["id"], string>> = {
+  exam: "Examen",
+  result: "Résultat",
+  attestation: "Attestation",
+};
+
+/**
+ * Les états affichés sous une étape sont ceux de la table partagée ; les
+ * indications qui ne sont pas des statuts (« Ouvert », « Session annoncée »)
+ * restent telles quelles.
+ */
+function statusHint(step: JourneyStep): string | undefined {
+  if (!step.hint) return undefined;
+  if (step.state === "current") {
+    if (step.id === "exam") return examSessionStatusLabel("IN_PROGRESS").label;
+    if (step.id === "result") return examSessionStatusLabel("PENDING_REVIEW").label;
+    if (step.id === "attestation") return attestationStatusLabel("PENDING").label;
+  }
+  return step.hint;
+}
+
 /**
  * Parcours candidat : cinq étapes visibles en entier, y compris à 390 px.
  * Chaque état est fourni par les données métier (`buildJourney`) : le
@@ -59,11 +85,13 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
       <ol className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-5 min-[360px]:gap-1 sm:gap-2">
         {steps.map((step, i) => {
           const style = STATE_STYLE[step.state];
+          const label = GLOSSARY_LABEL[step.id] ?? step.label;
+          const hint = statusHint(step);
           return (
             <li
               key={step.id}
               className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-              aria-label={`${step.label} : ${STATE_NAME[step.state]}`}
+              aria-label={`${label} : ${STATE_NAME[step.state]}`}
             >
               <span
                 className={cn(
@@ -81,11 +109,11 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
                 )}
               </span>
               <span className={cn("text-xs font-semibold leading-tight", style.label)}>
-                {step.label}
+                {label}
               </span>
-              {step.hint && (
+              {hint && (
                 <span className="text-xs leading-tight text-slate-600 dark:text-slate-400">
-                  {step.hint}
+                  {hint}
                 </span>
               )}
             </li>

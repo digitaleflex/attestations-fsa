@@ -22,6 +22,7 @@ import {
   ScoreProgressBar,
 } from "@/components/CandidateStates";
 import { cn } from "@/lib/utils";
+import { examSessionStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 
 interface ExamResult {
   id: string;
@@ -63,6 +64,22 @@ interface ResultsResponse {
     bestScore: number;
   };
 }
+
+const STATUS_TONE: Record<StatusTone, string> = {
+  positive: "bg-emerald-50 text-emerald-700",
+  negative: "bg-rose-50 text-rose-700",
+  warning: "bg-amber-50 text-amber-700",
+  info: "bg-blue-50 text-blue-700",
+  neutral: "bg-slate-100 text-slate-600",
+};
+
+const TEXT_TONE: Record<StatusTone, string> = {
+  positive: "text-emerald-700",
+  negative: "text-rose-700",
+  warning: "text-amber-700",
+  info: "text-blue-700",
+  neutral: "text-slate-600",
+};
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -203,6 +220,7 @@ export default function UserResultsPage() {
           ) : (
             <div className="space-y-4">
               {results.map((result) => {
+                const session = examSessionStatusLabel(result.status);
                 const isGraded =
                   result.status === "GRADED" || result.status === "COMPLETED";
                 const gradesVisible = isGraded && result.showResults !== false;
@@ -269,23 +287,16 @@ export default function UserResultsPage() {
                             <Badge
                               className={cn(
                                 "rounded-full border-none text-xs font-bold",
-                                !isGraded
-                                  ? "bg-amber-50 text-amber-700"
-                                  : !gradesVisible
-                                    ? "bg-slate-100 text-slate-600"
-                                    : passed
-                                      ? "bg-emerald-50 text-emerald-700"
-                                      : "bg-rose-50 text-rose-700",
+                                STATUS_TONE[session.tone],
                               )}
                             >
-                              {!isGraded
-                                ? "En correction"
-                                : !gradesVisible
-                                  ? "Notes masquées"
-                                  : passed
-                                    ? "Réussi"
-                                    : "Échoué"}
+                              {session.label}
                             </Badge>
+                            {gradesVisible && (
+                              <span className={cn("text-xs font-bold", passed ? TEXT_TONE.positive : TEXT_TONE.negative)}>
+                                {passed ? "Réussi" : "Échoué"}
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs font-semibold text-slate-500 mt-1 flex items-center gap-1.5">
                             <Clock className="w-3 h-3" aria-hidden="true" />
@@ -314,8 +325,8 @@ export default function UserResultsPage() {
                               Notes masquées
                             </p>
                           ) : (
-                            <p className="text-sm font-bold text-amber-600">
-                              En attente
+                            <p className={cn("text-sm font-bold", TEXT_TONE[session.tone])}>
+                              {session.label}
                             </p>
                           )}
                         </div>

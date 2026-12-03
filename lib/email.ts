@@ -228,6 +228,7 @@ export const emailService = {
     score: number,
     isSuccess: boolean,
     examType: "OFFICIAL" | "MOCK" = "OFFICIAL",
+    attestationGenerated = false,
   ) {
     try {
       const isMock = examType === "MOCK";
@@ -285,11 +286,20 @@ export const emailService = {
                       </a>
                     </div>
                     `
-                    : `
+                    : attestationGenerated
+                    ? `
                     <p>Votre attestation de réussite a été générée automatiquement. Vous pouvez la télécharger dès maintenant depuis votre tableau de bord.</p>
                     <div style="text-align: center; margin-top: 32px;">
                       <a href="${APP_URL}/results" style="display: inline-block; padding: 16px 32px; background-color: #10b981; color: white; text-decoration: none; font-weight: bold; border-radius: 12px; shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);">
                         Télécharger mon attestation
+                      </a>
+                    </div>
+                  `
+                    : `
+                    <p>Votre réussite est enregistrée. L'attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.</p>
+                    <div style="text-align: center; margin-top: 32px;">
+                      <a href="${APP_URL}/results" style="display: inline-block; padding: 16px 32px; background-color: #6366f1; color: white; text-decoration: none; font-weight: bold; border-radius: 12px;">
+                        Voir mes résultats
                       </a>
                     </div>
                   `

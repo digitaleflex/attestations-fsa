@@ -255,3 +255,77 @@ describe("POST /api/exams/[id]/submit — session reprise après ouverture", () 
     expect(res.status).toBe(409);
   });
 });
+
+describe("POST /api/exams/[id]/submit — une seule source d'échéance (vague 2 — 2.1)", () => {
+  it("une modification de `duration` après /start ne change PAS la date limite (expiresAt figée)", async () => {
+    // /start a posé expiresAt = startedAt + 3600 s. L'admin réduit ensuite la
+    // duration courante à 1 s : le recalcul startedAt + exam.duration aurait
+    // refusé à tort une soumission encore dans le délai communiqué.
+    db.examFindUnique.mockResolvedValue(openExam({ duration: 1 }) as never);
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      startedAt: new Date(Date.now() - 600_000),
+      status: "IN_PROGRESS",
+      submittedAt: null,
+      expiresAt: new Date(Date.now() + 1_800_000),
+    } as never);
+
+    const res = await callSubmit();
+
+    expect(res.status).toBe(201);
+    expect(db.sessionUpdateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("une expiresAt dépassée de plus de la grâce refuse malgré une duration rallongée", async () => {
+    db.examFindUnique.mockResolvedValue(openExam({ duration: 86_400 }) as never);
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      startedAt: new Date(Date.now() - 3_600_000),
+      status: "IN_PROGRESS",
+      submittedAt: null,
+      expiresAt: new Date(Date.now() - 120_000),
+    } as never);
+
+    const res = await callSubmit();
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Temps écoulé");
+    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("la grâce de 60 s reste applicable après expiresAt", async () => {
+    db.examFindUnique.mockResolvedValue(openExam({ duration: 1 }) as never);
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      startedAt: new Date(Date.now() - 3_600_000),
+      status: "IN_PROGRESS",
+      submittedAt: null,
+      expiresAt: new Date(Date.now() - 30_000),
+    } as never);
+
+    const res = await callSubmit();
+
+    expect(res.status).toBe(201);
+  });
+});
+
+describe("POST /api/exams/[id]/submit — garde de statut partagée (vague 2 — 2.2)", () => {
+  it.each(["PENDING_REVIEW", "GRADED", "COMPLETED", "ARCHIVED", "EXPIRED"] as const)(
+    "refuse une session %s sans écriture",
+    async (status) => {
+      db.sessionFindFirst.mockResolvedValue({
+        id: "session-1",
+        startedAt: new Date(Date.now() - 60_000),
+        status,
+        submittedAt: status === "PENDING_REVIEW" || status === "GRADED" || status === "COMPLETED" ? new Date() : null,
+        expiresAt: new Date(Date.now() + 1_800_000),
+      } as never);
+
+      const res = await callSubmit();
+
+      expect(res.status).toBe(409);
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+      expect(deps.issueExamAttestation).not.toHaveBeenCalled();
+    },
+  );
+});

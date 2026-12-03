@@ -140,7 +140,8 @@ export default function AdminSubmissionDetailPage() {
   const [part3Score, setPart3Score] = useState("");
   // Notes par partie RÉELLE (A, B, C, D…), clé = `order` de l'ExamPart.
   const [partScores, setPartScores] = useState<Record<string, string>>({});
-  const [internshipScore, setInternshipScore] = useState("0");
+  // Chaîne vide = sentinelle « non noté » : aucun 0 implicite dans le payload.
+  const [internshipScore, setInternshipScore] = useState("");
   const [observations, setObservations] = useState("");
 
   const applyScores = useCallback((data: Submission) => {
@@ -164,7 +165,7 @@ export default function AdminSubmissionDetailPage() {
             : "";
     }
     setPartScores(next);
-    setInternshipScore(String(data.internshipScore ?? 0));
+    setInternshipScore(data.internshipScore == null ? "" : String(data.internshipScore));
     setObservations(data.observations ?? "");
   }, []);
 
@@ -195,8 +196,9 @@ export default function AdminSubmissionDetailPage() {
       const payload: Record<string, unknown> = {
         observations: observations || null,
       };
-      if (submission.exam.internshipEnabled) {
-        payload.internshipScore = Number(internshipScore) || 0;
+      if (submission.exam.internshipEnabled && internshipScore !== "") {
+        // Pas de `|| 0` : une note non saisie reste absente de la requête.
+        payload.internshipScore = Number(internshipScore);
       }
       if (submission.exam.parts.length > 0) {
         // Examen à parties réelles (A–D) : on envoie une note PAR PARTIE.

@@ -23,21 +23,16 @@ function sealedAttestation() {
     instructor: "FSA",
     formation: { name: "Pisciculture", category: "AGRICULTURE" },
   };
+  // La production émet désormais en v2 : la fixture doit porter le même
+  // snapshot que `issue.ts` (via `attestationSealPayload`), sinon un test
+  // « vert » ne prouverait que la compatibilité historique v1.
   const seal = sealCertificate(
-    {
-      code: base.code,
-      fullName: base.fullName,
-      formationName: base.formation.name,
-      certificationScore: base.certificationScore,
-      certificationMention: base.certificationMention,
-      endDate,
-    },
+    attestationSealPayload({ ...base, sealVersion: 2 }),
     SEAL_SECRET,
   )!;
   return {
     ...base,
-    sealHash: seal.sealHash,
-    sealedAt: seal.sealedAt,
+    ...seal,
   };
 }
 
@@ -80,6 +75,12 @@ describe("GET /api/verifier", () => {
 
     const tooShort = await GET(req("abc"));
     expect(tooShort.status).toBe(400);
+
+    // Même borne haute que le formulaire `/verifier` (max 50) : au-delà,
+    // l'API ne doit pas tenter de recherche en base.
+    const tooLong = await GET(req("a".repeat(51)));
+    expect(tooLong.status).toBe(400);
+    expect(db.attestationFindFirst).not.toHaveBeenCalled();
   });
 
   it("404 si aucun certificat ne correspond", async () => {
@@ -195,6 +196,7 @@ describe("GET /api/verifier", () => {
     expect(body.attestation.proof.sealed).toBe(true);
     expect(body.attestation.proof.valid).toBe(true);
     expect(body.attestation.proof.algorithm).toBe("HMAC-SHA256");
+    expect(body.attestation.proof.sealVersion).toBe(2);
     expect(body.attestation.proof.revoked).toBe(false);
     expect(typeof body.attestation.proof.checkedAt).toBe("string");
   });
@@ -212,6 +214,21 @@ describe("GET /api/verifier", () => {
     const body = await res.json();
     expect(body.attestation.proof.sealed).toBe(true);
     expect(body.attestation.proof.valid).toBe(false);
+  });
+
+  it("v2 : une altération d'un champ hors snapshot v1 invalide la preuve", async () => {
+    // `sessionId` n'existe pas dans la charge v1 : si la fixture retombait en
+    // v1, cette altération serait invisible et le test resterait vert à tort.
+    db.attestationFindFirst.mockResolvedValue({
+      ...sealedAttestation(),
+      sessionId: "session-injectee",
+    } as never);
+
+    const res = await GET(req("FSA-2026-M01-00001-abcde"));
+    const body = await res.json();
+    expect(body.attestation.proof.sealed).toBe(true);
+    expect(body.attestation.proof.valid).toBe(false);
+    expect(body.attestation.proof.sealVersion).toBe(2);
   });
 
   it("expose pdfKey indirectement et les métadonnées du PDF canonique", async () => {

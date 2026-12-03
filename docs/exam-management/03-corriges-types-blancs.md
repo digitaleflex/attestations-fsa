@@ -3,7 +3,9 @@
 > Ne pas diffuser aux candidats. L'officiel du 05/12 a un corrigé séparé et
 > aucune valeur ci-dessous ne s'y applique.
 > Code génération intact : ces corrigés sont documentaires, lus dans l'interface
-> de correction admin (`/admin/submissions/[id]` → corriger : Part 2 = 20 pts).
+> de correction admin (`/admin/submissions/[id]` → corriger : 20 pts sur la
+> partie 2, parties 1 et 3 désactivées sur ces épreuves ; aucun examen `MOCK`
+> ne donne lieu à une attestation).
 
 Barème commun aux 3 blancs (20 pts) : A1 1,5 + A2 1,5 + A3 3 + B1 2 + B2 4 + C1 1,5 + C2 2 + C3 1,5 + D 3.
 Tolérance conseillée : ±1 % sur les kg (arrondis), sacs à l'entier supérieur, jours ±2 j.
@@ -71,8 +73,8 @@ Formules (identiques aux 3 blancs et à l'officiel, seuls les chiffres changent)
 
 ## Utilisation côté admin
 1. Ouvrir la soumission (`/admin/submissions/[id]`), comparer chaque réponse au corrigé ci-dessus.
-2. Saisir Part 2 = somme A+B+C+D sur 20 dans `POST /api/admin/submissions/[id]/correct` (`part2Score`, `part2Enabled` uniquement — Part 1 QCM et Part 3 désactivées sur ces épreuves).
-3. Première correction exige `part2Score` non null, sinon `422 Partie 2 non corrigée`.
+2. Saisir les notes dans `POST /api/admin/submissions/[id]/correct` avec `partScores` : un objet dont les clés sont les `order` des parties de l'examen (ex. `{"1": 18, "2": 20}`) et les valeurs les points attribués. Les notes par partie priment sur les champs legacy `part1Score`/`part2Score`/`part3Score` (évitant tout double comptage) et sont bornées par `ExamPart.points`. Les champs legacy restent acceptés pour les copies historiques.
+3. En première correction, toute partie portant des points doit être notée : une note absente est refusée. Une clé inconnue, une note hors barème ou des champs invalides répondent `400` (erreur `VALIDATION`), et non `422`.
 4. Notification candidat automatique (texte `MOCK`, lien `/results`), **aucune attestation** (`exam.type MOCK` refusé par `issueExamAttestation`).
 
 ## Modifier un corrigé

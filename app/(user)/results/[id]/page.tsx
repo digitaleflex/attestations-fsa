@@ -16,6 +16,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { identityStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 import {
   CandidateEmptyState,
   CandidateErrorState,
@@ -93,6 +94,14 @@ const STATUS_LABELS: Record<string, string> = {
   PENDING_REVIEW: "En attente de correction",
   PENDING: "En attente",
   IN_PROGRESS: "En cours",
+};
+
+const IDENTITY_TONE_STYLES: Record<StatusTone, string> = {
+  positive: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  neutral: "bg-slate-100 text-slate-600 border-slate-200",
+  info: "bg-blue-50 text-blue-700 border-blue-200",
+  warning: "bg-amber-50 text-amber-700 border-amber-200",
+  negative: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 /**
@@ -256,13 +265,13 @@ export default function ResultDetailPage() {
 
   const examTitle = data.exam.title || data.exam.name || "Examen";
   const isMock = (data.type || data.exam.type) === "MOCK";
-  // Attestation reçue seulement après vérification d'identité : le
-  // candidat réussi sans attestation sait ce qui bloque et où agir.
-  const awaitingAttestation =
-    !isMock &&
-    passed &&
-    !data.attestation &&
-    data.identityStatus !== "VERIFIED";
+  // Une attestation est attendue pour toute réussite à une épreuve officielle,
+  // quelle que soit l'identité du candidat. Sans attestation, on indique
+  // toujours ce qui bloque et où agir : l'identité si elle n'est pas vérifiée,
+  // sinon l'émission elle-même.
+  const awaitingAttestation = !isMock && passed && !data.attestation;
+  const identityUnverified = data.identityStatus !== "VERIFIED";
+  const identityBadge = identityStatusLabel(data.identityStatus);
 
   return (
     <div className="space-y-6">
@@ -270,16 +279,29 @@ export default function ResultDetailPage() {
 
       {awaitingAttestation && (
         <div role="status" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm font-medium text-amber-900">
-            <strong className="font-bold">Félicitations, épreuve réussie !</strong>
-            <br />
-            Pour recevoir votre attestation, faites vérifier votre identité (adresse + pièce d'identité) dans votre profil.
-          </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-amber-900">
+              <strong className="font-bold">Félicitations, épreuve réussie !</strong>
+              <br />
+              {identityUnverified
+                ? "Faites vérifier votre identité pour recevoir votre attestation."
+                : "Votre attestation n'est pas encore disponible. Si le problème persiste, contactez l'équipe FSA."}
+            </p>
+            <Badge
+              variant="outline"
+              className={cn(
+                "w-fit rounded-full border px-3 text-xs font-bold",
+                IDENTITY_TONE_STYLES[identityBadge.tone],
+              )}
+            >
+              Identité : {identityBadge.label}
+            </Badge>
+          </div>
           <Link
-            href="/profile"
+            href={identityUnverified ? "/profile" : "/contact"}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700"
           >
-            Vérifier mon identité
+            {identityUnverified ? "Vérifier mon identité" : "Contacter l'équipe FSA"}
           </Link>
         </div>
       )}

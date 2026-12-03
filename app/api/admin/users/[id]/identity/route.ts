@@ -42,23 +42,85 @@ export async function PATCH(
         message: "Votre identité a été vérifiée. Vos attestations en attente sont en cours d'émission.",
         link: "/attestations",
       });
-      // Rattrapage : les sessions OFFICIAL réussies en attente d'attestation
-      // (passées sans identité vérifiée) sont émises maintenant.
-      let issued = 0;
+      // Rattrapage 2.6 : sessions GRADED OFFICIAL sans attestation. Le schéma
+      // porte `Attestation.sessionId` (unique) mais AUCUNE relation Prisma côté
+      // `ExamSession` : on exclut donc explicitement les sessionId déjà
+      // rattachés, y compris les lignes soft-deletées/récupérées/révoquées que
+      // `issue.ts` refuse de réanimer.
+      const report = { issued: 0, skipped: 0, failed: 0, batches: 0 };
+      const BATCH_SIZE = 20;
+      const MAX_BATCHES = 5; // garde-fou : 100 sessions au plus par vérification
       try {
-        const pending = await prisma.examSession.findMany({
-          where: { userId: id, status: "GRADED", exam: { type: "OFFICIAL" } },
-          select: { id: true },
-          take: 20,
+        const linked = await prisma.attestation.findMany({
+          where: { sessionId: { not: null } },
+          select: { sessionId: true },
         });
-        for (const s of pending) {
-          const done = await issueExamAttestation(s.id);
-          if (done.created || done.updated) issued++;
-        }
-      } catch (e) {
-        console.error("[ADMIN_IDENTITY_CATCHUP_ERROR]", e);
+        const excludedIds = linked
+          .map((attestation) => attestation.sessionId)
+          .filter((sessionId): sessionId is string => sessionId !== null);
+
+        let cursor: string | undefined;
+        do {
+          const batch = await prisma.examSession.findMany({
+            where: {
+              userId: id,
+              status: "GRADED",
+              exam: { type: "OFFICIAL" },
+              id: { notIn: excludedIds },
+            },
+            // Ordre stable + clé de curseur : un lot ne doit jamais être rejoué.
+            orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+            take: BATCH_SIZE,
+            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+          });
+          report.batches++;
+          for (const session of batch) {
+            try {
+              const done = await issueExamAttestation(session.id);
+              if (done.created || done.updated) {
+                report.issued++;
+              } else if (
+                done.skipped ||
+                done.revoked ||
+                done.error?.startsWith("IDENTITY_NOT_VERIFIED")
+              ) {
+                // Refus intentionnel : identité, récupérée/révoquée ou non
+                // réussie — jamais réactivé par le rattrapage.
+                report.skipped++;
+              } else if (done.error) {
+                report.failed++;
+                console.error(
+                  "[ADMIN_IDENTITY_CATCHUP_ISSUE]",
+                  session.id,
+                  done.error,
+                );
+              } else {
+                report.skipped++; // no-op (`unchanged`)
+              }
+            } catch (issueError) {
+              report.failed++;
+              console.error("[ADMIN_IDENTITY_CATCHUP_ISSUE]", session.id, issueError);
+            }
+          }
+          // Le curseur avance tant que le lot est plein, dans la limite du
+          // plafond de sécurité ; au-delà, un nouveau passage reprendra là.
+          cursor =
+            batch.length === BATCH_SIZE && report.batches < MAX_BATCHES
+              ? batch[batch.length - 1].id
+              : undefined;
+        } while (cursor);
+      } catch (error) {
+        // Un échec global ne doit pas annuler la vérification déjà persistée
+        // ni taire le rapport partiel.
+        console.error("[ADMIN_IDENTITY_CATCHUP_ERROR]", error);
       }
-      return NextResponse.json({ message: "Identité vérifiée", attestationsIssued: issued });
+      return NextResponse.json({
+        message: "Identité vérifiée",
+        attestationsIssued: report.issued,
+        attestationsSkipped: report.skipped,
+        attestationsFailed: report.failed,
+        batches: report.batches,
+      });
     }
 
     if (!parse.data.reason) {
