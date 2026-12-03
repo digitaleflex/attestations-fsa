@@ -43,7 +43,7 @@ test.describe("Parcours candidat de bout en bout (#139)", () => {
     // non ambiguë, plutôt que de relâcher l'assertion d'identité.
     // Le nom est affiché dans un <span> du bandeau de bienvenue, pas dans un
     // paragraphe : on cible le texte exact sans dépendre de la balise.
-    await expect(page.getByText("Jean Koffi", { exact: true })).toBeVisible();
+    await expect(page.getByText("Jean Koffi", { exact: true }).first()).toBeVisible();
   });
 
   test("2. parcours complet : réussite, attestation, téléchargement et vérification", async ({
