@@ -67,6 +67,7 @@ function makeSession(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   process.env.CERT_SEAL_SECRET = "issue-test-secret-0123456789abcdef";
+  db.attestationFindFirst.mockReset();
   db.attestationFindFirst.mockResolvedValue(null as never);
   db.attestationCount.mockResolvedValue(3 as never);
   db.attestationCreate.mockResolvedValue({ id: "att-1" } as never);
@@ -207,6 +208,75 @@ describe("issueExamAttestation (#133)", () => {
     expect(res).toEqual({ created: false, code: "FSA-2026-M09-00001-abcde" });
     expect(db.attestationCreate).not.toHaveBeenCalled();
     expect(db.attestationUpdate).not.toHaveBeenCalled();
+  });
+
+  // F3 — une réémission ne doit jamais réanimer un document déjà remis au
+  // candidat ni une révocation : ni update, ni create, ni nouveau PDF.
+  it("F3 — existante CLAIMED → aucun update, skipped", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSession());
+    db.attestationFindFirst.mockResolvedValue({
+      id: "att-1",
+      code: "FSA-2026-M09-00001-abcde",
+      status: "CLAIMED",
+    } as never);
+
+    const res = await issueExamAttestation("session-1");
+
+    expect(res).toMatchObject({
+      created: false,
+      skipped: true,
+      code: "FSA-2026-M09-00001-abcde",
+    });
+    expect(res.error).toContain("récupérée ou révoquée");
+    expect(db.attestationFindFirst).toHaveBeenCalledWith({
+      where: { sessionId: "session-1", type: "CERTIFICATION", deletedAt: null },
+    });
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationCreate).not.toHaveBeenCalled();
+  });
+
+  it("F3 — existante REVOKED → aucun update, skipped", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSession());
+    db.attestationFindFirst.mockResolvedValue({
+      id: "att-1",
+      code: "FSA-2026-M09-00001-abcde",
+      status: "REVOKED",
+    } as never);
+
+    const res = await issueExamAttestation("session-1");
+
+    expect(res).toMatchObject({
+      created: false,
+      skipped: true,
+      code: "FSA-2026-M09-00001-abcde",
+    });
+    expect(res.error).toContain("récupérée ou révoquée");
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationCreate).not.toHaveBeenCalled();
+  });
+
+  // F4 — le `@@unique([sessionId])` interdit une nouvelle ligne : la voie
+  // d'émission doit refuser explicitement plutôt que de réanimer la ligne
+  // fantôme invisible du vérificateur.
+  it("F4 — ligne supprimée (deletedAt) → ni update ni create", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSession());
+    db.attestationFindFirst
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({ id: "att-1" } as never);
+
+    const res = await issueExamAttestation("session-1");
+
+    expect(res.created).toBe(false);
+    expect(res.error).toContain("supprimée");
+    expect(db.attestationFindFirst).toHaveBeenNthCalledWith(1, {
+      where: { sessionId: "session-1", type: "CERTIFICATION", deletedAt: null },
+    });
+    expect(db.attestationFindFirst).toHaveBeenNthCalledWith(2, {
+      where: { sessionId: "session-1", type: "CERTIFICATION", deletedAt: { not: null } },
+      select: { id: true },
+    });
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationCreate).not.toHaveBeenCalled();
   });
 
   it("re-scelle une attestation mise à jour (#155)", async () => {

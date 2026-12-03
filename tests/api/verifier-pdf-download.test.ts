@@ -79,6 +79,7 @@ function req(code: string | null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  db.attestationFindFirst.mockReset();
   process.env.CERT_SEAL_SECRET = SEAL_SECRET;
   db.applyRateLimit.mockResolvedValue({ allowed: true } as never);
   db.getSignedUrl.mockResolvedValue("https://signed.invalid/attestations/x.pdf?X-Amz-Signature=sig");
@@ -112,6 +113,29 @@ describe("GET /api/verifier/pdf", () => {
 
     db.attestationFindFirst.mockResolvedValue(sealed({ status: "REJECTED" }));
     expect((await GET(req(CODE))).status).toBe(404);
+  });
+
+  it("404 pour une ligne soft-deletée même si son statut est publiable (F4)", async () => {
+    const deleted = sealed({
+      deletedAt: new Date("2026-09-03T00:00:00.000Z"),
+      status: "VALIDATED",
+      pdfKey: attestationPdfKey(CODE, 1),
+    });
+    // Le mock reproduit le filtre Prisma : une ligne supprimée ne peut pas
+    // être renvoyée quand la route demande `deletedAt: null`.
+    db.attestationFindFirst.mockImplementation(
+      async (args: { where: { deletedAt?: unknown } }) =>
+        args.where.deletedAt === null ? null : deleted,
+    );
+
+    const res = await GET(req(CODE));
+
+    expect(res.status).toBe(404);
+    expect(db.attestationFindFirst).toHaveBeenCalledWith({
+      where: { code: { equals: CODE, mode: "insensitive" }, deletedAt: null },
+      include: { formation: { select: { name: true } } },
+    });
+    expect(db.getSignedUrl).not.toHaveBeenCalled();
   });
 
   it("409 tant qu'aucun PDF serveur n'est probant (historique sans pdfKey)", async () => {

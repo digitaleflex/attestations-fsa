@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 const db = vi.hoisted(() => ({
   attestationFindUnique: vi.fn(),
   attestationUpdate: vi.fn(),
+  attestationUpdateMany: vi.fn(),
   attestationDelete: vi.fn(),
   formationFindFirst: vi.fn(),
   formationFindMany: vi.fn(async () => []),
@@ -16,6 +17,7 @@ vi.mock("@/lib/prisma", () => ({
     attestation: {
       findUnique: db.attestationFindUnique,
       update: db.attestationUpdate,
+      updateMany: db.attestationUpdateMany,
       delete: db.attestationDelete,
     },
     formation: {
@@ -63,6 +65,9 @@ function makeAttestation(overrides: Record<string, unknown> = {}) {
     status: "VALIDATED",
     code: "FSA-2026-M09-00001-abcde",
     fullName: "Alice Dupont",
+    // Garde de concurrence du PATCH : l'écriture est conditionnée à l'ancien sceau.
+    sealHash: "a".repeat(64),
+    sealVersion: 1,
     ...overrides,
   };
 }
@@ -99,6 +104,7 @@ beforeEach(() => {
   db.attestationUpdate.mockResolvedValue(
     makeAttestation({ status: "VALIDATED" }) as never,
   );
+  db.attestationUpdateMany.mockResolvedValue({ count: 1 } as never);
   db.attestationDelete.mockResolvedValue(makeAttestation() as never);
   db.examSessionFindFirst.mockResolvedValue(null as never);
   db.generateOfficialPdf.mockResolvedValue({
@@ -176,14 +182,14 @@ describe("PATCH /api/attestations/[id]", () => {
   it("401 si non admin", async () => {
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(401);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si le payload ne respecte pas le schéma", async () => {
     deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
     const res = await callPatch({ status: "NOPE" });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si la date de fin précède la date de début", async () => {
@@ -193,7 +199,7 @@ describe("PATCH /api/attestations/[id]", () => {
       endDate: "2026-01-01",
     });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("VALIDE : notifie le candidat et journalise l'audit", async () => {
@@ -220,6 +226,54 @@ describe("PATCH /api/attestations/[id]", () => {
     );
   });
 
+  it("écrit via updateMany conditionnel (deletedAt + ancien sceau) et relit la ligne", async () => {
+    deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
+    db.attestationFindUnique.mockResolvedValue(
+      makeAttestation({ status: "PENDING" }) as never,
+    );
+    const res = await callPatch({ status: "VALIDATED", fullName: "Alice DUPONT" });
+    expect(res.status).toBe(200);
+
+    expect(db.attestationFindUnique.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        where: { id: "att-1", deletedAt: null },
+        include: { formation: { select: { name: true } } },
+      }),
+    );
+    const write = db.attestationUpdateMany.mock.calls[0][0] as {
+      where: Record<string, unknown>;
+      data: Record<string, unknown>;
+    };
+    expect(write.where).toEqual({
+      id: "att-1",
+      deletedAt: null,
+      sealHash: "a".repeat(64),
+    });
+    expect(write.data).toMatchObject({
+      fullName: "Alice DUPONT",
+      sealVersion: 2,
+      pdfUrl: null,
+    });
+    expect(write.data.sealHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(write.data.sealHash).not.toBe("a".repeat(64));
+    // La réponse provient de la relecture après l'écriture conditionnelle.
+    expect(db.attestationFindUnique).toHaveBeenCalledTimes(2);
+    expect(db.attestationFindUnique).toHaveBeenLastCalledWith({ where: { id: "att-1" } });
+  });
+
+  it("409 si la garde de concurrence échoue (count 0) : aucun effet de bord", async () => {
+    deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
+    db.attestationUpdateMany.mockResolvedValue({ count: 0 } as never);
+    const res = await callPatch({ status: "REJECTED" });
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toMatchObject({
+      message: expect.stringContaining("modifiée simultanément"),
+    });
+    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.createAuditLog).not.toHaveBeenCalled();
+    expect(db.attestationFindUnique).toHaveBeenCalledTimes(1);
+  });
+
   it("400 si formation inconnue sans catégorie ni description (garde #319)", async () => {
     deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
     db.formationFindFirst.mockResolvedValue(null as never);
@@ -230,7 +284,7 @@ describe("PATCH /api/attestations/[id]", () => {
       message: expect.stringContaining("catégorie et description requises"),
     });
     expect(db.formationCreate).not.toHaveBeenCalled();
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("crée la formation si elle n'existe pas (avec catégorie + description) et rattache son id", async () => {
@@ -247,8 +301,9 @@ describe("PATCH /api/attestations/[id]", () => {
     expect(db.formationCreate).toHaveBeenCalledWith({
       data: { name: "Nouvelle Formation", category: "Tech", description: "Desc", skills: [] },
     });
-    expect(db.attestationUpdate).toHaveBeenCalledWith(
+    expect(db.attestationUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: { id: "att-1", deletedAt: null, sealHash: "a".repeat(64) },
         data: expect.objectContaining({ formationId: "formation-new" }),
       }),
     );
@@ -256,7 +311,7 @@ describe("PATCH /api/attestations/[id]", () => {
 
   it("500 si la mise à jour échoue", async () => {
     deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
-    db.attestationUpdate.mockRejectedValue(new Error("db down") as never);
+    db.attestationUpdateMany.mockRejectedValue(new Error("db down") as never);
     const res = await callPatch({ status: "REJECTED" });
     expect(res.status).toBe(500);
   });
@@ -270,7 +325,7 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si validation d'une CERTIFICATION sans certificationMention", async () => {
@@ -280,7 +335,7 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si validation d'une CERTIFICATION sans certificationHours", async () => {
@@ -290,7 +345,7 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si validation d'une STAGE sans stageHours", async () => {
@@ -300,14 +355,14 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("400 si certificationHoursExempted est fourni (champ non persisté)", async () => {
     deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
     const res = await callPatch({ certificationHoursExempted: 10 });
     expect(res.status).toBe(400);
-    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.attestationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("200 si validation d'une CERTIFICATION avec tous les champs requis", async () => {
@@ -317,7 +372,7 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(200);
-    expect(db.attestationUpdate).toHaveBeenCalled();
+    expect(db.attestationUpdateMany).toHaveBeenCalled();
   });
 
   it("200 si validation d'une STAGE avec stageHours", async () => {
@@ -327,7 +382,7 @@ describe("PATCH /api/attestations/[id]", () => {
     );
     const res = await callPatch({ status: "VALIDATED" });
     expect(res.status).toBe(200);
-    expect(db.attestationUpdate).toHaveBeenCalled();
+    expect(db.attestationUpdateMany).toHaveBeenCalled();
   });
 });
 
