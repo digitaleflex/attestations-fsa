@@ -117,15 +117,19 @@ export default function CGUPage() {
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">6.3 Résultats</h3>
           <p>
-            Les résultats sont générés automatiquement après soumission et sont disponibles dans
-            l'espace personnel de l'Utilisateur. Ils ne sont pas susceptibles de réclamation,
+            Les résultats sont établis après la soumission et, si nécessaire, la correction de
+            l'épreuve. Leur publication dans l'espace personnel de l'Utilisateur suit les règles
+            de l'établissement et les paramètres de l'épreuve : les notes ne sont pas nécessairement
+            affichées immédiatement après la soumission. Ils ne sont pas susceptibles de réclamation,
             sauf en cas d'erreur technique avérée.
           </p>
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">6.4 Tentatives multiples</h3>
           <p>
-            La FSA peut limiter le nombre de tentatives autorisées pour un même examen.
-            Toute tentative de contournement de cette limite est interdite.
+            Une session d'examen est ouverte par épreuve et par candidat. Après la soumission,
+            aucun nouveau départ n'est possible pour la même épreuve ; les épreuves ne comportent
+            pas de quota de tentatives configurables. Toute tentative de contournement de cette
+            règle est interdite.
           </p>
         </section>
 
@@ -141,8 +145,10 @@ export default function CGUPage() {
           <h3 className="font-bold text-slate-800 mt-4 mb-2">7.2 Vérification</h3>
           <p>
             Toute personne peut vérifier l'authenticité d'une attestation en saisissant son code
-            unique sur la page de vérification. Les informations affichées sont limitées au nom,
-            prénom, formation et date d'obtention.
+            unique sur la page de vérification. Les informations affichées se limitent au code,
+            au nom du titulaire, au type, au statut, aux dates de validité et d'émission, à la
+            formation, au score et aux données de preuve (scellement et PDF). Aucune adresse
+            e-mail, téléphone ou adresse postale n'est publié.
           </p>
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">7.3 Propriété</h3>

@@ -16,13 +16,12 @@ Module complet de création, planification, passation et correction des examens 
   - Récapitulatif
 - Sauvegarde automatique du brouillon en localStorage
 - randomisation des questions
-- Affichage des résultats可选
+- Affichage des résultats configurable (`showResults`)
 
 ### 2. Types d'examens
 
-- OFFICIAL : Examen officiel noté
-- MOCK : Examen blanc (pratique)
-- INTERNAL : Examen interne
+- OFFICIAL : Examen officiel noté (seul type pouvant donner lieu à une attestation)
+- MOCK : Examen blanc (pratique, sans attestation)
 
 ### 3. Parties d'examen
 

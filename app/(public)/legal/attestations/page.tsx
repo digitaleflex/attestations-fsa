@@ -72,25 +72,33 @@ export default function AttestationsPage() {
           <h2 className="text-xl font-bold text-slate-900 mb-3">4. Délivrance</h2>
           <h3 className="font-bold text-slate-800 mt-4 mb-2">4.1 Délai</h3>
           <p>
-            L'attestation est générée <strong>après validation de votre dossier</strong> par
-            l'administration. Elle est disponible dans l'espace personnel du candidat.
+            L'attestation est délivrée après la <strong>réussite d'un examen officiel</strong> et
+            la <strong>vérification de votre identité</strong>. Sa délivrance est tentée
+            automatiquement lors de la soumission de l'épreuve ou de sa correction ; elle est
+            disponible dans l'espace personnel du candidat. Aucune validation manuelle du dossier
+            par l'administration n'est requise pour cette délivrance.
           </p>
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">4.2 Contenu</h3>
-          <p>Chaque attestation contient les informations suivantes :</p>
+          <p>Chaque attestation est identifiée par les informations suivantes :</p>
           <ul className="space-y-1 ml-6 list-disc mt-2">
             <li>Nom et prénom du titulaire</li>
-            <li>Intitulé de la certification obtenue</li>
+            <li>Intitulé de la certification ou de la formation</li>
             <li>Date d'obtention</li>
             <li><strong>Code unique de vérification</strong> (alphanumérique)</li>
-            <li>QR code de vérification</li>
             <li>Mention de l'autorité délivrante (FSA)</li>
           </ul>
+          <p className="mt-2">
+            Le PDF des attestations de certification porte un QR code qui ouvre la page de
+            vérification avec le code pré-rempli. Les attestations de stage n'ont pas de PDF à
+            l'émission : leur code de vérification reste utilisable sur la page dédiée.
+          </p>
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">4.3 Format</h3>
           <p>
-            L'attestation est délivrée au format numérique (PDF téléchargeable). Elle peut
-            également être imprimée par le titulaire.
+            Les attestations de certification sont délivrées sous forme de PDF téléchargeable,
+            que le titulaire peut imprimer. Les attestations de stage sont délivrées sans PDF à
+            l'émission ; leur code permet la vérification publique.
           </p>
         </section>
 
@@ -111,15 +119,15 @@ export default function AttestationsPage() {
             Lors de la vérification, seules les informations suivantes sont rendues publiques :
           </p>
           <ul className="space-y-1 ml-6 list-disc mt-2">
+            <li>Code de l'attestation</li>
             <li>Nom du titulaire</li>
-            <li>Prénom du titulaire</li>
+            <li>Type, statut, dates de validité et d'émission</li>
             <li>Formation / certification obtenue</li>
-            <li>Date d'obtention</li>
-            <li>Statut de validité (valide / invalide)</li>
+            <li>Score et données de preuve (scellement et PDF)</li>
           </ul>
           <p className="mt-2">
-            <strong>Aucune donnée sensible</strong> (email, téléphone, adresse, résultats détaillés)
-            n'est affichée publiquement.
+            <strong>Aucune donnée sensible</strong> (email, téléphone, adresse, date et lieu de
+            naissance) n'est affichée publiquement.
           </p>
 
           <h3 className="font-bold text-slate-800 mt-4 mb-2">5.3 Gratuité</h3>
@@ -133,8 +141,10 @@ export default function AttestationsPage() {
         <section>
           <h2 className="text-xl font-bold text-slate-900 mb-3">6. Validité</h2>
           <p>
-            Les attestations restent <strong>vérifiables tant que l'attestation n'est pas révoquée</strong>.
-            La FSA se réserve le droit de révoquer une attestation dans les conditions prévues à la section 8.
+            Les attestations restent <strong>valides et vérifiables tant qu'elles ne sont pas révoquées</strong>.
+            Une attestation révoquée ou refusée reste vérifiable : le service indique alors son statut,
+            sans la présenter comme valide. La FSA se réserve le droit de révoquer une attestation dans
+            les conditions prévues à la section 8.
           </p>
           <p className="mt-2">
             La FSA se réserve le droit de révoquer une attestation en cas de :
@@ -152,8 +162,8 @@ export default function AttestationsPage() {
           <h2 className="text-xl font-bold text-slate-900 mb-3">7. Utilisation autorisée</h2>
           <p>Le titulaire d'une attestation est autorisé à :</p>
           <ul className="space-y-1 ml-6 list-disc mt-2">
-            <li>Télécharger et imprimer son attestation</li>
-            <li>Partager son attestation sur les réseaux sociaux (LinkedIn, WhatsApp, Facebook, X)</li>
+            <li>Télécharger et imprimer son attestation lorsqu'un PDF est émis</li>
+            <li>Utiliser son attestation dans ses démarches personnelles et professionnelles</li>
             <li>Mentionner sa certification sur son CV ou profil professionnel</li>
             <li>Communiquer son code unique de vérification à des tiers (employeurs, recruteurs)</li>
           </ul>
