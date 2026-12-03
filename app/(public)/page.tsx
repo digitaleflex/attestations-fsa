@@ -1,264 +1,33 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  CalendarDays,
-  ClipboardCheck,
-  GraduationCap,
-  Lock,
-  SearchCheck,
-  ShieldCheck,
-} from "lucide-react";
+import { getHomeFormations, getHomeSessions } from "@/lib/home/home-data";
+import { Hero } from "@/components/home/Hero";
+import { FormationsShowcase } from "@/components/home/FormationsShowcase";
+import { SessionsList } from "@/components/home/SessionsList";
+import { FarmPresentation } from "@/components/home/FarmPresentation";
+import { Journey } from "@/components/home/Journey";
+import { TrustFaq } from "@/components/home/TrustFaq";
 
 export const metadata: Metadata = {
-  title: "Formations en pisciculture, élevage et agriculture — FSA",
-  description:
-    "Formations certifiantes en pisciculture, agriculture et élevage à Abomey-Calavi. Consultez les sessions d’examen et envoyez une demande de préinscription à la Ferme Agro-Piscicole Cité St André.",
+  title: "Formations et sessions d'examen — Ferme Agro-piscicole Saint André",
+  description: "Découvrez les formations en pisciculture, agriculture et élevage de la FSA à Abomey-Calavi, consultez les sessions d'examen et envoyez une demande de préinscription.",
 };
 
-const steps = [
-  {
-    number: "01",
-    icon: GraduationCap,
-    title: "Choisissez un module de pisciculture, d’élevage ou d’agriculture",
-    description:
-      "Ouvrez la fiche d’une formation, lisez son contenu et les compétences visées, puis envoyez une demande de préinscription. Cette demande ne vaut pas inscription définitive : l’équipe FSA vous recontacte.",
-    href: "/formations",
-    linkLabel: "Explorer les formations",
-  },
-  {
-    number: "02",
-    icon: CalendarDays,
-    title: "Consultez la date, la durée et le statut de la session",
-    description:
-      "Les sessions affichent publiquement leur date d’ouverture, leur durée et leur statut. Une session encore à venir reste informative, sans accès au contenu de l’épreuve.",
-    href: "/examens",
-    linkLabel: "Voir les sessions",
-  },
-  {
-    number: "03",
-    icon: ClipboardCheck,
-    title: "Passez l’épreuve depuis votre espace candidat",
-    description:
-      "À l’heure d’ouverture, connectez-vous pour démarrer l’épreuve. Les examens officiels exigent une identité vérifiée : adresse, CNI, CIP ou acte de naissance.",
-    href: "/auth",
-    linkLabel: "Accéder à mon espace",
-  },
-];
-
-const reassurance = [
-  {
-    icon: SearchCheck,
-    title: "Dates, durée et statut publics",
-    description:
-      "Chaque session publie sa date d’ouverture, sa durée et son statut avant l’épreuve.",
-  },
-  {
-    icon: Lock,
-    title: "Un compte nominatif",
-    description:
-      "L’accès à une session se fait depuis votre espace candidat, avec une identité vérifiée pour les épreuves officielles.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Une attestation vérifiable",
-    description:
-      "Le code d’authenticité d’une attestation permet de contrôler le document sur la page de vérification.",
-  },
-];
-
-export default function Home() {
+export default async function Home() {
+  const [formations, sessions] = await Promise.all([
+    getHomeFormations(),
+    getHomeSessions(3),
+  ]);
+  const domains = Array.from(new Set(formations.map((f) => f.category)))
+    .filter((category): category is string => Boolean(category))
+    .sort((a, b) => a.localeCompare(b, "fr"));
   return (
-    <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden bg-white pb-16">
-      {/* Hero : photo aquacole en fond (cover, centrée), voile blanc marqué
-          à gauche pour la lisibilité du titre, version recadrée sur mobile.
-          Image décorative (`aria-hidden`), contenus textuels inchangés. */}
-      <section className="relative flex w-full items-center justify-center overflow-hidden px-5 py-12 sm:px-6 md:py-16">
-        <div aria-hidden="true" className="absolute inset-0">
-          <Image
-            src="/images/hero-aquaculture-mobile.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center md:hidden"
-          />
-          <Image
-            src="/images/hero-aquaculture.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="hidden object-cover object-center md:block"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-white/95" />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
-        </div>
-
-        <div className="relative z-10 mx-auto w-full max-w-3xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-xs font-bold text-brand">
-            <Award className="h-4 w-4" aria-hidden="true" />
-            Ferme Agro-Piscicole Cité St André · Abomey-Calavi, Bénin
-          </p>
-
-          <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
-            Se former à la pisciculture, à l’élevage et à l’agriculture{" "}
-            <span className="text-brand">à Abomey-Calavi.</span>
-          </h1>
-
-          <p className="mx-auto mt-5 max-w-xl text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-            La Ferme Agro-Piscicole Cité St André propose des formations
-            certifiantes en pisciculture, agriculture et élevage. Consultez les
-            fiches, les sessions d’examen et préinscrivez-vous en ligne.
-          </p>
-
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
-            <Link
-              href="/formations"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-              Explorer les formations
-            </Link>
-            <Link
-              href="/examens"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-brand-line bg-white px-7 py-3.5 text-sm font-bold text-brand-ink transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <CalendarDays className="h-5 w-5" aria-hidden="true" />
-              Voir les sessions d’examen
-            </Link>
-          </div>
-
-          <p className="mt-5 text-xs font-medium leading-relaxed text-brand-muted sm:text-sm">
-            La préinscription à une formation envoie une demande à
-            l’équipe FSA : elle ne vaut pas inscription définitive.
-          </p>
-
-          <nav
-            aria-label="Accès rapides"
-            className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-bold text-brand-muted"
-          >
-            <Link
-              href="/verifier"
-              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              Vérifier une attestation
-            </Link>
-            <Link
-              href="/demande-stage"
-              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              Demande de stage
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex min-h-11 items-center underline-offset-4 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              Contact
-            </Link>
-          </nav>
-
-          <p className="mt-1 text-xs font-medium text-brand-muted">
-            Abomey-Calavi, Bénin ·{" "}
-            <a href="tel:+2290191076093" className="underline-offset-4 hover:text-brand hover:underline">
-              +229 01 91 07 60 93
-            </a>{" "}
-            ·{" "}
-            <a href="mailto:contact@fermestandre.com" className="underline-offset-4 hover:text-brand hover:underline">
-              contact@fermestandre.com
-            </a>
-          </p>
-        </div>
-      </section>
-
-      <section
-        className="w-full bg-brand-line/30 px-5 py-14 sm:px-6 md:py-20"
-        aria-labelledby="parcours-title"
-      >
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold text-brand">
-              Un parcours en trois étapes
-            </p>
-            <h2
-              id="parcours-title"
-              className="mt-3 text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl"
-            >
-              Choisir, vérifier la session, passer l’épreuve.
-            </h2>
-            <p className="mt-4 text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-              Les fiches de formation et les sessions sont publiques. La
-              connexion intervient pour déposer une demande ou accéder à votre
-              espace candidat.
-            </p>
-          </div>
-
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {steps.map((step) => (
-              <li
-                key={step.number}
-                className="flex h-full flex-col rounded-2xl border border-brand-line bg-white p-6 shadow-sm transition hover:border-brand/30 sm:p-7"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand/20 to-brand/5 text-brand shadow-sm">
-                    <step.icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-bold text-brand-muted">
-                    {step.number}
-                  </span>
-                </div>
-                <h3 className="mt-6 text-xl font-bold text-brand-ink">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-brand-muted">
-                  {step.description}
-                </p>
-                <Link
-                  href={step.href}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-brand underline-offset-4 transition hover:text-brand-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4"
-                >
-                  {step.linkLabel}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="w-full px-5 py-14 sm:px-6 md:py-20" aria-labelledby="reassurance-title">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold text-brand">
-              Avant la préinscription
-            </p>
-            <h2
-              id="reassurance-title"
-              className="mt-3 text-2xl font-bold tracking-tight text-brand-ink sm:text-3xl"
-            >
-              Ce que vous pouvez vérifier vous-même.
-            </h2>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {reassurance.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl bg-brand-ink p-6 text-white"
-              >
-                <item.icon className="h-6 w-6 text-brand-accent" aria-hidden="true" />
-                <h3 className="mt-5 text-base font-bold leading-snug">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-white/70">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+    <>
+      <Hero />
+      <FormationsShowcase formations={formations} />
+      <SessionsList sessions={sessions} />
+      <FarmPresentation domains={domains} />
+      <Journey />
+      <TrustFaq />
+    </>
   );
 }
