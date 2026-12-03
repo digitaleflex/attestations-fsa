@@ -102,6 +102,14 @@ describe("GET /api/user/profile", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.id).toBe("user-1");
+    expect(body.identityLocked).toBe(false);
+  });
+
+  it("200 expose identityLocked quand il existe un historique officiel", async () => {
+    db.examSessionFindFirst.mockResolvedValue({ id: "sess-1" } as never);
+    const res = await callGet();
+    expect(res.status).toBe(200);
+    expect((await res.json()).identityLocked).toBe(true);
   });
 });
 
@@ -125,6 +133,52 @@ describe("PATCH /api/user/profile", () => {
     const body = await res.json();
     expect(body.code).toBe("IDENTITY_LOCKED");
     expect(db.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it("403 si la date de naissance change malgré un historique officiel", async () => {
+    db.examSessionFindFirst.mockResolvedValue({ id: "sess-1" } as never);
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      name: "Alice",
+      birthPlace: "Douala",
+      birthDate: new Date(1990, 0, 1, 12),
+    } as never);
+    const res = await callPatch({ birthDate: "02/01/1990" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("IDENTITY_LOCKED");
+    expect(db.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it("200 avec un historique officiel si l'identité est transmise inchangée", async () => {
+    db.examSessionFindFirst.mockResolvedValue({ id: "sess-1" } as never);
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      name: "Alice",
+      birthPlace: "Douala",
+      birthDate: new Date(1990, 0, 1, 12),
+      identityStatus: "VERIFIED",
+    } as never);
+    // Le client renvoie toujours le formulaire complet : la présence des
+    // champs d'identité ne doit pas bloquer la sauvegarde du téléphone.
+    const res = await callPatch({
+      name: "Alice",
+      birthDate: "01/01/1990",
+      birthPlace: "Douala",
+      phone: "+237600000001",
+    });
+    expect(res.status).toBe(200);
+    expect(db.userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ phone: "+237600000001" }),
+      }),
+    );
+  });
+
+  it("200 met à jour une coordonnée après un examen passé", async () => {
+    db.examSessionFindFirst.mockResolvedValue({ id: "sess-1" } as never);
+    const res = await callPatch({ phone: "+237600000002" });
+    expect(res.status).toBe(200);
+    expect(db.userUpdate).toHaveBeenCalled();
   });
 
   it("400 si l'email est déjà utilisé", async () => {

@@ -35,12 +35,17 @@ export function CorrectionModal({
             <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
                 <ShieldAlert className="w-5 h-5 text-blue-600" />
             </div>
-            <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Signaler une erreur</h3>
+            <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Demander une correction</h3>
         </div>
         
-        <p className="text-sm text-slate-600 leading-relaxed mb-8 bg-slate-50 p-4 rounded-xl border border-slate-100">
+        <p className="text-sm text-slate-600 leading-relaxed mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
           Vous demandez une correction officielle pour le champ : <br/>
           <strong className="text-blue-700 text-base font-bold">{field.label}</strong>
+          <br />
+          <span className="mt-2 block text-xs text-slate-500">
+            Reportez la valeur exacte figurant sur votre pièce d&apos;identité.
+            Un administrateur examinera la demande avant toute modification.
+          </span>
         </p>
 
         <div className="space-y-6">
@@ -50,7 +55,7 @@ export function CorrectionModal({
               id="correction-value"
               value={value}
               onChange={(e) => onValueChange(e.target.value)}
-              placeholder="Saisissez la valeur exacte..."
+              placeholder={field.field === "birthDate" ? "JJ/MM/AAAA" : "Saisissez la valeur exacte..."}
               className="h-12 bg-white border-slate-200 rounded-xl focus-visible:ring-blue-600 font-medium"
             />
           </div>
@@ -73,7 +78,7 @@ export function CorrectionModal({
           <Button
             className="flex-1 h-12 bg-brand hover:bg-brand-dark rounded-xl font-bold text-white shadow-lg"
             onClick={onSubmit}
-            disabled={isPending}
+            disabled={isPending || !value.trim()}
           >
             {isPending ? "Envoi en cours…" : "Valider"}
           </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // Helper pour formater la date en français (jj/mm/aaaa)
 function formatDateFr(dateStr: string | null | undefined): string {
@@ -52,6 +52,9 @@ import {
   Download,
   Megaphone,
   Trash2,
+  FileText,
+  Copy,
+  Check,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -82,6 +85,7 @@ export default function UserProfilePage() {
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isMarketingSaving, setIsMarketingSaving] = useState(false);
+  const [copiedFsaCode, setCopiedFsaCode] = useState(false);
 
   // « Mes données » (RGPD) : l'état des consentements pilote l'interrupteur
   // marketing. Même clé de cache que `ConsentBanner` (tableau de bord).
@@ -160,9 +164,49 @@ export default function UserProfilePage() {
   const [claimCode, setClaimCode] = useState("");
   const [isClaiming, setIsClaiming] = useState(false);
 
-  // Photo de profil (GET /api/user/profile expose déjà avatarUrl).
+  // Photo de profil. L'URL renvoyée par l'API est signée pour 60 s seulement :
+  // stockée telle quelle, l'image casse au bout d'une minute. On la régénère
+  // donc à la demande. `previewUrl` est un objet local créé dès le choix du
+  // fichier, pour voir la photo avant même la fin de l'envoi.
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isAvatarSaving, setIsAvatarSaving] = useState(false);
+  const lastAvatarRefreshRef = useRef(0);
+  const avatarErrorCountRef = useRef(0);
+
+  const refreshAvatarUrl = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastAvatarRefreshRef.current < 40_000) return;
+    lastAvatarRefreshRef.current = now;
+    try {
+      const res = await fetch("/api/user/avatar", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { avatarUrl?: string | null };
+      setAvatarUrl(data.avatarUrl ?? null);
+    } catch {
+      // Réseau indisponible : on garde l'URL précédente. Le gestionnaire
+      // d'erreur de l'image relancera une régénération si elle est périmée.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshAvatarUrl();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshAvatarUrl();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    // Renouvelle avant l'expiration (60 s) pour que l'image reste affichée.
+    const timer = window.setInterval(() => void refreshAvatarUrl(), 40_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [refreshAvatarUrl]);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const {
     data: user,
@@ -195,6 +239,19 @@ export default function UserProfilePage() {
     confirmPassword: "",
     oldPassword: "",
   });
+
+  // Code FSA personnel : une copie en un clic, directement depuis l'en-tête.
+  const handleCopyFsaCode = async () => {
+    if (!user?.fsaCode) return;
+    try {
+      await navigator.clipboard.writeText(user.fsaCode);
+      setCopiedFsaCode(true);
+      toast.success("Code FSA copié");
+      window.setTimeout(() => setCopiedFsaCode(false), 2000);
+    } catch {
+      toast.error("Impossible de copier le code. Sélectionnez-le manuellement.");
+    }
+  };
 
   useEffect(() => {
     const a = (user as any)?.avatarUrl as string | undefined;
@@ -243,13 +300,17 @@ export default function UserProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      return res.json();
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Erreur lors de l'envoi");
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       setCorrectionField(null);
+      setCorrectionReason("");
       toast.success("Demande de correction envoyée !");
     },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -277,6 +338,8 @@ export default function UserProfilePage() {
     if (!file) return;
     if (!file.type.startsWith("image/")) { toast.error("Image JPG/PNG/WebP requise."); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error("Photo trop lourde (max 5 Mo)."); return; }
+    // Prévisualisation immédiate, avant même la réponse du serveur.
+    setPreviewUrl(URL.createObjectURL(file));
     setIsAvatarSaving(true);
     try {
       const fd = new FormData();
@@ -293,9 +356,16 @@ export default function UserProfilePage() {
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "Mise à jour impossible");
       setAvatarUrl(j.avatarUrl ?? null);
+      setPreviewUrl(null);
+      avatarErrorCountRef.current = 0;
       queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       toast.success("Photo de profil mise à jour !");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Envoi impossible"); }
+    } catch (e) {
+      // Envoi refusé : on retire la prévisualisation pour ne pas laisser
+      // croire que la photo a été enregistrée.
+      setPreviewUrl(null);
+      toast.error(e instanceof Error ? e.message : "Envoi impossible");
+    }
     finally { setIsAvatarSaving(false); }
   };
   const handleAvatarRemove = async () => {
@@ -304,6 +374,7 @@ export default function UserProfilePage() {
       const res = await fetch("/api/user/avatar", { method: "DELETE" });
       if (!res.ok) throw new Error("Suppression impossible");
       setAvatarUrl(null);
+      setPreviewUrl(null);
       queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       toast.success("Photo supprimée.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Suppression impossible"); }
@@ -377,20 +448,55 @@ export default function UserProfilePage() {
     );
   }
 
+  // La prévisualisation locale prend le pas sur l'URL serveur le temps de
+  // l'envoi ; ensuite c'est la photo enregistrée qui s'affiche.
+  const shownAvatar = previewUrl ?? avatarUrl;
+  // Une fois un examen passé ou une attestation délivrée, l'identité est
+  // verrouillée côté serveur : on guide le candidat vers la correction.
+  const identityLocked = Boolean((user as any)?.identityLocked);
+
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       {/* En-tête */}
-      <Card className="border border-brand-dark/30 bg-brand p-5 text-white shadow-none sm:p-6">
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+      <Card className="overflow-hidden border border-slate-200 bg-white shadow-none">
+        {/* Filet de marque discret : fond clair, plus lisible et plus administratif. */}
+        <div className="h-1 w-full bg-brand" aria-hidden="true" />
+        <div className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 sm:h-20 sm:w-20">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Photo de profil" width={80} height={80} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 sm:h-20 sm:w-20">
+              {shownAvatar ? (
+                <img
+                  src={shownAvatar}
+                  alt="Photo de profil"
+                  width={80}
+                  height={80}
+                  // Pas de lazy loading : l'avatar est au-dessus de la ligne
+                  // de flottaison et doit apparaître immédiatement.
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                  onLoad={() => { avatarErrorCountRef.current = 0; }}
+                  onError={() => {
+                    if (previewUrl) {
+                      setPreviewUrl(null);
+                      return;
+                    }
+                    // URL signée périmée : en demander une neuve, au plus
+                    // deux fois pour éviter une boucle si le serveur échoue.
+                    if (avatarErrorCountRef.current >= 2) return;
+                    avatarErrorCountRef.current += 1;
+                    void refreshAvatarUrl(true);
+                  }}
+                />
               ) : (
-                <User className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+                <User className="h-8 w-8 text-brand sm:h-10 sm:w-10" aria-hidden="true" />
+              )}
+              {isAvatarSaving && (
+                <span className="absolute inset-0 grid place-items-center bg-slate-900/40" aria-hidden="true">
+                  <Loader2 className="h-5 w-5 animate-spin text-white" />
+                </span>
               )}
             </div>
-            <label className="cursor-pointer text-xs font-bold text-white/90 underline underline-offset-2 hover:text-white">
+            <label className="cursor-pointer text-xs font-bold text-brand-dark underline underline-offset-2 hover:text-brand">
               {isAvatarSaving ? "Envoi..." : avatarUrl ? "Changer la photo" : "Ajouter une photo"}
               <input
                 type="file"
@@ -401,17 +507,49 @@ export default function UserProfilePage() {
               />
             </label>
             {avatarUrl && (
-              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-white underline underline-offset-2 hover:text-white/90">
+              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-slate-500 underline underline-offset-2 hover:text-rose-600">
                 Supprimer
               </button>
             )}
           </div>
-          <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold sm:text-3xl">{user?.name}</h1>
-            <p className="break-all text-sm text-white/90 sm:text-base">{user?.email}</p>
-            <Badge className="mt-3 bg-white text-brand-dark hover:bg-white/90 border-none px-3 py-1 font-bold">
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{user?.name}</h1>
+            <p className="break-all text-sm text-slate-500 sm:text-base">{user?.email}</p>
+            <Badge className="mt-3 border-none bg-brand/10 px-3 py-1 font-bold text-brand-dark hover:bg-brand/15">
               Candidat FSA
             </Badge>
+
+            {/* Code FSA personnel : affiché et copiable dès l'en-tête. */}
+            {user?.fsaCode && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                <p className="text-sm font-semibold text-slate-700">
+                  Votre code FSA personnel
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <code className="select-all rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-800">
+                    {user.fsaCode}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleCopyFsaCode()}
+                    aria-label={copiedFsaCode ? "Code FSA copié" : "Copier mon code FSA personnel"}
+                    className="h-9 gap-1.5 px-3 text-xs"
+                  >
+                    {copiedFsaCode ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {copiedFsaCode ? "Copié" : "Copier"}
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  À saisir à la place de votre e-mail sur la page de connexion. Ne le communiquez à personne.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </Card>
@@ -443,6 +581,26 @@ export default function UserProfilePage() {
           </div>
         </div>
 
+        {/* Consigne administrative : les données d'identité doivent être
+            reportées telles quelles, car elles servent à éditer les attestations. */}
+        <div className="mb-6 flex gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-slate-600">
+            <span className="font-semibold text-slate-800">Identité administrative.</span>{" "}
+            Reportez votre nom, votre date et votre lieu de naissance exactement comme ils figurent sur votre pièce d&apos;identité (accents, noms composés et orthographe inclus). Ces informations servent à l&apos;édition de vos attestations : une différence peut empêcher leur délivrance.
+          </p>
+        </div>
+
+        {identityLocked && (
+          <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+            <p className="text-sm leading-relaxed text-slate-700">
+              <span className="font-semibold text-slate-900">Identité verrouillée.</span>{" "}
+              Vous avez déjà un historique officiel (examen ou attestation) : votre nom, votre date et votre lieu de naissance ne peuvent plus être modifiés directement. Utilisez le bouton « Corriger » placé devant chaque champ : un administrateur examinera votre demande. Vos autres coordonnées restent modifiables.
+            </p>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
           <ProfileField
             label="Nom complet"
@@ -450,10 +608,13 @@ export default function UserProfilePage() {
             id="name"
             icon={User}
             isEditing={isEditing}
+            hint="Nom et prénoms tels qu'indiqués sur votre pièce d'identité."
+            locked={identityLocked}
             onChange={(v: string) => setForm({ ...form, name: v })}
             onCorrection={() => {
               setCorrectionField({ field: "fullName", label: "Nom complet" });
               setCorrectionValue(form.name);
+              setCorrectionReason("");
             }}
           />
           <ProfileField
@@ -487,6 +648,8 @@ export default function UserProfilePage() {
             icon={Calendar}
             isEditing={isEditing}
             type="date"
+            hint="Date de naissance figurant sur votre pièce d'identité."
+            locked={identityLocked}
             onChange={(v: string) => setForm({ ...form, birthDate: v })}
             onCorrection={() => {
               setCorrectionField({
@@ -494,6 +657,7 @@ export default function UserProfilePage() {
                 label: "Date de naissance",
               });
               setCorrectionValue(form.birthDate);
+              setCorrectionReason("");
             }}
           />
           <ProfileField
@@ -502,6 +666,8 @@ export default function UserProfilePage() {
             id="birthPlace"
             icon={MapPin}
             isEditing={isEditing}
+            hint="Lieu de naissance tel qu'indiqué sur votre pièce d'identité."
+            locked={identityLocked}
             onChange={(v: string) => setForm({ ...form, birthPlace: v })}
             onCorrection={() => {
               setCorrectionField({
@@ -509,31 +675,13 @@ export default function UserProfilePage() {
                 label: "Lieu de naissance",
               });
               setCorrectionValue(form.birthPlace);
+              setCorrectionReason("");
             }}
           />
         </div>
       </Card>
 
       <IdentityVerificationCard />
-
-      {/* Code FSA personnel : retrouvable ici si le courriel est perdu */}
-      {user?.fsaCode && (
-        <Card className="p-6 bg-white shadow-none border border-slate-200">
-          <h3 className="text-lg font-bold text-slate-800 mb-1">
-            Mon code FSA personnel
-          </h3>
-          <p className="text-sm text-slate-500 mb-3">
-            À saisir à la place de votre e-mail sur la page de connexion. Il est
-            personnel : ne le communiquez à personne.
-          </p>
-          <p
-            className="inline-block rounded-xl bg-slate-100 px-4 py-2 font-mono text-base font-semibold text-slate-800 select-all"
-            aria-label="Votre code FSA personnel"
-          >
-            {user.fsaCode}
-          </p>
-        </Card>
-      )}
 
       {/* Dossier FSA */}
       {!user?.attestations?.length && (
@@ -735,6 +883,8 @@ interface ProfileFieldProps {
   onChange: (value: string) => void;
   type?: string;
   placeholder?: string;
+  hint?: string;
+  locked?: boolean;
   onCorrection?: () => void;
 }
 
@@ -749,8 +899,11 @@ function ProfileField({
   onChange,
   type = "text",
   placeholder,
+  hint,
+  locked = false,
   onCorrection,
 }: ProfileFieldProps) {
+  const readOnly = !isEditing || locked;
   const displayValue =
     type === "date" && !isEditing ? formatDateFr(value) : value;
   const inputValue =
@@ -765,11 +918,12 @@ function ProfileField({
         <Icon className="w-3.5 h-3.5" /> {label}
       </Label>
       <div className="flex gap-2 items-center group">
-        {type === "date" && isEditing ? (
+        {type === "date" && isEditing && !locked ? (
           <DateInput
             id={id}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            aria-describedby={hint ? `${id}-hint` : undefined}
             className="h-11 flex-1 bg-white border-brand/30 ring-brand/10 rounded-xl"
           />
         ) : (
@@ -779,22 +933,32 @@ function ProfileField({
             value={isEditing ? inputValue : displayValue}
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value)}
-            disabled={!isEditing}
-            className={`h-11 flex-1 transition-colors ${!isEditing ? "bg-slate-50/50 border-transparent text-slate-800 font-medium" : "bg-white border-brand/30 ring-brand/10"}`}
+            disabled={readOnly}
+            title={locked ? "Identité verrouillée : utilisez la demande de correction" : undefined}
+            aria-describedby={hint ? `${id}-hint` : undefined}
+            className={`h-11 flex-1 transition-colors ${readOnly ? "bg-slate-50/50 border-transparent text-slate-800 font-medium" : "bg-white border-brand/30 ring-brand/10"}`}
           />
         )}
-        {!isEditing && onCorrection && (
+        {readOnly && onCorrection && (
           <Button
             variant="ghost"
             size="icon"
-            className="w-11 h-11 rounded-lg text-slate-600 hover:text-brand hover:bg-brand/10 opacity-0 group-hover:opacity-100 transition-all"
+            className={`w-11 h-11 shrink-0 rounded-lg text-slate-600 hover:text-brand hover:bg-brand/10 transition-all ${
+              locked ? "text-brand" : "opacity-0 group-hover:opacity-100"
+            }`}
             onClick={onCorrection}
-            title="Signaler une erreur sur ce champ"
+            aria-label={`Demander une correction pour ${label}`}
+            title={locked ? "Demander une correction (identité verrouillée)" : "Signaler une erreur sur ce champ"}
           >
             <AlertCircle className="w-5 h-5" />
           </Button>
         )}
       </div>
+      {hint && (
+        <p id={`${id}-hint`} className="ml-1 text-xs leading-relaxed text-slate-500">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

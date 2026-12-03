@@ -62,6 +62,100 @@ export function noteOn20(finalScore: number | null | undefined): number | null {
   return Math.round((Math.min(100, Math.max(0, finalScore)) / 100) * 200) / 10;
 }
 
+/**
+ * Parcours candidat. Les états sont ceux du domaine : terminé (preuve en base),
+ * en cours (session/soumission en cours), disponible (action possible maintenant),
+ * bloqué (condition métier non remplie) et en attente. Aucun état n'est inventé
+ * et aucune étape n'est marquée terminée sans donnée qui la prouve.
+ */
+export type JourneyState = "done" | "current" | "available" | "blocked" | "pending";
+
+export interface JourneyStep {
+  id: "signup" | "code" | "exam" | "result" | "attestation";
+  label: string;
+  state: JourneyState;
+  hint?: string;
+}
+
+export interface JourneyInput {
+  hasAccount: boolean;
+  fsaCode: boolean;
+  exams: readonly { status: string }[];
+  past: readonly { status: string }[];
+  attestations: readonly { status: string }[];
+  identityVerified: boolean;
+  nextExamAction: "start" | "resume" | null;
+  hasScheduled: boolean;
+}
+
+export function buildJourney(input: JourneyInput): JourneyStep[] {
+  const examTaken = input.exams.some(
+    (e) => e.status === "COMPLETED" || e.status === "SUBMITTED",
+  );
+  const resultDone = input.past.some((e) => e.status === "COMPLETED");
+  const resultPending = input.past.some((e) => e.status === "SUBMITTED");
+  const attestationDone = input.attestations.some(
+    (a) => a.status === "VALIDATED" || a.status === "CLAIMED",
+  );
+  const attestationPending = input.attestations.some((a) => a.status === "PENDING");
+
+  const step = (
+    id: JourneyStep["id"],
+    label: string,
+    state: JourneyState,
+    hint?: string,
+  ): JourneyStep => (hint ? { id, label, state, hint } : { id, label, state });
+
+  return [
+    step("signup", "Inscription", input.hasAccount ? "done" : "pending"),
+    step(
+      "code",
+      "Code FSA",
+      input.fsaCode ? "done" : input.hasAccount ? "available" : "pending",
+    ),
+    step(
+      "exam",
+      "Examen",
+      examTaken
+        ? "done"
+        : input.nextExamAction === "resume"
+          ? "current"
+          : input.nextExamAction === "start"
+            ? "available"
+            : "pending",
+      !examTaken && input.nextExamAction === "resume"
+        ? "En cours"
+        : !examTaken && input.nextExamAction === "start"
+          ? "Ouvert"
+          : !examTaken && input.hasScheduled
+            ? "Session annoncée"
+            : undefined,
+    ),
+    step(
+      "result",
+      "Résultat",
+      resultDone ? "done" : resultPending ? "current" : "pending",
+      !resultDone && resultPending ? "En correction" : undefined,
+    ),
+    step(
+      "attestation",
+      "Attestation",
+      attestationDone
+        ? "done"
+        : attestationPending
+          ? "current"
+          : !input.identityVerified
+            ? "blocked"
+            : "pending",
+      !attestationDone && !attestationPending && !input.identityVerified
+        ? "Identité à vérifier"
+        : !attestationDone && attestationPending
+          ? "En validation"
+          : undefined,
+    ),
+  ];
+}
+
 export type ResultTone = "success" | "danger" | "warning" | "neutral";
 
 /** État lisible d'une épreuve passée. */
@@ -88,6 +182,13 @@ export interface TodoItem {
   detail: string;
   href: string;
   done: boolean;
+  /** Pourquoi l'action est nécessaire, formulé depuis les règles existantes. */
+  why: string;
+  /** Statut réel observé dans les données, jamais un statut inventé. */
+  status: string;
+  tone: ResultTone;
+  /** Effet de l'action sur les examens ou la délivrance des attestations. */
+  impact: string;
 }
 
 /**
@@ -104,35 +205,56 @@ export function buildTodo(input: {
   identityRejectReason?: string | null;
 }): TodoItem[] {
   const identityComplete = Boolean(input.birthDate) && Boolean(input.birthPlace?.trim());
+  const verified = input.identityStatus === "VERIFIED";
+  const rejected = input.identityStatus === "REJECTED";
+
   const items: TodoItem[] = [
     {
       key: "identity",
-      label: "Compléter votre identité",
+      label: "Compléter le profil",
       detail: "Date et lieu de naissance : obligatoires pour délivrer une attestation.",
+      why: "Ces données servent à établir l'identité du titulaire sur vos documents officiels.",
+      status: identityComplete ? "Complété" : "À compléter",
+      tone: identityComplete ? "success" : "warning",
+      impact: "Nécessaire pour délivrer une attestation. Les examens restent accessibles.",
       href: "/profile",
       done: identityComplete,
     },
     {
       key: "identity-doc",
       label: "Faire vérifier votre identité",
-      detail: input.identityStatus === "REJECTED" ? ("Pièce refusée : " + (input.identityRejectReason || "pièce illisible") + " — déposez une pièce lisible.") : "Adresse + CNI/CIP/acte de naissance : vérification sous 48h, requise pour recevoir vos attestations (les épreuves restent accessibles).",
+      detail: rejected
+        ? "Pièce refusée : " + (input.identityRejectReason || "pièce illisible") + " — déposez une pièce lisible."
+        : "Adresse + CNI/CIP/acte de naissance : vérification sous 48 h, requise pour recevoir vos attestations (les épreuves restent accessibles).",
+      why: "L'administration doit contrôler votre pièce avant toute délivrance d'attestation.",
+      status: verified ? "Identité vérifiée" : rejected ? "Pièce refusée" : "En attente de vérification",
+      tone: verified ? "success" : rejected ? "danger" : "warning",
+      impact: "Requise pour recevoir vos attestations. Les examens restent accessibles.",
       href: "/profile",
-      done: input.identityStatus === "VERIFIED",
+      done: verified,
     },
   ];
   if (input.correctionPending) {
     items.push({
       key: "correction-pending",
-      label: "Demande de correction en cours",
+      label: "Suivre ma demande de correction",
       detail: "L'administration traite votre demande. Rien à faire de votre côté.",
+      why: "Vous avez demandé la correction d'une donnée d'identité.",
+      status: "Demande en cours",
+      tone: "warning",
+      impact: "La donnée concernée reste inchangée sur vos documents jusqu'à la décision.",
       href: "/profile",
       done: false,
     });
   } else {
     items.push({
       key: "check-info",
-      label: "Vérifier vos informations officielles",
+      label: "Vérifier les informations officielles",
       detail: "Nom, date et lieu de naissance tels qu'ils figureront sur vos documents.",
+      why: "Une erreur sur ces données peut empêcher la délivrance de votre attestation.",
+      status: "À vérifier",
+      tone: "neutral",
+      impact: "Ces informations sont reportées telles quelles sur vos attestations.",
       href: "/profile",
       done: false,
     });
@@ -142,6 +264,10 @@ export function buildTodo(input: {
       key: "announcements",
       label: input.unreadAnnouncements === 1 ? "1 annonce non lue" : `${input.unreadAnnouncements} annonces non lues`,
       detail: "Messages de l'administration.",
+      why: "L'administration vous a adressé un message.",
+      status: input.unreadAnnouncements === 1 ? "1 non lue" : `${input.unreadAnnouncements} non lues`,
+      tone: "neutral",
+      impact: "Aucun effet sur l'accès aux examens ni sur la délivrance des attestations.",
       href: "/notifications",
       done: false,
     });

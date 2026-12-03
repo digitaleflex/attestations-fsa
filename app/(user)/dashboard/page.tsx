@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronRight, Circle, Clock, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CandidateErrorState, CandidateLoading } from "@/components/CandidateStates";
@@ -13,6 +13,7 @@ import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
 import {
+  buildJourney,
   buildTodo,
   noteOn20,
   pastExams,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/candidate/dashboard";
 
 type Profile = {
+  id?: string | null;
   name?: string | null;
   email?: string | null;
   fsaCode?: string | null;
@@ -83,9 +85,9 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="rounded-xl border border-slate-200 bg-white shadow-none">
-      <div className="flex flex-col gap-1 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
-        <h2 id={id} className="flex items-center gap-2.5 text-base font-semibold text-brand-ink">
-          <span aria-hidden="true" className="inline-block h-3.5 w-1.5 rounded-sm bg-brand" />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-brand-ink">
+          <span aria-hidden="true" className="inline-block h-3.5 w-1.5 shrink-0 rounded-sm bg-brand" />
           {title}
         </h2>
         {action && (
@@ -111,6 +113,19 @@ export default function UserDashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [revealCode, setRevealCode] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+
+  const handleCopyCode = async () => {
+    if (!profile.fsaCode) return;
+    try {
+      await navigator.clipboard.writeText(profile.fsaCode);
+      setCodeCopied(true);
+      toast.success("Code FSA copié");
+      window.setTimeout(() => setCodeCopied(false), 2000);
+    } catch {
+      toast.error("Impossible de copier le code. Sélectionnez-le manuellement.");
+    }
+  };
 
   // Retour du lien de confirmation e-mail : popup de succès, une seule fois.
   useEffect(() => {
@@ -207,39 +222,64 @@ export default function UserDashboardPage() {
     identityRejectReason: (profile as { identityRejectReason?: string | null }).identityRejectReason ?? null,
   });
 
+  // « À faire » ne montre que le travail restant : les étapes terminées sont
+  // récapitulées en bas, sinon la liste donne l'illusion qu'il reste à agir.
+  const pending = todo.filter((item) => !item.done);
+  const doneCount = todo.length - pending.length;
+  const journey = buildJourney({
+    hasAccount: Boolean(profile.id),
+    fsaCode: Boolean(profile.fsaCode),
+    exams,
+    past,
+    attestations,
+    identityVerified: profile.identityStatus === "VERIFIED",
+    nextExamAction: next?.action ?? null,
+    hasScheduled: Boolean(scheduled),
+  });
+
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       <ConsentBanner />
 
-      <JourneyStepper
-        steps={[
-          { id: "signup", label: "Inscription", done: true },
-          { id: "code", label: "Code FSA", done: !!profile.fsaCode },
-          { id: "exam", label: "Examen", done: exams.some((e) => e.status === "COMPLETED" || e.status === "GRADED") },
-          { id: "result", label: "Résultat", done: past.length > 0 },
-          { id: "attestation", label: "Attestation", done: attestations.length > 0 },
-        ]}
-      />
-
-      <header className="space-y-1">
+      {/* 1. Bienvenue et identité du candidat */}
+      <header className="space-y-2">
         <h1 className="text-2xl font-bold text-brand-ink">Tableau de bord</h1>
-        <p className="text-sm text-slate-600">
-          {profile.name || "Candidat"}
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <span className="font-semibold text-slate-800">{profile.name || "Candidat"}</span>
           {profile.fsaCode && (
             <>
-              {" · "}Code FSA{" "}
-              <button
-                type="button"
-                onClick={() => setRevealCode((v) => !v)}
-                className="font-mono text-slate-800 underline decoration-dotted"
-                aria-label={revealCode ? "Masquer le code FSA" : "Révéler le code FSA"}
-              >
-                {revealCode ? profile.fsaCode : "•••••" + profile.fsaCode.slice(-5)}
-              </button>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span>Votre code FSA</span>
+              <span className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setRevealCode((v) => !v)}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm font-semibold text-slate-800 hover:border-brand/30 hover:bg-slate-50"
+                  aria-label={revealCode ? "Masquer le code FSA" : "Révéler le code FSA"}
+                >
+                  {revealCode ? profile.fsaCode : "•••••" + profile.fsaCode.slice(-5)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyCode()}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-brand/30 hover:bg-slate-50"
+                  aria-label={codeCopied ? "Code FSA copié" : "Copier mon code FSA"}
+                  title={codeCopied ? "Copié" : "Copier le code FSA"}
+                >
+                  {codeCopied ? (
+                    <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </span>
             </>
           )}
-        </p>
+        </div>
       </header>
+
+      {/* 2. Progression du parcours FSA */}
+      <JourneyStepper steps={journey} />
 
       {profile.formation?.name && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-none dark:border-slate-800 dark:bg-slate-900">
@@ -252,17 +292,17 @@ export default function UserDashboardPage() {
         </div>
       )}
 
-      {/* 1. Ce que le candidat doit passer maintenant */}
-      <Section id="next-exam" title="Votre prochaine épreuve" action={{ href: "/exams", label: "Toutes les épreuves" }}>
+      {/* 3. Prochaine épreuve / examen */}
+      <Section id="next-exam" title="Votre prochain examen" action={{ href: "/exams", label: "Tous les examens" }}>
         {next ? (
           <div className="space-y-4">
             <div>
               <p className="text-sm font-semibold text-slate-600">
-                {next.action === "resume" ? "Épreuve commencée" : "Épreuve ouverte"}
+                {next.action === "resume" ? "Examen commencé" : "Examen ouvert"}
                 {" · "}
-                {next.exam.type === "MOCK" ? "Entraînement" : "Épreuve officielle"}
+                {next.exam.type === "MOCK" ? "Examen blanc" : "Examen officiel"}
               </p>
-              <p className="mt-1 text-lg font-bold text-brand-ink">{next.exam.examName || "Épreuve"}</p>
+              <p className="mt-1 text-lg font-bold text-brand-ink">{next.exam.examName || "Examen"}</p>
               <p className="mt-1 text-sm text-slate-600">
                 {[next.exam.duration, next.exam.questionCount ? `${next.exam.questionCount} questions` : null]
                   .filter(Boolean)
@@ -274,62 +314,94 @@ export default function UserDashboardPage() {
             </div>
             <Button asChild className="h-12 w-full bg-brand text-base font-semibold hover:bg-brand-dark sm:w-auto">
               <Link href={`/exams/${next.exam.id}`}>
-                {next.action === "resume" ? "Reprendre l'épreuve" : "Commencer l'épreuve"}
+                {next.action === "resume" ? "Reprendre l'examen" : "Commencer l'examen"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
           </div>
         ) : scheduled ? (
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-600">Prochaine session annoncée</p>
-            <p className="text-lg font-bold text-brand-ink">{scheduled.title || scheduled.name || "Épreuve"}</p>
-            <p className="flex items-center gap-2 text-sm text-slate-700">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-              {formatAppDateTime(scheduled.scheduledAt)} (heure du Bénin)
-            </p>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-slate-600">Prochaine session annoncée</p>
+              <p className="text-lg font-bold text-brand-ink">{scheduled.title || scheduled.name || "Examen"}</p>
+              <p className="flex items-center gap-2 text-sm text-slate-700">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                {formatAppDateTime(scheduled.scheduledAt)} (heure du Bénin)
+              </p>
+            </div>
+            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+              <Link href="/exams">
+                Voir le calendrier des examens
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         ) : (
-          <p className="text-sm text-slate-700">
-            Aucune épreuve n&apos;est ouverte pour le moment. Les dates des prochaines sessions sont publiées sur la page Épreuves.
+          <div className="space-y-3">
+            <p className="text-sm text-slate-700">
+              Aucun examen n&apos;est ouvert pour le moment. Les dates des prochaines sessions sont publiées sur la page des examens.
+            </p>
+            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+              <Link href="/exams">Voir les examens <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            </Button>
+          </div>
+        )}
+      </Section>
+
+      {/* Colonne principale ~67 % / colonne secondaire ~33 % sur grand écran. */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* 4. Actions requises */}
+        <Section id="todo" title="À faire">
+        {pending.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-slate-700">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+            Tout est à jour. Aucune démarche en attente de votre part.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {pending.map((item) => (
+              <li key={item.key}>
+                <Link href={item.href} className="flex min-h-14 items-start gap-3 py-3 hover:bg-slate-50">
+                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="block text-sm font-semibold text-brand-ink">{item.label}</span>
+                      <Pill tone={item.tone}>{item.status}</Pill>
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-700">{item.why}</span>
+                    <span className="mt-0.5 block text-sm text-slate-600">{item.detail}</span>
+                    <span className="mt-1 block text-sm text-slate-600">Impact : {item.impact}</span>
+                  </span>
+                  <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {doneCount > 0 && (
+          <p className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            {doneCount} étape{doneCount > 1 ? "s" : ""} déjà terminée{doneCount > 1 ? "s" : ""}.
           </p>
         )}
       </Section>
 
-      {/* 2. Ce qui bloque la délivrance des documents */}
-      <Section id="todo" title="À faire">
-        <ul className="divide-y divide-slate-100">
-          {todo.map((item) => (
-            <li key={item.key}>
-              <Link href={item.href} className="flex min-h-14 items-start gap-3 py-3 hover:bg-slate-50">
-                {item.done ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                ) : (
-                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className={cn("block text-sm font-semibold", item.done ? "text-slate-600" : "text-brand-ink")}>
-                    {item.label}
-                    {item.done && <span className="sr-only"> (fait)</span>}
-                  </span>
-                  <span className="block text-sm text-slate-600">{item.detail}</span>
-                </span>
-                <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      {/* 3. Résultats */}
-      <Section id="results" title="Vos résultats" action={{ href: "/results", label: "Tous les résultats" }}>
+        <div className="space-y-5">
+          {/* 5. Résultats récents */}
+          <Section id="results" title="Résultats récents" action={{ href: "/results", label: "Tous les résultats" }}>
         {overview?.totalExams > 0 && (
           <p className="mb-3 text-sm text-slate-700">
-            {overview.examsPassed} épreuve{overview.examsPassed > 1 ? "s" : ""} officielle{overview.examsPassed > 1 ? "s" : ""} réussie
+            {overview.examsPassed} examen{overview.examsPassed > 1 ? "s" : ""} officiel{overview.examsPassed > 1 ? "s" : ""} réussi
             {overview.examsPassed > 1 ? "s" : ""} sur {overview.totalExams}.
           </p>
         )}
         {past.length === 0 ? (
-          <p className="text-sm text-slate-700">Aucune épreuve passée pour l&apos;instant.</p>
+          <div className="space-y-3">
+            <p className="text-sm text-slate-700">Aucun examen passé pour l&apos;instant.</p>
+            <Link href="/exams" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
+              Voir les examens disponibles <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         ) : (
           <ul className="divide-y divide-slate-100">
             {past.map((exam) => {
@@ -338,7 +410,7 @@ export default function UserDashboardPage() {
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-brand-ink">{exam.examName || "Épreuve"}</span>
+                    <span className="block truncate text-sm font-semibold text-brand-ink">{exam.examName || "Examen"}</span>
                     <span className="block text-sm text-slate-600">{dateFr(exam.completedAt)}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
@@ -367,12 +439,17 @@ export default function UserDashboardPage() {
         )}
       </Section>
 
-      {/* 4. Documents officiels */}
-      <Section id="documents" title="Vos documents" action={{ href: "/attestations", label: "Tous les documents" }}>
+      {/* 6. Attestations et documents */}
+      <Section id="documents" title="Attestations et documents" action={{ href: "/attestations", label: "Toutes les attestations" }}>
         {attestations.length === 0 ? (
-          <p className="text-sm text-slate-700">
-            Aucune attestation pour l&apos;instant. Elle est délivrée après la réussite d&apos;une épreuve officielle et la vérification de votre identité.
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm text-slate-700">
+              Aucune attestation pour l&apos;instant. Elle est délivrée après la réussite d&apos;un examen officiel et la vérification de votre identité.
+            </p>
+            <Link href="/profile" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
+              Vérifier mon identité <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         ) : (
           <ul className="divide-y divide-slate-100">
             {attestations.slice(0, 5).map((att) => {
@@ -406,20 +483,26 @@ export default function UserDashboardPage() {
         )}
       </Section>
 
-      {/* 5. Annonces non lues (seulement s'il y en a) */}
-      {unread.length > 0 && (
-        <Section id="announcements" title="Annonces" action={{ href: "/notifications", label: "Toutes les annonces" }}>
-          <ul className="divide-y divide-slate-100">
-            {unread.slice(0, 3).map((n) => (
-              <li key={n.id} className="py-3">
-                <p className="text-sm font-semibold text-brand-ink">{n.title}</p>
-                <p className="text-sm text-slate-700">{n.message}</p>
-                <p className="mt-1 text-xs text-slate-600">{dateFr(n.createdAt)}</p>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+          {/* 7. Notifications importantes */}
+          <Section id="notifications" title="Notifications importantes" action={{ href: "/notifications", label: "Toutes les notifications" }}>
+            {unread.length > 0 ? (
+              <ul className="divide-y divide-slate-100">
+                {unread.slice(0, 3).map((n) => (
+                  <li key={n.id} className="py-3">
+                    <p className="text-sm font-semibold text-brand-ink">{n.title}</p>
+                    <p className="text-sm text-slate-700">{n.message}</p>
+                    <p className="mt-1 text-xs text-slate-600">{dateFr(n.createdAt)}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-700">
+                Aucune notification non lue. Les messages importants apparaîtront ici.
+              </p>
+            )}
+          </Section>
+        </div>
+      </div>
     </div>
   );
 }

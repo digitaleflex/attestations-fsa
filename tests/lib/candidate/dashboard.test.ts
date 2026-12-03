@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   CANDIDATE_TABS,
+  buildJourney,
   buildTodo,
   isTabActive,
   noteOn20,
@@ -95,6 +96,86 @@ describe("buildTodo", () => {
   });
   it("un lieu de naissance vide (espaces) ne compte pas comme renseigné", () => {
     expect(buildTodo({ birthDate: "2000-01-01", birthPlace: "   ", correctionPending: false, unreadAnnouncements: 0 })[0].done).toBe(false);
+  });
+
+  it("distingue les trois actions avec motif, statut réel, lien et impact", () => {
+    const items = buildTodo({ birthDate: null, birthPlace: null, correctionPending: false, unreadAnnouncements: 0 });
+    const [profile, identity, official] = items;
+    expect([profile.key, identity.key, official.key]).toEqual(["identity", "identity-doc", "check-info"]);
+    for (const item of items) {
+      expect(item.why.length).toBeGreaterThan(0);
+      expect(item.status.length).toBeGreaterThan(0);
+      expect(item.href).toMatch(/^\//);
+      expect(item.impact).toMatch(/attestation|examens/);
+    }
+    expect(profile.status).toBe("À compléter");
+    expect(identity.status).toBe("En attente de vérification");
+  });
+
+  it("le statut d'identité vient des données : vérifiée, refusée ou en attente", () => {
+    const verified = buildTodo({ birthDate: "2000-01-01", birthPlace: "Cotonou", correctionPending: false, unreadAnnouncements: 0, identityStatus: "VERIFIED" });
+    expect(verified.find((i) => i.key === "identity-doc")).toMatchObject({ done: true, status: "Identité vérifiée", tone: "success" });
+    const rejected = buildTodo({ birthDate: "2000-01-01", birthPlace: "Cotonou", correctionPending: false, unreadAnnouncements: 0, identityStatus: "REJECTED", identityRejectReason: "photo floue" });
+    expect(rejected.find((i) => i.key === "identity-doc")).toMatchObject({ status: "Pièce refusée", tone: "danger" });
+    expect(rejected.find((i) => i.key === "identity-doc")?.detail).toContain("photo floue");
+  });
+
+  it("une demande de correction en cours est affichée comme telle", () => {
+    const item = buildTodo({ birthDate: "2000-01-01", birthPlace: "Cotonou", correctionPending: true, unreadAnnouncements: 0 }).find((i) => i.key === "correction-pending");
+    expect(item).toMatchObject({ status: "Demande en cours", tone: "warning", done: false });
+  });
+
+  it("rappelle que les examens restent accessibles même sans identité vérifiée", () => {
+    const item = buildTodo({ birthDate: null, birthPlace: null, correctionPending: false, unreadAnnouncements: 0 }).find((i) => i.key === "identity-doc");
+    expect(item?.impact).toContain("examens restent accessibles");
+  });
+});
+
+describe("buildJourney — parcours alimenté par les données", () => {
+  const base = {
+    hasAccount: true,
+    fsaCode: true,
+    exams: [] as { status: string }[],
+    past: [] as { status: string }[],
+    attestations: [] as { status: string }[],
+    identityVerified: true,
+    nextExamAction: null as "start" | "resume" | null,
+    hasScheduled: false,
+  };
+
+  it("ne marque aucune étape terminée sans preuve", () => {
+    const steps = buildJourney(base);
+    expect(steps.map((s) => s.state)).toEqual(["done", "done", "pending", "pending", "pending"]);
+  });
+
+  it("une session en cours rend l'étape Examen en cours, pas terminée", () => {
+    const steps = buildJourney({ ...base, fsaCode: false, exams: [{ status: "IN_PROGRESS" }], nextExamAction: "resume" });
+    expect(steps.find((s) => s.id === "exam")).toMatchObject({ state: "current", hint: "En cours" });
+    expect(steps.find((s) => s.id === "code")?.state).toBe("available");
+  });
+
+  it("un examen ouvert est disponible, une session annoncée reste en attente", () => {
+    expect(buildJourney({ ...base, nextExamAction: "start" }).find((s) => s.id === "exam")).toMatchObject({ state: "available", hint: "Ouvert" });
+    expect(buildJourney({ ...base, hasScheduled: true }).find((s) => s.id === "exam")).toMatchObject({ state: "pending", hint: "Session annoncée" });
+  });
+
+  it("la soumission rend Examen terminé et Résultat en cours", () => {
+    const steps = buildJourney({ ...base, exams: [{ status: "SUBMITTED" }], past: [{ status: "SUBMITTED" }] });
+    expect(steps.find((s) => s.id === "exam")?.state).toBe("done");
+    expect(steps.find((s) => s.id === "result")).toMatchObject({ state: "current", hint: "En correction" });
+  });
+
+  it("seule une attestation VALIDATED/CLAIMED prouve l'étape terminée", () => {
+    expect(buildJourney({ ...base, attestations: [{ status: "PENDING" }] }).find((s) => s.id === "attestation")).toMatchObject({ state: "current", hint: "En validation" });
+    expect(buildJourney({ ...base, attestations: [{ status: "REJECTED" }] }).find((s) => s.id === "attestation")?.state).toBe("pending");
+    expect(buildJourney({ ...base, attestations: [{ status: "VALIDATED" }] }).find((s) => s.id === "attestation")?.state).toBe("done");
+  });
+
+  it("l'attestation est bloquée tant que l'identité n'est pas vérifiée", () => {
+    expect(buildJourney({ ...base, identityVerified: false }).find((s) => s.id === "attestation")).toMatchObject({
+      state: "blocked",
+      hint: "Identité à vérifier",
+    });
   });
 });
 

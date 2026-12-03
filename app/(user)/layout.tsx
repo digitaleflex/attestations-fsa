@@ -89,7 +89,7 @@ export default function UserLayout({
 
   const menuItems = [
     { name: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Mes épreuves", href: "/exams", icon: ClipboardList },
+    { name: "Mes examens", href: "/exams", icon: ClipboardList },
     { name: "Mes résultats", href: "/results", icon: BarChart3 },
     { name: "Mes attestations", href: "/attestations", icon: Award },
     { name: "Stages & Projets", href: "/internships", icon: Briefcase },

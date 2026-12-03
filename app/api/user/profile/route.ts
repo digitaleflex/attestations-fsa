@@ -56,6 +56,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
     }
 
+    // Le verrouillage est exposé au client pour guider le candidat vers la
+    // demande de correction au lieu d'un message d'erreur générique.
+    const hasOfficialHistory = Boolean(
+      (await prisma.examSession.findFirst({ where: { userId }, select: { id: true } })) ||
+      (await prisma.attestation.findFirst({ where: { userId }, select: { id: true } })),
+    );
+
     let avatarUrl: string | null = null;
     const typedUser = user as typeof user & { avatarKey?: string | null };
     if (typedUser.avatarKey) {
@@ -68,7 +75,7 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ ...user, avatarUrl });
+    return NextResponse.json({ ...user, avatarUrl, identityLocked: hasOfficialHistory });
   } catch (error: unknown) {
     console.error('Erreur profil user:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
@@ -141,15 +148,25 @@ export async function PATCH(request: Request) {
           !sameDay(currentIdentity.birthDate, parsedBirthDate)),
       );
 
-    // 🔒 SÉCURITÉ: Vérifier si l'utilisateur tente de changer des données d'identité critiques
-    // après avoir déjà passé un examen ou obtenu une attestation.
-    const hasCritialUpdate = name || birthDate || birthPlace;
+    // 🔒 SÉCURITÉ : après un examen passé ou une attestation délivrée, les
+    // données d'identité ne se modifient plus depuis le profil : le candidat
+    // doit passer par une demande de correction examinée par un administrateur.
+    //
+    // On compare les VALEURS et non la simple présence des champs : le client
+    // renvoie toujours le formulaire complet. Sans cette comparaison, changer
+    // un téléphone ou une adresse était refusé à tort (message IDENTITY_LOCKED)
+    // et le candidat ne pouvait plus rien corriger.
+    const identityUpdateRequested =
+      (name !== undefined && name.trim() !== (currentIdentity?.name ?? "").trim()) ||
+      (birthPlace !== undefined &&
+        birthPlace.trim() !== (currentIdentity?.birthPlace ?? "").trim()) ||
+      (parsedBirthDate !== null && !sameDay(currentIdentity?.birthDate, parsedBirthDate));
 
-    if (hasCritialUpdate) {
+    if (identityUpdateRequested) {
       const hasOfficialHistory = await prisma.examSession.findFirst({
-        where: { userId }
+        where: { userId }, select: { id: true }
       }) || await prisma.attestation.findFirst({
-        where: { userId }
+        where: { userId }, select: { id: true }
       });
 
       if (hasOfficialHistory) {
