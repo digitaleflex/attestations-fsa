@@ -64,9 +64,12 @@ export async function POST(
       return NextResponse.json({ error: 'Action non reconnue' }, { status: 400 });
     }
 
-    // Récupérer l'attestation actuelle avec les infos utilisateur
+    // Récupérer l'attestation actuelle avec les infos utilisateur.
+    // Une ligne soft-deletée est exclue de la lecture ; le contrôle ci-dessous
+    // conserve le code métier ATTESTATION_ALREADY_SOFT_DELETED pour les
+    // historiques déjà retirés.
     const attestation = await prisma.attestation.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       include: {
         formation: true,
       }
@@ -141,34 +144,42 @@ export async function POST(
     // RETROGRADE — la session probante est ARCHIVÉE, jamais supprimée.
     const plan = retrogradePlan(attestation, { reason: parsed.reason, actorId, now: new Date() });
 
-    if (plan.sessionArchive) {
-      await prisma.examSession.updateMany({
-        where: plan.sessionArchive.where as Prisma.ExamSessionWhereInput,
-        data: plan.sessionArchive.data as Prisma.ExamSessionUncheckedUpdateInput,
+    // 🛡️ Transaction : archivage de la session, rétrogradation de
+    // l'attestation et audit sont indivisibles. Auparavant une panne après
+    // l'archivage laissait une session archivée sans rétrogradation.
+    // La sémantique de sceau est volontairement inchangée (décision D2) :
+    // aucun rescellement n'est ajouté ici.
+    const updated = await (prisma as any).$transaction(async (tx: any) => {
+      if (plan.sessionArchive) {
+        await tx.examSession.updateMany({
+          where: plan.sessionArchive.where as Prisma.ExamSessionWhereInput,
+          data: plan.sessionArchive.data as Prisma.ExamSessionUncheckedUpdateInput,
+        });
+      }
+
+      const row = await tx.attestation.update({
+        where: { id },
+        data: plan.attestation as Prisma.AttestationUncheckedUpdateInput,
       });
-    }
 
-    const updated = await prisma.attestation.update({
-      where: { id },
-      data: plan.attestation as Prisma.AttestationUncheckedUpdateInput,
-    });
+      // Audit : TOUJOURS (ressource ATTESTATION, y compris sans userId).
+      await createAuditLog({
+        userId: adminUser?.id || "",
+        action: LIFECYCLE_AUDIT_ACTIONS.RETROGRADE,
+        resource: 'ATTESTATION',
+        resourceId: id,
+        oldValue: { status: attestation.status },
+        newValue: {
+          adminId: adminUser?.id,
+          action: 'RESET_EXAM_STATUS',
+          reason: parsed.reason,
+          destructive: false,
+          sessionsArchived: plan.sessionArchive ? 1 : 0,
+        },
+        ipAddress,
+      }, tx);
 
-    // Audit : TOUJOURS (ressource ATTESTATION, y compris sans userId) — l'ancien
-    // journal n'était écrit que dans la branche `if (userId)`.
-    await createAuditLog({
-      userId: adminUser?.id || "",
-      action: LIFECYCLE_AUDIT_ACTIONS.RETROGRADE,
-      resource: 'ATTESTATION',
-      resourceId: id,
-      oldValue: { status: attestation.status },
-      newValue: {
-        adminId: adminUser?.id,
-        action: 'RESET_EXAM_STATUS',
-        reason: parsed.reason,
-        destructive: false,
-        sessionsArchived: plan.sessionArchive ? 1 : 0,
-      },
-      ipAddress,
+      return row;
     });
 
     if (audience.kind === 'user') {

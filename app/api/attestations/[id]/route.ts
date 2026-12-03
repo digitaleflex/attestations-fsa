@@ -174,7 +174,7 @@ export async function PATCH(
     // l'être sans heures. On détermine le type APRÈS application du patch
     // (nouveau type si fourni, sinon type existant en base).
     const oldAttestation = await prisma.attestation.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       include: { formation: { select: { name: true } } },
     });
     if (!oldAttestation) {
@@ -322,10 +322,21 @@ export async function PATCH(
       });
     }
 
-    const attestation = await prisma.attestation.update({
-      where: { id },
+    // #F6 — écriture conditionnelle : la ligne lue plus haut ne doit pas
+    // avoir été révoquée, rescellée ou supprimée entre-temps. Le sceau sert
+    // de garde de concurrence, comme dans le point unique de mutation.
+    const write = await prisma.attestation.updateMany({
+      where: { id, deletedAt: null, sealHash: oldAttestation.sealHash },
       data: updateData as any,
     });
+    if (write.count === 0) {
+      return NextResponse.json(
+        { message: "Attestation modifiée simultanément, rechargez la page." },
+        { status: 409 },
+      );
+    }
+
+    const attestation = await prisma.attestation.findUnique({ where: { id } });
 
     // Notifications
     if (oldAttestation?.userId && data.status && oldAttestation.status !== data.status) {
