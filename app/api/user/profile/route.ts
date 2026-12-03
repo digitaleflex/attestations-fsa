@@ -313,7 +313,7 @@ export async function PATCH(request: Request) {
         type: 'GENERAL',
         title: 'Identité à vérifier à nouveau',
         message:
-          "Vos informations d'identité ont changé. Déposez votre pièce à jour pour retrouver l'accès aux épreuves officielles.",
+          "Vos informations d'identité ont changé. Déposez votre pièce à jour pour recevoir vos attestations.",
         link: '/profile',
       });
     }
