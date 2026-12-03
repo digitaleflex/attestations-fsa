@@ -14,8 +14,8 @@ const inter = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap" });
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "FSA - Plateforme d'Attestations",
-  description: "Gestion des attestations de formation",
+  title: "FSA — Attestations et formations",
+  description: "La Ferme Agro-piscicole Saint André, à Abomey-Calavi au Bénin : formations en pisciculture, agriculture et élevage, sessions d’examen et attestations vérifiables.",
   icons: {
     icon: "/favicon.ico?v=2",
     apple: "/icon-192.png",
