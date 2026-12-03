@@ -9,6 +9,7 @@ import {
   isPassed,
   readPartScores,
 } from '@/lib/exams/scoring';
+import { isGradesVisible } from '@/lib/exams/grades-visibility';
 
 interface CustomBareme {
   totalMax?: number;
@@ -86,9 +87,10 @@ export async function GET(
         : computeFinalScore(submission.totalScore, maxScore)
       : null;
 
-    // showResults === false => on masque les notes détaillées mais on garde le statut.
+    // `showResults` seul ne suffit pas : une session en délibération
+    // (PENDING_REVIEW) ne publie aucune note, même si l'examen les autorise.
     const showResults = exam?.showResults !== false;
-    const gradesVisible = showResults;
+    const gradesVisible = isGradesVisible(submission.status, exam?.showResults);
 
     // L'attestation n'est émise qu'après vérification d'identité : le
     // candidat voit ici ce qui bloque sa réception (et non plus l'épreuve).
@@ -97,12 +99,35 @@ export async function GET(
       prisma.attestation.findFirst({ where: { sessionId: submission.id }, select: { id: true, status: true } }),
     ]);
 
+    // Whitelist explicite : le spread `...submission` exposait userId,
+    // gradedBy, archivedById, archiveReason, expiresAt et la configuration
+    // complète de l'examen. Seuls les champs utiles au candidat sortent d'ici.
     return NextResponse.json({
-      ...submission,
+      id: submission.id,
+      examId: submission.examId,
+      status: submission.status,
+      startedAt: submission.startedAt,
+      submittedAt: submission.submittedAt,
+      gradedAt: submission.gradedAt ?? null,
+      type: submission.type,
+      // Projection minimale de l'examen : libellés et barème nécessaires à
+      // l'affichage de la fiche, sans les parties, la description ni les
+      // paramètres internes de publication.
+      exam: {
+        id: exam.id,
+        title: exam.title,
+        name: exam.name,
+        part1Points: exam.part1Points,
+        part2Points: exam.part2Points,
+        part3Points: exam.part3Points,
+        totalPoints: exam.totalPoints,
+        passingScore: exam.passingScore,
+        type: exam.type,
+      },
       identityStatus: owner?.identityStatus ?? null,
       attestation: attestation ?? null,
-      // `score` est l'alias legacy de scorePart1 : le spread `...submission`
-      // le laisserait fuir, ainsi que les observations de correction.
+      // `score` est l'alias legacy de scorePart1 : il ne doit pas fuir quand
+      // les notes sont masquées, pas plus que les observations de correction.
       score: gradesVisible ? submission.score : null,
       observations: null,
       totalScore: gradesVisible ? submission.totalScore : null,
@@ -112,8 +137,8 @@ export async function GET(
       scorePart3: gradesVisible ? submission.scorePart3 : null,
       // Note de stage : masquée si l'examen ne l'attribue pas.
       internshipScore: gradesVisible && exam?.internshipEnabled ? submission.internshipScore : null,
-      // `...submission` exposait aussi answers._partScores (les notes par
-      // partie) : avec showResults=false on ne garde que le barème figé.
+      // Plus d'`answers` brute : avec des notes masquées on ne garde que le
+      // barème figé (les `_partScores` ne sortent jamais de cette route).
       answers: gradesVisible
         ? submission.answers
         : customBareme
@@ -138,7 +163,6 @@ export async function GET(
           finalScoreValue !== null &&
           isPassed(finalScoreValue, passingScore)
         : null,
-      submittedAt: submission.submittedAt,
       showResults,
     });
   } catch (error) {
