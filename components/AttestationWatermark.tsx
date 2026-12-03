@@ -1,5 +1,5 @@
 // components/AttestationWatermark.tsx
-// Filigrane de l'attestation : motif discret + empreinte lisible.
+// Filigrane de l'attestation : motif discret + identifiant visuel lisible.
 import { useEffect, useState } from 'react';
 
 interface WatermarkProps {
@@ -17,8 +17,8 @@ interface WatermarkProps {
 }
 
 /**
- * Generates a cryptographic hash for the attestation
- * This creates a unique fingerprint that can be verified
+ * Identifiant visuel court (hash 32 bits, non cryptographique) : il ne prouve
+ * rien par lui-même. La vérification se fait en ligne avec le code FSA.
  */
 function generateFingerprint(data: string): string {
   let hash = 0;
@@ -45,17 +45,18 @@ export function fingerprintSource(code: string, generatedAt: string): string {
   return `${code}-${generatedAt}`;
 }
 
-/** Empreinte affichée publiquement (`FP:`) et posée en `data-fp`. */
+/** Identifiant visuel affiché publiquement (`FP:`) et posé en `data-fp`. */
 export function computeFingerprint(code: string, generatedAt: string): string {
   return generateFingerprint(fingerprintSource(code, generatedAt));
 }
 
 /**
- * Watermark component for attestation anti-forgery
- * Adds multiple layers of security:
- * 1. Visible watermark (subtle, semi-transparent)
- * 2. Invisible watermark (encoded data in pixel patterns)
- * 3. Verification hash (can be validated server-side)
+ * Filigrane de l'attestation — identifiant visuel, pas une preuve.
+ *
+ * Identifiant visuel — vérification en ligne avec le code FSA :
+ * 1. filigrane visible (motif discret) ;
+ * 2. filigrane invisible (données publiques encodées en pixels) ;
+ * 3. identifiant visuel reconstruit côté serveur (`verifyWatermark`).
  */
 export function AttestationWatermark({
   code,
@@ -103,20 +104,20 @@ export function AttestationWatermark({
           }}
         />
 
-        {/* Verification code (visible mais discret) — teinte de marque, jamais de bleu générique */}
+        {/* Identifiant visuel (visible mais discret) — teinte de marque, jamais de bleu générique */}
         <div className="absolute bottom-4 right-4 text-[9px] opacity-80" style={{ color: "var(--color-brand-muted)" }}>
-          Réf: {code} | FP: {fingerprint}
+          Identifiant visuel — vérification en ligne avec le code FSA · Réf: {code} | FP: {fingerprint}
         </div>
 
-        {/* Hidden verification pixels (nearly invisible) — données publiques
-            uniquement : l'empreinte et son ancre, le code FSA. */}
+        {/* Pixels quasi invisibles — données publiques uniquement :
+            l'identifiant visuel et son ancre, le code FSA. */}
         <div className="absolute top-0 left-0 w-1 h-1 opacity-0" data-fp={fingerprint} />
         <div className="absolute top-0 right-0 w-1 h-1 opacity-0" data-code={normalizedCode} />
       </div>
     );
   }
 
-  // Invisible watermark (for PDF embedding)
+  // Filigrane invisible (pour intégration dans un PDF)
   return (
     <div
       className="absolute inset-0 pointer-events-none select-none"
@@ -136,8 +137,9 @@ export function AttestationWatermark({
 }
 
 /**
- * Verify if a document has a valid watermark
- * This can be used server-side to validate PDFs
+ * Vérifie la cohérence de l'identifiant visuel avec le code FSA et l'instant
+ * d'émission. Ne valide pas l'authenticité du document : seule la vérification
+ * en ligne avec le code FSA fait foi.
  *
  * #281 — même chaîne que le composant : `code` + `generatedAt`, aucun
  * identifiant interne. La reconstruction passe par `computeFingerprint` pour
@@ -155,7 +157,7 @@ export function verifyWatermark(data: {
   }
 
   if (data.fingerprint !== expectedFingerprint) {
-    return { valid: false, reason: 'Fingerprint mismatch - document may be forged' };
+    return { valid: false, reason: 'Fingerprint mismatch - verification en ligne avec le code FSA' };
   }
 
   return { valid: true };

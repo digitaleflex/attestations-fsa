@@ -6,14 +6,14 @@
  * - Identité du titulaire
  * - Formation / mention / score
  * - QR code pointant vers /verifier?code=...
- * - Empreinte du sceau HMAC
+ * - Autorité émettrice
+ * - Référence du sceau HMAC (à comparer avec /api/verifier)
  * - Lien de vérification publique
  *
  * Chargé dynamiquement via ATTESTATION_PDF_GENERATOR_MODULE.
  * Aucune dépendance navigateur — pure Node.js.
  */
 
-import { createHash } from "node:crypto";
 import type { CanonicalPdfGenerator, CanonicalPdfGeneratorInput } from "../pdf";
 
 // ── Helpers PDF ──────────────────────────────────────────────────────────────
@@ -44,6 +44,19 @@ function mentionLabel(mention: string | null | undefined): string {
     EXCELLENCE: "Excellence",
   };
   return mention ? map[mention] ?? mention : "-";
+}
+
+/**
+ * Extrait public du `sealHash` HMAC stocké en base.
+ *
+ * Ce n'est ni le sceau complet ni une preuve cryptographique autonome : un
+ * tiers doit comparer cette référence avec le résultat de `/api/verifier`.
+ * Sans sceau disponible (attestation historique ou environnement de
+ * développement), aucune valeur n'est fabriquée.
+ */
+function sealReference(sealHash: string | null | undefined): string {
+  const hash = sealHash?.trim();
+  return hash ? hash.slice(0, 16) : "sceau non disponible";
 }
 
 // ── QR Code ──────────────────────────────────────────────────────────────────
@@ -136,15 +149,13 @@ function assemblePdf(objects: PdfObject[]): Buffer {
 
 async function buildPdf(input: CanonicalPdfGeneratorInput): Promise<Buffer> {
   const qrBuffer = await generateQrPbm(input.verificationUrl, 120);
-  const sealHash = createHash("sha256")
-    .update(JSON.stringify(input))
-    .digest("hex")
-    .slice(0, 32);
+  const issuingAuthority = input.issuingCompany?.trim() || "Ferme Agro-Piscicole Saint André";
 
   // ── Contenu texte ──
   const textLines = [
     "ATTESTATION DE CERTIFICATION",
     "",
+    `Autorité émettrice : ${issuingAuthority}`,
     `Code : ${input.code}`,
     `Titulaire : ${pdfStr(input.fullName)}`,
     "",
@@ -157,8 +168,8 @@ async function buildPdf(input: CanonicalPdfGeneratorInput): Promise<Buffer> {
       : null,
     `Date de fin : ${isoDate(input.endDate)}`,
     "",
-    `Emettu le : ${isoDate(input.issuedAt)}`,
-    `Sceau v${input.sealVersion} : ${sealHash}`,
+    `Émis le : ${isoDate(input.issuedAt)}`,
+    `Référence de sceau (à vérifier en ligne) : ${sealReference(input.sealHash)}`,
     "",
     `Verification : ${input.verificationUrl}`,
   ].filter(Boolean) as string[];
