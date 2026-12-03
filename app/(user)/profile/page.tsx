@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 // Helper pour formater la date en français (jj/mm/aaaa)
 function formatDateFr(dateStr: string | null | undefined): string {
@@ -164,44 +164,14 @@ export default function UserProfilePage() {
   const [claimCode, setClaimCode] = useState("");
   const [isClaiming, setIsClaiming] = useState(false);
 
-  // Photo de profil. L'URL renvoyée par l'API est signée pour 60 s seulement :
-  // stockée telle quelle, l'image casse au bout d'une minute. On la régénère
-  // donc à la demande. `previewUrl` est un objet local créé dès le choix du
-  // fichier, pour voir la photo avant même la fin de l'envoi.
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  // Photo de profil : l'image est servie par /api/user/avatar/image, une URL
+  // stable dont la signature est générée côté serveur à chaque requête.
+  // Le navigateur ne stocke donc aucune URL expirante et n'a aucun polling
+  // à faire, même après une longue absence de l'onglet.
+  const [hasAvatar, setHasAvatar] = useState(false);
+  const [avatarVersion, setAvatarVersion] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isAvatarSaving, setIsAvatarSaving] = useState(false);
-  const lastAvatarRefreshRef = useRef(0);
-  const avatarErrorCountRef = useRef(0);
-
-  const refreshAvatarUrl = useCallback(async (force = false) => {
-    const now = Date.now();
-    if (!force && now - lastAvatarRefreshRef.current < 40_000) return;
-    lastAvatarRefreshRef.current = now;
-    try {
-      const res = await fetch("/api/user/avatar", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as { avatarUrl?: string | null };
-      setAvatarUrl(data.avatarUrl ?? null);
-    } catch {
-      // Réseau indisponible : on garde l'URL précédente. Le gestionnaire
-      // d'erreur de l'image relancera une régénération si elle est périmée.
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshAvatarUrl();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refreshAvatarUrl();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    // Renouvelle avant l'expiration (60 s) pour que l'image reste affichée.
-    const timer = window.setInterval(() => void refreshAvatarUrl(), 40_000);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.clearInterval(timer);
-    };
-  }, [refreshAvatarUrl]);
 
   useEffect(() => {
     if (!previewUrl) return;
@@ -255,7 +225,7 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     const a = (user as any)?.avatarUrl as string | undefined;
-    if (a) setAvatarUrl(a);
+    setHasAvatar(Boolean(a));
     if (user) {
       setForm({
         name: user.name || "",
@@ -355,9 +325,11 @@ export default function UserProfilePage() {
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "Mise à jour impossible");
-      setAvatarUrl(j.avatarUrl ?? null);
+      // Le navigateur ne garde que l'URL stable : on change sa version pour
+      // écarter une image mise en cache après un changement de photo.
+      setHasAvatar(true);
+      setAvatarVersion((v) => v + 1);
       setPreviewUrl(null);
-      avatarErrorCountRef.current = 0;
       queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       toast.success("Photo de profil mise à jour !");
     } catch (e) {
@@ -373,7 +345,7 @@ export default function UserProfilePage() {
     try {
       const res = await fetch("/api/user/avatar", { method: "DELETE" });
       if (!res.ok) throw new Error("Suppression impossible");
-      setAvatarUrl(null);
+      setHasAvatar(false);
       setPreviewUrl(null);
       queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       toast.success("Photo supprimée.");
@@ -450,7 +422,11 @@ export default function UserProfilePage() {
 
   // La prévisualisation locale prend le pas sur l'URL serveur le temps de
   // l'envoi ; ensuite c'est la photo enregistrée qui s'affiche.
-  const shownAvatar = previewUrl ?? avatarUrl;
+  // URL stable : le serveur signe à chaque requête, aucune expiration côté
+  // navigateur. La version change après chaque upload pour éviter un cache.
+  const shownAvatar =
+    previewUrl ??
+    (hasAvatar ? `/api/user/avatar/image?v=${avatarVersion}` : null);
   // Une fois un examen passé ou une attestation délivrée, l'identité est
   // verrouillée côté serveur : on guide le candidat vers la correction.
   const identityLocked = Boolean((user as any)?.identityLocked);
@@ -474,17 +450,11 @@ export default function UserProfilePage() {
                   // de flottaison et doit apparaître immédiatement.
                   decoding="async"
                   className="h-full w-full object-cover"
-                  onLoad={() => { avatarErrorCountRef.current = 0; }}
                   onError={() => {
-                    if (previewUrl) {
-                      setPreviewUrl(null);
-                      return;
-                    }
-                    // URL signée périmée : en demander une neuve, au plus
-                    // deux fois pour éviter une boucle si le serveur échoue.
-                    if (avatarErrorCountRef.current >= 2) return;
-                    avatarErrorCountRef.current += 1;
-                    void refreshAvatarUrl(true);
+                    // Aperçu local invalide ou photo supprimée entre-temps :
+                    // on revient à l'icône par défaut, sans boucle de relance.
+                    if (previewUrl) setPreviewUrl(null);
+                    else setHasAvatar(false);
                   }}
                 />
               ) : (
@@ -497,7 +467,7 @@ export default function UserProfilePage() {
               )}
             </div>
             <label className="cursor-pointer text-xs font-bold text-brand-dark underline underline-offset-2 hover:text-brand">
-              {isAvatarSaving ? "Envoi..." : avatarUrl ? "Changer la photo" : "Ajouter une photo"}
+              {isAvatarSaving ? "Envoi..." : hasAvatar ? "Changer la photo" : "Ajouter une photo"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -506,7 +476,7 @@ export default function UserProfilePage() {
                 onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ""; void handleAvatarChange(f); }}
               />
             </label>
-            {avatarUrl && (
+            {hasAvatar && (
               <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-slate-500 underline underline-offset-2 hover:text-rose-600">
                 Supprimer
               </button>
