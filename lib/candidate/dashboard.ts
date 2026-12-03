@@ -3,7 +3,15 @@
  * et dans quel ordre. Aucun accès réseau ni React.
  */
 
-export type ExamStatus = "AVAILABLE" | "IN_PROGRESS" | "SUBMITTED" | "COMPLETED";
+export type ExamStatus =
+  | "AVAILABLE"
+  | "IN_PROGRESS"
+  | "SUBMITTED"
+  | "COMPLETED"
+  // Statuts réels conservés : ils ne sont ni resumables ni terminés.
+  | "PENDING"
+  | "EXPIRED"
+  | "ARCHIVED";
 
 export interface ExamEntry {
   id: string;
@@ -14,6 +22,8 @@ export interface ExamEntry {
   finalScore?: number | null;
   passed?: boolean | null;
   completedAt?: string | null;
+  /** Délibération en cours : ni note ni réussite ne sont révélées. */
+  resultsHidden?: boolean;
   duration?: string | null;
   questionCount?: number | null;
 }
@@ -158,8 +168,26 @@ export function buildJourney(input: JourneyInput): JourneyStep[] {
 
 export type ResultTone = "success" | "danger" | "warning" | "neutral";
 
+/** État d'une attestation, aligné sur la page Mes attestations. */
+export function attestationState(
+  status: string,
+  isLocked = false,
+): { label: string; tone: ResultTone; downloadable: boolean } {
+  if (status === "VALIDATED" || status === "CLAIMED") {
+    return isLocked
+      ? { label: "Délibération en cours", tone: "warning", downloadable: false }
+      : { label: "Disponible", tone: "success", downloadable: true };
+  }
+  if (status === "PENDING") return { label: "En validation", tone: "warning", downloadable: false };
+  if (status === "REVOKED") return { label: "Révoquée", tone: "danger", downloadable: false };
+  if (status === "REJECTED") return { label: "Refusée", tone: "danger", downloadable: false };
+  return { label: status, tone: "neutral", downloadable: false };
+}
+
 /** État lisible d'une épreuve passée. */
 export function resultState(entry: ExamEntry): { label: string; tone: ResultTone } {
+  // Réglage existant `showResults=false` : ce n'est pas un échec.
+  if (entry.resultsHidden) return { label: "Notes masquées", tone: "neutral" };
   if (entry.status === "COMPLETED") {
     return entry.passed ? { label: "Admis", tone: "success" } : { label: "Non admis", tone: "danger" };
   }

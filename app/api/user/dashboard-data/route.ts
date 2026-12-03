@@ -9,12 +9,31 @@ import {
   computeFinalScore,
   isPassed,
 } from '@/lib/exams/scoring';
+import { hasOpened } from '@/lib/exams/time';
+import { isExamAvailable } from '@/lib/exams/availability';
 
-/** Mapping d'affichage canonique des statuts de session. */
-function displayStatus(status: string): 'COMPLETED' | 'SUBMITTED' | 'IN_PROGRESS' {
+type DisplayStatus =
+  | 'COMPLETED'
+  | 'SUBMITTED'
+  | 'IN_PROGRESS'
+  | 'PENDING'
+  | 'EXPIRED'
+  | 'ARCHIVED'
+  | 'AVAILABLE';
+
+/**
+ * Mapping d'affichage : on conserve les statuts réels qui empêchent la reprise
+ * (PENDING / EXPIRED / ARCHIVED) au lieu de les présenter comme IN_PROGRESS.
+ * Règle métier inchangée : seules les sessions IN_PROGRESS sont resumables.
+ */
+function displayStatus(status: string): DisplayStatus {
   if (isCorrected(status)) return 'COMPLETED';
   if (status === 'PENDING_REVIEW') return 'SUBMITTED';
-  return 'IN_PROGRESS';
+  if (status === 'PENDING') return 'PENDING';
+  if (status === 'EXPIRED') return 'EXPIRED';
+  if (status === 'ARCHIVED') return 'ARCHIVED';
+  if (status === 'IN_PROGRESS') return 'IN_PROGRESS';
+  return status as DisplayStatus;
 }
 
 interface ScoringExam {
@@ -68,7 +87,7 @@ export async function GET(request: Request) {
       detailedSubmissions,
       notifications,
       unreadNotificationsCount,
-      userEmailObj
+      enrollments
     ] = await Promise.all([
       // 1. Profil
       prisma.user.findUnique({
@@ -101,7 +120,7 @@ export async function GET(request: Request) {
       }),
       // 2. Attestations
       prisma.attestation.findMany({
-        where: { userId },
+        where: { userId, deletedAt: null },
         include: {
           formation: {
             select: {
@@ -111,8 +130,7 @@ export async function GET(request: Request) {
             },
           },
         },
-        orderBy: { issuedAt: 'desc' },
-        take: 5
+        orderBy: { issuedAt: 'desc' }
       }),
       // 3. Sessions d'examen pour les statistiques d'aperçu
       prisma.examSession.findMany({
@@ -140,7 +158,9 @@ export async function GET(request: Request) {
       }),
       // 4. Examens disponibles
       prisma.exam.findMany({
-        where: { status: 'PUBLISHED' },
+        // Même règle que /api/user/exams : une session annoncée échue peut
+        // déjà être ouverte si le cron de bascule n'a pas encore tourné.
+        where: { status: { in: ['SCHEDULED', 'PUBLISHED'] } },
         select: {
           id: true,
           title: true,
@@ -153,6 +173,9 @@ export async function GET(request: Request) {
           part2Questions: true,
           part3Enabled: true,
           type: true,
+          status: true,
+          scheduledAt: true,
+          opensOn: true,
         },
       }),
       // 5. Soumissions détaillées
@@ -189,18 +212,19 @@ export async function GET(request: Request) {
         },
       }),
       // 6. Notifications
+      // Seules les notifications non lues alimentent la section « importantes ».
       prisma.notification.findMany({
-        where: { userId },
+        where: { userId, isRead: false },
         orderBy: { createdAt: 'desc' },
         take: 3,
       }),
       prisma.notification.count({
         where: { userId, isRead: false },
       }),
-      // 8. E-mail de l'utilisateur pour les stages
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { email: true }
+      // 8. Inscriptions actives : mêmes critères que la page Mes examens.
+      prisma.examEnrollment.findMany({
+        where: { userId, status: 'ACTIVE' },
+        select: { examId: true }
       })
     ]);
 
@@ -208,14 +232,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
     }
 
-    // Récupérer les demandes de stage si l'email existe
-    let internshipApplications: Array<{ status: string }> = [];
-    if (userEmailObj?.email) {
-      internshipApplications = await prisma.internshipRequest.findMany({
-        where: { email: userEmailObj.email },
+    // Les stages sont rattachés au compte, pas à une adresse e-mail mutable.
+    const internshipApplications: Array<{ status: string }> =
+      await prisma.internshipRequest.findMany({
+        where: { userId },
         select: { status: true }
       });
-    }
 
     // --- FORMATEURS EN MÉMOIRE ---
 
@@ -253,13 +275,16 @@ export async function GET(request: Request) {
 
     const attStats = {
       total: attestations.length,
-      validated: enhancedAttestations.filter((a: any) => a.status === 'VALIDATED' && !a.isLocked).length,
-      pending: enhancedAttestations.filter((a: any) => a.status === 'PENDING' || (a.status === 'VALIDATED' && a.isLocked)).length,
-      rejected: enhancedAttestations.filter((a: any) => a.status === 'REJECTED').length,
+      // Une attestation émise mais verrouillée n'est pas encore délivrable.
+      validated: enhancedAttestations.filter((a: any) => (a.status === 'VALIDATED' || a.status === 'CLAIMED') && !a.isLocked).length,
+      pending: enhancedAttestations.filter((a: any) => a.status === 'PENDING' || ((a.status === 'VALIDATED' || a.status === 'CLAIMED') && a.isLocked)).length,
+      rejected: enhancedAttestations.filter((a: any) => a.status === 'REJECTED' || a.status === 'REVOKED').length,
     };
 
     // B. Formater les examens (disponibles et complétés)
+    const now = new Date();
     const submittedExamIds = new Set(detailedSubmissions.map(s => s.examId));
+    const enrolledExamIds = new Set(enrollments.map((e: { examId: string }) => e.examId));
 
     const completedExamsFormatted = detailedSubmissions.map((sub) => {
       const exam = sub.exam;
@@ -290,6 +315,8 @@ export async function GET(request: Request) {
         passed: gradesVisible
           ? isDone && finalScore !== null && isPassed(finalScore, passingScore)
           : null,
+        // Délibération en cours : ni note ni réussite ne sont révélées.
+        resultsHidden: !gradesVisible,
         startedAt: sub.submittedAt,
         completedAt: sub.submittedAt,
         duration: `${Math.round(exam.duration / 60)} minutes`,
@@ -301,6 +328,10 @@ export async function GET(request: Request) {
     const availableExamsFormatted = availableExams
       .filter((exam: any) => !submittedExamIds.has(exam.id))
       .filter((exam: any) => !profile.examId || profile.examId === exam.id)
+      // Alignement avec /api/user/exams : ouverture calendaire effective et
+      // inscription active pour un examen officiel. Aucune règle nouvelle.
+      .filter((exam: any) => exam.type === 'MOCK' || enrolledExamIds.has(exam.id))
+      .filter((exam: any) => hasOpened(exam, now) && isExamAvailable(exam, now))
       .map((exam: any) => ({
         id: exam.id,
         examName: exam.title || exam.name,
@@ -316,6 +347,7 @@ export async function GET(request: Request) {
         duration: `${Math.round(exam.duration / 60)} minutes`,
         questionCount: exam.part1Questions + exam.part2Questions + (exam.part3Enabled ? 1 : 0),
         type: exam.type,
+        resultsHidden: false,
       }));
 
     const examsResult = [...completedExamsFormatted, ...availableExamsFormatted];
@@ -329,7 +361,11 @@ export async function GET(request: Request) {
     };
 
     // C. Calculer les statistiques globales
-    const validAttestations = attestations.filter(a => a.status === 'VALIDATED');
+    // Une seule définition du document « délivrable » pour les stats, la
+    // progression et les badges : émis, non verrouillé, non supprimé.
+    const validAttestations = enhancedAttestations.filter((a: any) =>
+      (a.status === 'VALIDATED' || a.status === 'CLAIMED') && !a.isLocked,
+    );
     const attestationsCount = validAttestations.length;
 
     const officialExams = examSessions.filter(s => s.exam?.type === 'OFFICIAL');
@@ -364,7 +400,6 @@ export async function GET(request: Request) {
     const internshipsAccepted = internshipApplications.filter(i => i.status === 'ACCEPTED').length;
 
     // Progression mensuelle
-    const now = new Date();
     const monthlyProgression = [];
     for (let i = 5; i >= 0; i--) {
       const monthDate = new Date();
@@ -393,7 +428,9 @@ export async function GET(request: Request) {
     return NextResponse.json({
       profile,
       attestations: {
-        attestations: enhancedAttestations,
+        // Liste courte pour l'affichage ; les statistiques portent sur toutes
+        // les attestations (plus de `take: 5` qui les tronquait).
+        attestations: enhancedAttestations.slice(0, 5),
         stats: attStats
       },
       exams: {

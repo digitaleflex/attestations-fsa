@@ -13,6 +13,7 @@ import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
 import {
+  attestationState,
   buildJourney,
   buildTodo,
   noteOn20,
@@ -42,6 +43,7 @@ type AttestationRow = {
   id: string;
   type: string;
   status: string;
+  isLocked?: boolean;
   issuedAt?: string | null;
   formation?: { name?: string | null } | null;
 };
@@ -60,14 +62,6 @@ const TYPE_LABEL: Record<string, string> = {
   CERTIFICATION: "Certification",
   STAGE: "Stage",
 };
-
-function attestationState(status: string): { label: string; tone: ResultTone; downloadable: boolean } {
-  if (status === "VALIDATED" || status === "CLAIMED") return { label: "Disponible", tone: "success", downloadable: true };
-  if (status === "PENDING") return { label: "En validation", tone: "warning", downloadable: false };
-  if (status === "REVOKED") return { label: "Révoquée", tone: "danger", downloadable: false };
-  if (status === "REJECTED") return { label: "Refusée", tone: "danger", downloadable: false };
-  return { label: status, tone: "neutral", downloadable: false };
-}
 
 const dateFr = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
@@ -453,7 +447,7 @@ export default function UserDashboardPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {attestations.slice(0, 5).map((att) => {
-              const state = attestationState(att.status);
+              const state = attestationState(att.status, att.isLocked);
               const content = (
                 <>
                   <span className="min-w-0 flex-1">

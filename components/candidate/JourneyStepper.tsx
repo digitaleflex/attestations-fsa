@@ -54,7 +54,9 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
           {doneCount} étape{doneCount > 1 ? "s" : ""} sur {steps.length} terminée{doneCount > 1 ? "s" : ""}
         </p>
       </div>
-      <ol className="grid grid-cols-5 gap-1 sm:gap-2">
+      {/* En dessous de 360 px, cinq colonnes écrasent les libellés : on passe
+          à trois colonnes (deux lignes) sans réduire la taille du texte. */}
+      <ol className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-5 min-[360px]:gap-1 sm:gap-2">
         {steps.map((step, i) => {
           const style = STATE_STYLE[step.state];
           return (

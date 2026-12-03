@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   CANDIDATE_TABS,
+  attestationState,
   buildJourney,
   buildTodo,
   isTabActive,
@@ -75,6 +76,32 @@ describe("noteOn20 / resultState / pastExams", () => {
       e({ id: "new", status: "SUBMITTED", completedAt: "2026-11-20" }),
     ]);
     expect(list.map((x) => x.id)).toEqual(["new", "old"]);
+  });
+});
+
+describe("fidélité des statuts affichés", () => {
+  it("une session expirée, archivée ou en attente n'est pas proposée à la reprise", () => {
+    for (const status of ["EXPIRED", "ARCHIVED", "PENDING"]) {
+      expect(pickNextExam([e({ status })])).toBeNull();
+    }
+    expect(pickNextExam([e({ status: "IN_PROGRESS" })])).toMatchObject({ action: "resume" });
+  });
+
+  it("des notes masquées ne sont pas un échec", () => {
+    expect(resultState({ id: "x", status: "COMPLETED", passed: null, resultsHidden: true })).toEqual({
+      label: "Notes masquées",
+      tone: "neutral",
+    });
+  });
+
+  it("une attestation verrouillée n'est pas téléchargeable", () => {
+    expect(attestationState("VALIDATED", true)).toEqual({
+      label: "Délibération en cours",
+      tone: "warning",
+      downloadable: false,
+    });
+    expect(attestationState("VALIDATED", false).downloadable).toBe(true);
+    expect(attestationState("REVOKED").tone).toBe("danger");
   });
 });
 
