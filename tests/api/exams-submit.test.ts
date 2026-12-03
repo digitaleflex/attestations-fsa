@@ -30,10 +30,7 @@ const deps = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   getAdminUser: vi.fn(),
   applyRateLimitByUser: vi.fn(),
-  analyzeAnswerPattern: vi.fn(),
-  logCheatingDetection: vi.fn(),
   createAuditLog: vi.fn(),
-  pusherTrigger: vi.fn(),
   issueExamAttestation: vi.fn(),
   deleteDraft: vi.fn(),
 }));
@@ -45,14 +42,7 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   applyRateLimitByUser: deps.applyRateLimitByUser,
 }));
-vi.mock("@/lib/anti-cheat", () => ({
-  analyzeAnswerPattern: deps.analyzeAnswerPattern,
-  logCheatingDetection: deps.logCheatingDetection,
-}));
 vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
-vi.mock("@/lib/pusher", () => ({
-  pusherServer: { trigger: deps.pusherTrigger },
-}));
 vi.mock("@/lib/attestations/issue", () => ({
   issueExamAttestation: deps.issueExamAttestation,
 }));
@@ -90,10 +80,10 @@ beforeEach(() => {
   // sur le test suivant. `mockReset` remet chaque mock à zéro, et les
   // implémentations sont re-posées ci-dessous / par `stubAuthorized()`.
   vi.resetAllMocks();
-  deps.analyzeAnswerPattern.mockResolvedValue({ isSuspicious: false } as never);
-  deps.logCheatingDetection.mockResolvedValue(undefined as never);
+  // Ces mocks morts (`@/lib/anti-cheat`, `@/lib/pusher`) ont été retirés :
+  // `app/api/exams/[id]/submit/route.ts` n'importe ni l'un ni l'autre. Les
+  // garder faisait croire à une couverture anti-triche / temps réel absente.
   deps.createAuditLog.mockResolvedValue(undefined as never);
-  deps.pusherTrigger.mockResolvedValue(undefined as never);
   deps.issueExamAttestation.mockResolvedValue({ created: true } as never);
 });
 

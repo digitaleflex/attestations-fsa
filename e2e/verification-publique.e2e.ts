@@ -39,10 +39,10 @@ test.describe("Vérification publique et verrouillage des examens", () => {
     // l'assertion sur le texte du message.
     const validationSummary = page
       .getByRole("alert")
-      .filter({ hasText: "Veuillez entrer au moins 3 caractères" });
+      .filter({ hasText: "Veuillez entrer au moins 5 caractères" });
     await expect(validationSummary).toBeVisible();
     await expect(validationSummary).toHaveText(
-      "Le code saisi contient une erreur : Veuillez entrer au moins 3 caractères",
+      "Le code saisi contient une erreur : Veuillez entrer au moins 5 caractères",
     );
   });
 
