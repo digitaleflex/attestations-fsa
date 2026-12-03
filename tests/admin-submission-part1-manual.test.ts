@@ -109,8 +109,18 @@ describe("résultats — libellés A–D et masquage des notes par partie", () =
     }
   });
 
-  it("la mini-correction admin note aussi par partie réelle", () => {
-    expect(userExamResults).toContain("partScores: gradingData.parts");
+  it("la mini-correction admin n'envoie que les notes réellement saisies (sentinelle null préservée)", () => {
+    // Ancien comportement : `partScores: gradingData.parts` envoyait un `null`
+    // pour chaque partie non notée, transformé en 0 par la route de correction.
+    expect(userExamResults).not.toContain("partScores: gradingData.parts");
+    expect(userExamResults).toContain("const enteredParts: Record<string, number> = {};");
+    expect(userExamResults).toContain("if (value !== null) enteredParts[order] = value;");
+    expect(userExamResults).toContain("? { partScores: enteredParts }");
+    expect(userExamResults).toContain("byPart[String(part.order)] = part.score ?? null;");
+    // Les notes legacy absentes restent absentes du payload.
+    expect(userExamResults).toContain("if (gradingData.p1 !== null) legacyScores.part1Score = gradingData.p1;");
+    expect(userExamResults).toContain("if (gradingData.p2 !== null) legacyScores.part2Score = gradingData.p2;");
+    expect(userExamResults).toContain("if (gradingData.p3 !== null) legacyScores.part3Score = gradingData.p3;");
     expect(userExamResults).toContain("realParts.length > 0");
     expect(userExamResults).toContain("Partie {part.order} — {part.title}");
   });

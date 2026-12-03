@@ -14,6 +14,7 @@ import {
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
 import { canSubmit } from '@/lib/exams/session-status';
+import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { createNotification, notifyAllAdmins } from '@/lib/notifications';
 import { issueExamAttestation } from '@/lib/attestations/issue';
 import {
@@ -479,7 +480,7 @@ export async function POST(
 
     // `showResults=false` : même une soumission immédiatement corrigée
     // (QCM seul) ne révèle ni note ni pourcentage au candidat.
-    const gradesVisible = exam.showResults !== false;
+    const gradesVisible = isGradesVisible(finalStatus, exam.showResults);
     return NextResponse.json({
       message: 'Examen soumis avec succès',
       submissionId: updatedSession?.id,

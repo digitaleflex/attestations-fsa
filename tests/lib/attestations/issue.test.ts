@@ -7,6 +7,14 @@ const db = vi.hoisted(() => ({
   attestationUpdate: vi.fn(),
   attestationCount: vi.fn(),
   attestationCreate: vi.fn(),
+  createNotification: vi.fn(),
+}));
+
+// L'émission appelle `createNotification` (qui absorbe ses propres erreurs).
+// On isole la couche notification pour prouver QUI déclenche la notification,
+// sans dépendre du client Prisma réel.
+vi.mock("@/lib/notifications", () => ({
+  createNotification: db.createNotification,
 }));
 
 vi.mock("@/lib/attestations/pdf", () => ({
@@ -72,6 +80,7 @@ beforeEach(() => {
   db.attestationCount.mockResolvedValue(3 as never);
   db.attestationCreate.mockResolvedValue({ id: "att-1" } as never);
   db.attestationUpdate.mockResolvedValue({ id: "att-1" } as never);
+  db.createNotification.mockResolvedValue({ id: "notif-1" } as never);
 });
 
 afterEach(() => {
@@ -192,6 +201,10 @@ describe("issueExamAttestation (#133)", () => {
       }),
     );
     expect(db.attestationCreate).not.toHaveBeenCalled();
+    // Une simple mise à jour de score sur un document déjà VALIDATED n'est
+    // pas une nouvelle mise à disposition : aucun e-mail de disponibilité.
+    expect(db.createNotification).not.toHaveBeenCalled();
+    expect(res.notified).toBe(false);
   });
 
   it("est idempotent : session et snapshot inchangés ne créent ni PDF ni update", async () => {
@@ -208,6 +221,7 @@ describe("issueExamAttestation (#133)", () => {
     expect(res).toEqual({ created: false, code: "FSA-2026-M09-00001-abcde" });
     expect(db.attestationCreate).not.toHaveBeenCalled();
     expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.createNotification).not.toHaveBeenCalled();
   });
 
   // F3 — une réémission ne doit jamais réanimer un document déjà remis au
@@ -351,5 +365,74 @@ describe("issueExamAttestation (#133)", () => {
     };
     expect(createArgs.data.sealHash).toMatch(/^[0-9a-f]{64}$/);
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  describe("notification ATTESTATION_VALIDATED (vague 2 — 2.5)", () => {
+    it("notifie le candidat à l'émission effective (création)", async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession());
+
+      const res = await issueExamAttestation("session-1");
+
+      expect(res.created).toBe(true);
+      expect(res.notified).toBe(true);
+      expect(db.createNotification).toHaveBeenCalledTimes(1);
+      expect(db.createNotification).toHaveBeenCalledWith({
+        userId: "user-1",
+        type: "ATTESTATION_VALIDATED",
+        title: "Attestation disponible",
+        message: "Votre attestation est disponible dans votre espace candidat.",
+        link: "/attestations/att-1",
+        metadata: { code: res.code },
+      });
+    });
+
+    it("notifie sur un passage effectif REJECTED → VALIDATED", async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession());
+      db.attestationFindFirst.mockResolvedValue({
+        id: "att-1",
+        code: "FSA-2026-M09-00001-abcde",
+        status: "REJECTED",
+      } as never);
+
+      const res = await issueExamAttestation("session-1");
+
+      expect(res).toMatchObject({ created: false, updated: true, notified: true });
+      expect(db.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-1",
+          type: "ATTESTATION_VALIDATED",
+          link: "/attestations/att-1",
+          metadata: { code: "FSA-2026-M09-00001-abcde" },
+        }),
+      );
+    });
+
+    it("ne notifie ni sur un no-op ni sur une révocation", async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession({ finalScore: 40 }));
+      db.attestationFindFirst.mockResolvedValue({
+        id: "att-1",
+        code: "FSA-2026-M09-00001-abcde",
+        status: "VALIDATED",
+        certificationScore: 40,
+        stageScore: 15,
+        certificationMention: "PASSABLE",
+      } as never);
+
+      const res = await issueExamAttestation("session-1");
+
+      expect(res.revoked).toBe(true);
+      expect(db.createNotification).not.toHaveBeenCalled();
+    });
+
+    it("une panne de notification n'invalide pas une attestation déjà scellée", async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession());
+      db.createNotification.mockResolvedValue(null as never);
+
+      const res = await issueExamAttestation("session-1");
+
+      expect(res.created).toBe(true);
+      expect(res.notified).toBe(false);
+      expect(db.attestationCreate).toHaveBeenCalledTimes(1);
+    });
   });
 });
