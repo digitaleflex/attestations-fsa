@@ -8,6 +8,12 @@ import { createAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/error-handler";
 import { ExamStatus, ExamType, QuestionType } from "@prisma/client";
 import { validateExamStatusTransition } from "@/lib/exams/transitions";
+import {
+  createScoringSnapshot,
+  isPartStructureCompatible,
+  readSubmissionScoringSnapshot,
+  type ScoringSnapshot,
+} from "@/lib/exams/scoring";
 
 interface OptionPayload {
   text: string;
@@ -83,6 +89,80 @@ export async function GET(
       { status: 500 },
     );
   }
+}
+
+interface ComparablePart {
+  order: number;
+  type: string;
+  points: number;
+  questions: Array<{ id: string }>;
+}
+
+function numericValue(value: number | string | null | undefined, fallback: number): number {
+  // Même règle que le `create` ci-dessous (`p.order ? parseInt() : index + 1`).
+  if (!value) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/**
+ * Structure proposée par le payload d'édition. Les questions n'ont pas d'ID
+ * côté client : le `deleteMany`/`create` actuel en génère de nouvelles, donc
+ * la comparaison avec une structure figée échoue dès que des questions sont
+ * impliquées — c'est précisément ce que la vague 2 (F15) doit empêcher.
+ */
+function comparablePayloadParts(parts: ExamPartPayload[]): ComparablePart[] {
+  return parts.map((part, partIndex) => ({
+    order: numericValue(part.order, partIndex + 1),
+    type: part.type,
+    points: numericValue(part.points, 0),
+    questions: (part.questions ?? []).map((_, questionIndex) => ({
+      id: `__a_creer_${partIndex}_${questionIndex}__`,
+    })),
+  }));
+}
+
+async function lockedPartsResponse(
+  examId: string,
+  parts: ExamPartPayload[],
+): Promise<NextResponse | null> {
+  const submitted = await prisma.examSession.findFirst({
+    where: { examId, submittedAt: { not: null } },
+    select: { answers: true },
+    orderBy: { submittedAt: "asc" },
+  });
+  if (!submitted) return null;
+
+  // BARÈME FIGÉ : priorité au snapshot enregistré avec la soumission ; à défaut
+  // (copies historiques sans `parts`), aux parties actuellement persistées.
+  const frozen = readSubmissionScoringSnapshot(submitted.answers);
+  let reference: ScoringSnapshot | null = null;
+  if (frozen && frozen.parts && frozen.parts.length > 0) {
+    reference = frozen;
+  } else {
+    const persisted = await prisma.examPart.findMany({
+      where: { examId },
+      orderBy: { order: "asc" },
+      select: {
+        order: true,
+        type: true,
+        points: true,
+        questions: { select: { id: true }, orderBy: { order: "asc" } },
+      },
+    });
+    reference = createScoringSnapshot(persisted);
+  }
+
+  if (isPartStructureCompatible(reference, comparablePayloadParts(parts))) {
+    return null;
+  }
+  return NextResponse.json(
+    {
+      message: "Les parties d'un examen déjà soumis ne peuvent pas être modifiées.",
+      code: "EXAM_PARTS_LOCKED",
+    },
+    { status: 409 },
+  );
 }
 
 export async function PATCH(
@@ -218,7 +298,15 @@ export async function PATCH(
         { status: transition.status },
       );
     }
-    
+
+    // Verrou F15 : une copie déjà soumise fige la structure des parties. On
+    // refuse AVANT toute écriture (le `deleteMany`/`create` ci-dessous
+    // régénérerait les IDs de questions utilisés dans les réponses).
+    if (Array.isArray(parts)) {
+      const locked = await lockedPartsResponse(id, parts);
+      if (locked) return locked;
+    }
+
     // Calculate totals for summary fields.
     // Plusieurs parties peuvent partager le même type (ex. 4 parties OPEN) :
     // les champs récapitulatifs doivent SOMMER toutes les parties du type,
