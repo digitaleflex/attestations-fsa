@@ -295,7 +295,7 @@ export default function AttestationPreviewPage() {
       {/* Informations et vérification : une colonne sur mobile, deux à partir
           de `sm`. */}
       <section aria-label="Informations sur l'attestation" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-brand-line bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-brand-line bg-white p-4">
           <div className="flex items-start gap-3">
             <div
               aria-hidden="true"
@@ -312,7 +312,7 @@ export default function AttestationPreviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-brand-line bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-brand-line bg-white p-4">
           <div className="flex items-start gap-3">
             <div
               aria-hidden="true"
@@ -400,15 +400,15 @@ export default function AttestationPreviewPage() {
 
             <Button
               variant="outline"
-              className="min-h-11 flex-1 gap-2 rounded-xl"
+              className="min-h-11 min-w-0 flex-1 gap-2 whitespace-normal rounded-xl"
               aria-label={`Copier le lien de vérification de l'attestation ${att.code}`}
               onClick={() => {
                 navigator.clipboard.writeText(`${window.location.origin}${attestationVerificationPath(att.code)}`);
                 toast.success("Lien de vérification copié !");
               }}
             >
-              <Share2 aria-hidden="true" />
-              <span>Copier le lien</span>
+              <Share2 className="shrink-0" aria-hidden="true" />
+              <span className="break-words">Copier le lien</span>
             </Button>
           </div>
         </div>

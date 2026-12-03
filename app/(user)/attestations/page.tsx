@@ -594,9 +594,9 @@ export default function CandidateAttestationsPage() {
                         setReportingAtt(att);
                         setReportLostOpen(true);
                       }}
-                      className="min-h-11 gap-2 rounded-xl px-2 text-sm font-semibold text-brand-dark"
+                      className="min-h-11 gap-2 whitespace-normal rounded-xl px-2 text-left text-sm font-semibold text-brand-dark"
                     >
-                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                       J'ai perdu mon attestation ou besoin d'un duplicata
                     </Button>
                   )}
