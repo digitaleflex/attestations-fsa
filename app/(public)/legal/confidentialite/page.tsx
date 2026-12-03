@@ -118,7 +118,7 @@ export default function ConfidentialitePage() {
           </p>
           <p className="mt-2">Vos données peuvent être partagées uniquement dans les cas suivants :</p>
           <ul className="space-y-1 ml-6 list-disc">
-            <li><strong>Vérification publique</strong> : lors de la vérification d'une attestation, seules les informations suivantes sont affichées : nom, prénom, formation, date d'obtention. Aucune donnée sensible n'est visible.</li>
+            <li><strong>Vérification publique</strong> : lors de la vérification d'une attestation, les informations publiées sont limitées au code, au nom du titulaire, au type, au statut, aux dates de validité et d'émission, à la formation, au score et aux données de preuve (scellement et PDF). Ni email, ni téléphone, ni adresse, ni date et lieu de naissance ne sont visibles.</li>
             <li><strong>Sous-traitants techniques</strong> : hébergeurs, fournisseurs de services cloud, dans le cadre strict de l'exécution du service</li>
             <li><strong>Autorités compétentes</strong> : en cas d'obligation légale ou de réquisition judiciaire</li>
           </ul>

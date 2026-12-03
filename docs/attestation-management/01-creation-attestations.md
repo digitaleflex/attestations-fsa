@@ -9,9 +9,9 @@ Module de création et gestion des attestations de formation, stage et certifica
 ### 1. Création d'attestation
 
 - Types supportés :
-  - FORMATION : Attestation de formation
-  - STAGE : Attestation de stage avec heures et appréciation
-  - CERTIFICATION : Certification avec mention et score
+  - FORMATION : attestation de formation, créable manuellement par l'administration
+  - STAGE : attestation de stage avec heures et appréciation, créable manuellement par l'administration
+  - CERTIFICATION : attestation avec mention et score, émise uniquement depuis une session d'examen OFFICIAL soumise et `GRADED` (identité vérifiée) ; `POST /api/attestations` refuse sa création manuelle (422)
 - Génération automatique de code formaté : `FSA-YYYY-MM-NNNNN-HASH`
 - Champs obligatoires : nom complet, date/ lieu de naissance, formation, dates, lieu, formateur, société émettrice
 
@@ -27,7 +27,9 @@ Module de création et gestion des attestations de formation, stage et certifica
 
 - PENDING : En attente de validation
 - VALIDATED : Validée et émise
+- CLAIMED : Récupérée par le titulaire
 - REJECTED : Rejetée
+- REVOKED : Révoquée (le vérificateur public indique le statut, sans la présenter comme valide)
 
 ### 4. Recherche et filtrage
 
@@ -67,7 +69,7 @@ uptime externe : TODO humain (`docs/ops/procedures.md` § 6.1 — aucun monitori
 ## Suggestions d'amélioration
 
 1. Ajouter un système de signature numérique
-2. Implémenter la génération QR code intégré au PDF
+2. Préciser dans l'interface admin la politique d'émission PDF par type d'attestation (les stages n'ont pas de PDF à l'émission)
 3. Ajouter un historique des modifications
 4. Mettre en place un workflow d'approbation multi-niveaux
 5. Ajouter la génération de diplômes officiels

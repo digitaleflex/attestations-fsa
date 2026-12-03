@@ -368,7 +368,8 @@ Le vérifieur public : page `/verifier` (`app/(public)/verifier/page.tsx`), QR
 | Réponse | Cause probable | Vérifier |
 |---|---|---|
 | 429 | Rate limit légitime : 10 vérifications/h par IP (`lib/rate-limit.ts:44-46`, `app/api/verifier/route.ts:13-19`) ; log `[SECURITY] Rate limit exceeded` (route.ts:17) | IP du plaignant derrière un NAT partagé ? Redis down → fallback mémoire par-process ? |
-| 404 | Normal si le code est inconnu **ou** si l'attestation n'est pas `VALIDATED`/`CLAIMED` (`app/api/verifier/route.ts:40-43,67-72`) | Ce n'est pas une panne : état des données |
+| 200 avec `status: "REJECTED"` ou `"REVOKED"` | Attestation refusée ou révoquée : réponse publique minimale, `proof.revoked: true` pour une révocation (`app/api/verifier/route.ts:131-154`). Ce n'est **pas** une panne ni un 404 | Vérifier l'état métier de l'attestation ; ne pas la repasser en `VALIDATED` pour masquer le statut |
+| 404 | Code inconnu ou ligne supprimée (`deletedAt`) : cas distinct d'une révocation simple (`app/api/verifier/route.ts:52-59,67-72`) | Ce n'est pas une panne : état des données |
 | 500 | Erreur applicative/DB (`app/api/verifier/route.ts:82-88`) | `/api/ready` → 503 ? → Incident 1 |
 | 502/timeout | Conteneur ou hôte down | → Incident 2 |
 
@@ -379,9 +380,11 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://<DOMAINE-DE-PRODUCTION>/api/ve
 `TODO(humain): code d'attestation de test dédié à la surveillance (jamais un vrai certificat).`
 
 ### Action
-Selon la cause : Incident 1 (DB), Incident 2 (app), ou Redis (Incident 4). Le cas 429 sur
-NAT partagé est un choix produit (anti-scraping, `app/api/verifier/route.ts:3`) : le modifier
-nécessite un deploy, pas un hotfix sur le VPS.
+Selon la cause : Incident 1 (DB), Incident 2 (app), ou Redis (Incident 4). Un `200` avec
+`REJECTED` ou `REVOKED` est une réponse métier correcte : aucune action technique, pas
+d'escalade comme « panne du vérifieur ». Le cas 429 sur NAT partagé est un choix produit
+(anti-scraping, `app/api/verifier/route.ts:3`) : le modifier nécessite un deploy, pas un
+hotfix sur le VPS.
 
 ### Ce qu'il ne faut SURTOUT PAS faire
 - ❌ Retirer/assouplir le rate limit « dans l'urgence » : c'est la protection anti-enumeration

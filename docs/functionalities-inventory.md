@@ -9,11 +9,13 @@ Exclusions : worktrees, build, sauvegardes locales, rapports générés et archi
 
 | Indicateur | Total | Livrées | Partielles | Absentes |
 |---|---:|---:|---:|---:|
-| P0 | 31 | 13 | 4 | 14 |
+| P0 | 31 | 14 | 4 | 13 |
 | P1 | 39 | 20 | 7 | 12 |
 | P2 | 30 | 14 | 4 | 12 |
 | P3 | 4 | 0 | 0 | 4 |
-| **Total** | **104** | **47** | **15** | **42** |
+| **Total** | **104** | **48** | **15** | **41** |
+
+Mise à jour décembre 2026 : SEC-04 est livrée (whitelist #281) ; les totaux ci-dessus en tiennent compte.
 
 Niveaux :
 
@@ -50,7 +52,7 @@ Niveaux :
 | SEC-01 | Secret d’authentification obligatoire en production | Opérateur | Livrée | — | #282 |
 | SEC-02 | `trustedOrigins` strictes | Opérateur | Absente | — | #283 |
 | SEC-03 | Restriction `next/image` contre SSRF | Opérateur | Absente | — | #284 |
-| SEC-04 | Whitelist publique du vérificateur | Public | Absente | — | #281 |
+| SEC-04 | Whitelist publique du vérificateur | Public | Livrée | — | `app/api/verifier/route.ts` (whitelist explicite, #281), tests du vérificateur |
 | OPS-03 | Manifeste de sauvegarde et restauration isolée | Opérateur | Livrée | — | scripts backup |
 | OPS-04 | Export de référence versionné | Opérateur | Livrée | OPS-03 | `reference-export.ts` |
 | OPS-05 | Classification read-only des 40 attestations | Opérateur | Livrée | OPS-04 | tests migration |
@@ -171,7 +173,7 @@ ADM-01 auth + ADM-10 RBAC + ADM-11 statut compte
 
 ### Vague A — sécurité et preuve P0
 
-1. SEC-04 whitelist du vérificateur (#281)
+1. ~~SEC-04 whitelist du vérificateur (#281)~~ — livrée (`app/api/verifier/route.ts`)
 2. SEC-02 trustedOrigins (#283)
 3. SEC-03 next/image (#284)
 4. SEC-06 rate limit fail-closed et upload (#287/#310)
@@ -218,7 +220,6 @@ Priorité immédiate :
 - **ATT-09** : attestation stage sans `ACCEPTED` ni déduplication.
 - **STG-04/STG-05** : workflow stage non fiable.
 - **STG-08** : CV utilisateur non contrôlé.
-- **SEC-04** : PII dans le vérificateur public.
 - **SEC-02** : origines de confiance trop larges.
 - **SEC-03** : SSRF via `next/image`.
 - **ADM-11** : blocage de compte sans effet.
