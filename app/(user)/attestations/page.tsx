@@ -531,7 +531,7 @@ export default function CandidateAttestationsPage() {
                     >
                       <Link href={`/attestations/${att.id}`}>
                         <Eye className="h-4 w-4" aria-hidden="true" />
-                        Ouvrir l'attestation
+                        Aperçu de l'attestation
                       </Link>
                     </Button>
                   )}
