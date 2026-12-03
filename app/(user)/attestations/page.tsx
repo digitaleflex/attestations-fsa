@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   FileText, Download, Search, Filter, X, QrCode, Eye,
-  ChevronRight, Clock, Lock, AlertCircle, Send,
-  CheckCircle, Loader2, Award, RefreshCw
+  ChevronRight, ChevronDown, Clock, Lock, AlertCircle, Send,
+  Loader2, Award, Briefcase, RefreshCw, Copy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -45,7 +43,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-
+/** Un point accompagne le libellé : le texte porte toujours l'information. */
+const STATUS_DOT: Record<StatusTone, string> = {
+  positive: "bg-emerald-600",
+  negative: "bg-rose-600",
+  warning: "bg-amber-600",
+  info: "bg-blue-600",
+  neutral: "bg-brand-accent",
+};
 
 export default function CandidateAttestationsPage() {
   const router = useRouter();
@@ -53,6 +58,7 @@ export default function CandidateAttestationsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedAttestation, setSelectedAttestation] = useState<CandidateAttestation | null>(null);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -106,6 +112,34 @@ export default function CandidateAttestationsPage() {
     }
   };
 
+  // Un seul gestionnel pour l'action principale des documents récupérés et
+  // pour l'icône PDF : mêmes contrôles, mêmes messages, aucun traitement maison.
+  const handleDownloadClick = (att: CandidateAttestation) => {
+    if (att.isLocked) {
+      toast.warning("Le téléchargement sera disponible après la délibération.");
+      return;
+    }
+    if (att.status === "CLAIMED") {
+      toast.info("Vous avez déjà téléchargé cette attestation. Un nouveau téléchargement est possible.");
+    }
+    void handleDownload(att);
+  };
+
+  const copyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast.success("Code FSA copié.");
+    } catch {
+      toast.error("Impossible de copier le code.");
+    }
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setTypeFilter("all");
+  };
+
   const hasActiveFilters =
     search.trim() !== "" || statusFilter !== "all" || typeFilter !== "all";
 
@@ -118,14 +152,6 @@ export default function CandidateAttestationsPage() {
     return matchSearch && matchStatus && matchType;
   });
 
-  const STATUS_TONE: Record<StatusTone, string> = {
-    positive: "bg-emerald-100 text-emerald-700",
-    negative: "bg-rose-100 text-rose-700",
-    warning: "bg-amber-100 text-amber-700",
-    info: "bg-blue-100 text-blue-700",
-    neutral: "bg-slate-100 text-slate-700",
-  };
-
   // Le serveur ne compte pas `REVOKED` dans `stats.rejected` : le compteur
   // « Rejetées » est calculé sur les documents affichés, sans sous-compter.
   const allAttestations = (data?.attestations as CandidateAttestation[] | undefined) ?? [];
@@ -135,10 +161,31 @@ export default function CandidateAttestationsPage() {
       ).length
     : (data?.stats?.rejected ?? 0);
 
+  const totalCount = data?.stats?.total ?? 0;
+  const readyCount = data?.stats?.validated ?? 0;
+  const pendingCount = data?.stats?.pending ?? 0;
+
+  // Résumé factuel : aucun chiffre décoratif, seulement ce qui attend l'usager.
+  const summaryParts: string[] = [];
+  if (readyCount > 0) {
+    summaryParts.push(
+      `${readyCount} attestation${readyCount > 1 ? "s" : ""} prête${readyCount > 1 ? "s" : ""} à télécharger`,
+    );
+  }
+  if (pendingCount > 0) {
+    summaryParts.push(`${pendingCount} en validation`);
+  }
+  if (rejectedCount > 0) {
+    summaryParts.push(`${rejectedCount} refusée${rejectedCount > 1 ? "s" : ""}`);
+  }
+  const summaryText = summaryParts.length > 0
+    ? `${summaryParts.join(" · ")}.`
+    : "Vos documents officiels apparaîtront ici.";
+
   if (isLoading) {
     return (
       <div
-        className="space-y-8"
+        className="space-y-4"
         // Zone en cours de mise à jour : annoncée poliment, jamais en
         // interruption, et marquée occupée le temps du chargement.
         role="status"
@@ -146,11 +193,9 @@ export default function CandidateAttestationsPage() {
         aria-busy="true"
       >
         <span className="sr-only">Chargement de vos attestations…</span>
-        <div className="space-y-4">
-           <SkeletonStats />
-        </div>
-        <Card className="p-4 bg-white shadow-sm h-16 animate-pulse" aria-hidden="true" />
-        <div className="grid grid-cols-1 gap-4" aria-hidden="true">
+        <SkeletonStats />
+        <div className="h-16 animate-pulse rounded-2xl border border-brand-line bg-white" aria-hidden="true" />
+        <div className="space-y-3" aria-hidden="true">
           {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
         </div>
       </div>
@@ -160,13 +205,13 @@ export default function CandidateAttestationsPage() {
   // Échec de chargement : message d'erreur + relance, jamais « zéro document ».
   if (isError) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <header>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+          <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
             Mes attestations
           </h1>
-          <p className="text-slate-600 text-sm font-medium mt-1">
-            Consultez et téléchargez vos documents officiels.
+          <p className="mt-1 text-sm text-brand-muted">
+            Vos documents officiels.
           </p>
         </header>
         <CandidateErrorState
@@ -183,10 +228,10 @@ export default function CandidateAttestationsPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             aria-busy={isFetching}
-            className="min-h-[44px] gap-2 rounded-xl border-rose-200 font-bold text-rose-700 hover:bg-rose-50"
+            className="min-h-11 gap-2 rounded-xl border-brand-line font-semibold text-brand-dark"
           >
             <RefreshCw
-              className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+              className={cn("h-4 w-4", isFetching && "animate-spin")}
               aria-hidden="true"
             />
             {isFetching ? "Nouvelle tentative…" : "Réessayer"}
@@ -197,309 +242,382 @@ export default function CandidateAttestationsPage() {
   }
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+          <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
             Mes attestations
           </h1>
-          <p className="text-slate-600 text-sm font-medium mt-1">
-            Consultez et téléchargez vos documents officiels.
-          </p>
+          <p className="mt-1 text-sm text-brand-muted">{summaryText}</p>
         </div>
         <Link
           href="/results"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl text-sm font-semibold text-brand-dark hover:underline"
         >
           Voir mes résultats
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </header>
 
-      <div className="space-y-6">
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200">
-                <p className="text-sm text-slate-500 font-medium">Total</p>
-                <p className="text-3xl font-bold text-slate-800 tracking-tight">{data?.stats?.total || 0}</p>
-              </Card>
-              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-emerald-500">
-                <p className="text-sm text-slate-500 font-medium">{attestationStatusLabel("VALIDATED").label}s</p>
-                <p className="text-3xl font-bold text-emerald-600 tracking-tight">{data?.stats?.validated || 0}</p>
-              </Card>
-              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-amber-500">
-                <p className="text-sm text-slate-500 font-medium">{attestationStatusLabel("PENDING").label}</p>
-                <p className="text-3xl font-bold text-amber-600 tracking-tight">{data?.stats?.pending || 0}</p>
-              </Card>
-              <Card className="p-4 bg-white shadow-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500">
-                <p className="text-sm text-slate-500 font-medium">Rejetées</p>
-                <p className="text-3xl font-bold text-rose-600 tracking-tight">{rejectedCount}</p>
-              </Card>
-            </div>
+      {/* Résumé : une seule bande, valeurs narrées par le texte, pas par la couleur. */}
+      <section
+        aria-label="Résumé de vos attestations"
+        className="rounded-2xl border border-brand-line bg-white p-4"
+      >
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div>
+            <dt className="text-sm text-brand-muted">Totales</dt>
+            <dd className="mt-1 text-base font-semibold text-brand-ink">{totalCount}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-brand-muted">Prêtes à télécharger</dt>
+            <dd className="mt-1 text-base font-semibold text-brand-ink">{readyCount}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-brand-muted">En validation</dt>
+            <dd className="mt-1 text-base font-semibold text-brand-ink">{pendingCount}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-brand-muted">Refusées</dt>
+            <dd className="mt-1 text-base font-semibold text-brand-ink">{rejectedCount}</dd>
+          </div>
+        </dl>
+      </section>
 
-            {/* Filters */}
-            <Card className="p-6 bg-white shadow-none rounded-xl border border-slate-200">
-              <div className="flex items-center gap-2 mb-4">
-                <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
-                <span className="text-sm font-bold text-slate-700">Filtres</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="md:col-span-2 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden="true" />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Rechercher par nom, code ou formation..."
-                    className="pl-12 h-12 bg-slate-50 border-none rounded-2xl font-medium"
-                  />
-                </div>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-12 bg-slate-50 border-none rounded-2xl font-medium">
-                    <SelectValue placeholder="Statut" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="all">Tous les statuts</SelectItem>
-                    {(["VALIDATED", "CLAIMED", "PENDING", "REJECTED", "REVOKED"] as const).map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {attestationStatusLabel(status).label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="h-12 bg-slate-50 border-none rounded-2xl font-medium">
-                    <SelectValue placeholder="Type" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="all">Tous les types</SelectItem>
-                    <SelectItem value="FORMATION">Formation</SelectItem>
-                    <SelectItem value="STAGE">Stage</SelectItem>
-                    <SelectItem value="CERTIFICATION">Certification</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {(search || statusFilter !== "all" || typeFilter !== "all") && (
-                <div className="mt-4 flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSearch("");
-                      setStatusFilter("all");
-                      setTypeFilter("all");
-                    }}
-                    className="gap-2 text-xs font-bold rounded-xl hover:bg-slate-100"
-                  >
-                    <X className="w-3 h-3" />
-                    Réinitialiser
-                  </Button>
-                  <Badge variant="secondary" className="rounded-lg">{filteredAttestations?.length || 0} résultat(s)</Badge>
-                </div>
-              )}
-            </Card>
-
-            {/* List */}
-            {!filteredAttestations || filteredAttestations.length === 0 ? (
-              hasActiveFilters ? (
-                <CandidateEmptyState
-                  icon={
-                    <Search className="h-8 w-8 text-slate-500" aria-hidden="true" />
-                  }
-                  title="Aucune attestation ne correspond à ces filtres"
-                  description="Aucune attestation ne correspond à vos filtres actuels. Ajustez la recherche, le statut ou le type sélectionné, ou réinitialisez les filtres pour revoir tous vos documents."
-                  primaryAction={{
-                    label: "Réinitialiser les filtres",
-                    onClick: () => {
-                      setSearch("");
-                      setStatusFilter("all");
-                      setTypeFilter("all");
-                    },
-                  }}
-                />
-              ) : (
-                <CandidateEmptyState
-                  icon={
-                    <FileText className="h-8 w-8 text-slate-500" aria-hidden="true" />
-                  }
-                  title="Vous n'avez pas encore d'attestation"
-                  description="Vos attestations apparaîtront ici dès qu'elles seront émises et validées par la Ferme Saint André."
-                />
-              )
-            ) : (
-              <div className="grid grid-cols-1 gap-6">
-                {filteredAttestations?.map((att) => {
-                  const status = attestationStatusLabel(att.status, { locked: att.isLocked });
-                  return (
-                  <Card key={att.id} className="p-6 bg-white shadow-none overflow-hidden border border-slate-200 rounded-xl group">
-                    <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
-                      <div className="flex items-start gap-5 flex-1 min-w-0 w-full">
-                        <div className="w-14 h-14 rounded-xl bg-brand flex items-center justify-center flex-shrink-0">
-                          <Award className="w-7 h-7 text-white" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-3 mb-2">
-                            <h3 className="font-bold text-slate-900 text-lg leading-tight truncate" title={att.fullName}>
-                              {att.fullName}
-                            </h3>
-                            <Badge className={cn("text-xs font-bold px-2.5 py-1 border-none rounded-lg", STATUS_TONE[status.tone])}>
-                              <span className="flex items-center gap-1.5">
-                                {att.isLocked ? (
-                                  <Lock className="w-3 h-3" aria-hidden="true" />
-                                ) : att.status === "CLAIMED" ? (
-                                  <CheckCircle className="w-3 h-3" aria-hidden="true" />
-                                ) : null}
-                                {status.label}
-                              </span>
-                            </Badge>
-                          </div>
-                          <p className="text-sm font-semibold text-slate-600 mb-3">
-                            {att.formation?.name || "-"} <span className="text-slate-500 mx-2" aria-hidden="true">•</span>
-                            <span className="text-brand font-bold text-xs">
-                              {att.type === "FORMATION" ? "Formation" : att.type === "STAGE" ? "Stage" : "Certification"}
-                            </span>
-                          </p>
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs font-medium text-slate-500 bg-slate-50 p-3 sm:p-2 sm:bg-transparent rounded-xl sm:rounded-none">
-                            <div className="flex items-center gap-2">
-                              <QrCode className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                              <span>Code: <span className="font-mono font-bold bg-slate-100 px-2 py-1 rounded-md">{att.isLocked ? "••••-••••-••••" : att.code}</span></span>
-                            </div>
-                            <span className="hidden sm:inline text-slate-500" aria-hidden="true">•</span>
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                              <span>Obtenue le {att.issuedAt ? new Date(att.issuedAt).toLocaleDateString("fr-FR") : "—"}</span>
-                            </div>
-                          </div>
-
-                          {(att.status === "CLAIMED" || (att.status === "VALIDATED" && !att.isLocked)) && (
-                            <Button
-                              variant="link"
-                              size="sm"
-                              className="h-auto p-0 text-amber-600 text-xs font-bold mt-3 hover:text-amber-700 flex items-center gap-1.5"
-                              onClick={() => {
-                                setReportingAtt(att);
-                                setReportLostOpen(true);
-                              }}
-                            >
-                              <AlertCircle className="w-3.5 h-3.5" />
-                              J'ai perdu mon attestation ou besoin d'un duplicata
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 w-full sm:w-auto pt-5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                        <Link href={att.isLocked ? "#" : `/attestations/${att.id}`} className="flex-1 sm:flex-none">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onMouseEnter={() => {
-                              if (att.isLocked) return;
-                              queryClient.prefetchQuery({
-                                queryKey: ["user-attestation", att.id],
-                                queryFn: async () => {
-                                    const res = await fetch(`/api/attestations/${att.id}`);
-                                    return res.json();
-                                  },
-                                staleTime: 5 * 60 * 1000,
-                              });
-                            }}
-                            onClick={(e) => {
-                              if (att.isLocked) {
-                                e.preventDefault();
-                                toast.warning("Cette attestation sera disponible après la délibération finale.");
-                              }
-                            }}
-                            className="w-full gap-2 rounded-xl h-12 sm:h-11 shadow-sm font-bold border-slate-200"
-                            disabled={(att.status !== "VALIDATED" && att.status !== "CLAIMED") || att.isLocked}
-                          >
-                            <Eye className="w-4 h-4" />
-                            <span className="text-xs">
-                              {att.status === "CLAIMED" ? "Revoir" : "Aperçu"}
-                            </span>
-                          </Button>
-                        </Link>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-12 w-12 sm:h-11 sm:w-11 rounded-xl shadow-sm border-slate-200"
-                            onClick={() => {
-                              if (att.isLocked) {
-                                toast.warning("Le partage sera activé après la délibération.");
-                                return;
-                              }
-                              setSelectedAttestation(att);
-                              setQrDialogOpen(true);
-                            }}
-                            title={att.isLocked ? "Verrouillé" : "Partager le QR Code"}
-                            // `title` seul ne donne pas de nom accessible fiable
-                            // (ni au clavier, ni pour beaucoup de lecteurs d'écran) :
-                            // ce bouton ne contient qu'une icône.
-                            aria-label={
-                              att.isLocked
-                                ? `QR code indisponible tant que ${att.code} est verrouillé`
-                                : `Afficher le QR code de vérification de l'attestation ${att.code}`
-                            }
-                            disabled={att.isLocked || (att.status !== "VALIDATED" && att.status !== "CLAIMED")}
-                          >
-                            <QrCode className="w-4 h-4" />
-                          </Button>
-
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className={`h-12 w-12 sm:h-11 sm:w-11 rounded-xl shadow-sm border-slate-200 ${downloading === att.code ? 'border-emerald-200 bg-emerald-50' : ''} ${att.status === "CLAIMED" ? "border-blue-200 bg-blue-50 text-blue-600" : ""}`}
-                            onClick={() => {
-                              if (att.isLocked) {
-                                toast.warning("Le téléchargement sera disponible après la délibération.");
-                                return;
-                              }
-                              if (att.status === "CLAIMED") {
-                                 toast.info("Vous avez déjà téléchargé cette attestation. Un nouveau téléchargement est possible.");
-                              }
-                              handleDownload(att);
-                            }}
-                            disabled={(att.status !== "VALIDATED" && att.status !== "CLAIMED") || downloading === att.code || att.isLocked}
-                            title={att.isLocked ? "Verrouillé" : (att.status === "CLAIMED" ? "Télécharger à nouveau" : "Télécharger en PDF")}
-                            // Idem bouton QR : nom accessible explicite, et
-                            // `aria-busy` pendant la génération du PDF pour
-                            // qu'un lecteur d'écran annonce l'attente.
-                            aria-label={
-                              att.isLocked
-                                ? `Téléchargement indisponible tant que ${att.code} est verrouillé`
-                                : `Télécharger l'attestation ${att.code} au format PDF`
-                            }
-                            aria-busy={downloading === att.code}
-                          >
-                            {downloading === att.code ? (
-                              <div className="animate-spin w-4 h-4 border-2 border-brand border-t-transparent rounded-full" />
-                            ) : (
-                              <Download className="w-4 h-4" />
-                            )}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                  );
-                })}
-              </div>
+      {/* Filtres repliables : la liste reste visible en premier sur mobile. */}
+      <section aria-label="Filtrer mes attestations" className="space-y-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setFiltersOpen((open) => !open)}
+          aria-expanded={filtersOpen}
+          aria-controls="filtres-attestations"
+          className="min-h-11 w-full justify-between gap-2 rounded-xl border-brand-line bg-white font-semibold text-brand-ink sm:w-auto"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Filter className="h-4 w-4 text-brand" aria-hidden="true" />
+            Filtrer mes documents
+            {hasActiveFilters && (
+              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-sm font-semibold text-brand-dark">
+                Actifs
+              </span>
             )}
+          </span>
+          <ChevronDown
+            className={cn("h-4 w-4 transition-transform", filtersOpen && "rotate-180")}
+            aria-hidden="true"
+          />
+        </Button>
 
+        <div
+          id="filtres-attestations"
+          hidden={!filtersOpen}
+          className="space-y-3 rounded-2xl border border-brand-line bg-white p-4"
+        >
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-accent"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nom, code FSA ou formation"
+              aria-label="Rechercher une attestation"
+              className="h-12 rounded-xl border-brand-line pl-10 text-base md:text-base"
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger
+                aria-label="Filtrer par statut"
+                className="h-11 rounded-xl border-brand-line text-base md:text-base"
+              >
+                <SelectValue placeholder="Tous les statuts" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="all">Tous les statuts</SelectItem>
+                {(["VALIDATED", "CLAIMED", "PENDING", "REJECTED", "REVOKED"] as const).map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {attestationStatusLabel(status).label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger
+                aria-label="Filtrer par type"
+                className="h-11 rounded-xl border-brand-line text-base md:text-base"
+              >
+                <SelectValue placeholder="Tous les types" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="all">Tous les types</SelectItem>
+                <SelectItem value="FORMATION">Formation</SelectItem>
+                <SelectItem value="STAGE">Stage</SelectItem>
+                <SelectItem value="CERTIFICATION">Certification</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-brand-muted">
+              {filteredAttestations?.length ?? 0} document(s)
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={clearFilters}
+                className="min-h-11 gap-2 rounded-xl font-semibold text-brand-dark"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Effacer les filtres
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
 
+      {!filteredAttestations || filteredAttestations.length === 0 ? (
+        hasActiveFilters ? (
+          <CandidateEmptyState
+            icon={
+              <Search className="h-8 w-8 text-brand-accent" aria-hidden="true" />
+            }
+            title="Aucune attestation ne correspond à ces filtres"
+            description="Aucune attestation ne correspond à vos filtres actuels. Ajustez la recherche, le statut ou le type sélectionné, ou réinitialisez les filtres pour revoir tous vos documents."
+            primaryAction={{
+              label: "Réinitialiser les filtres",
+              onClick: clearFilters,
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            <CandidateEmptyState
+              icon={
+                <FileText className="h-8 w-8 text-brand-accent" aria-hidden="true" />
+              }
+              title="Vous n'avez pas encore d'attestation"
+              description="Vos attestations apparaîtront ici dès qu'elles seront émises et validées par la Ferme Saint André."
+            />
+            <div className="flex justify-center">
+              <Button asChild className="min-h-11 rounded-xl bg-brand px-6 text-white hover:bg-brand-dark">
+                <Link href="/exams">
+                  Voir mes épreuves
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        )
+      ) : (
+        <div className="space-y-3">
+          {filteredAttestations.map((att) => {
+            const status = attestationStatusLabel(att.status, { locked: att.isLocked });
+            const TypeIcon = att.type === "FORMATION"
+              ? FileText
+              : att.type === "STAGE"
+                ? Briefcase
+                : Award;
+            const typeLabel = att.type === "FORMATION"
+              ? "Formation"
+              : att.type === "STAGE"
+                ? "Stage"
+                : "Certification";
+            const isDownloadable = att.status === "VALIDATED" || att.status === "CLAIMED";
 
-      </div>
+            return (
+              <article key={att.id} className="rounded-2xl border border-brand-line bg-white p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <TypeIcon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start gap-2">
+                      <h2 className="min-w-0 flex-1 break-words text-base font-semibold text-brand-ink">
+                        {att.fullName}
+                      </h2>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-line px-2.5 py-1 text-sm font-semibold text-brand-ink">
+                        {att.isLocked ? (
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <span
+                            className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[status.tone])}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {status.label}
+                      </span>
+                    </div>
+                    <p className="mt-1 break-words text-sm text-brand-muted">
+                      {att.formation?.name || "Formation non précisée"}
+                    </p>
+                    <p className="mt-0.5 text-sm text-brand-muted">{typeLabel}</p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {att.isLocked ? (
+                        <p className="text-sm text-brand-muted">
+                          Disponible après la délibération finale
+                        </p>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="break-all font-mono text-sm text-brand-ink">
+                            {att.code}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyCode(att.code)}
+                            aria-label="Copier le code"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          >
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                      {att.issuedAt && (
+                        <p className="inline-flex items-center gap-1.5 text-sm text-brand-muted">
+                          <Clock className="h-4 w-4" aria-hidden="true" />
+                          Obtenue le {new Date(att.issuedAt).toLocaleDateString("fr-FR")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  {att.isLocked || !isDownloadable ? (
+                    <Button
+                      type="button"
+                      disabled
+                      className="w-full min-h-11 rounded-xl bg-brand text-white"
+                      onClick={(e) => {
+                        if (att.isLocked) {
+                          e.preventDefault();
+                          toast.warning("Cette attestation sera disponible après la délibération finale.");
+                        }
+                      }}
+                    >
+                      Ouvrir l'attestation
+                    </Button>
+                  ) : att.status === "CLAIMED" ? (
+                    <Button
+                      type="button"
+                      onClick={() => handleDownloadClick(att)}
+                      aria-busy={downloading === att.code}
+                      className="w-full min-h-11 gap-2 rounded-xl bg-brand text-white hover:bg-brand-dark"
+                    >
+                      {downloading === att.code ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      Télécharger le PDF
+                    </Button>
+                  ) : (
+                    <Button
+                      asChild
+                      className="w-full min-h-11 gap-2 rounded-xl bg-brand text-white hover:bg-brand-dark"
+                      onMouseEnter={() => {
+                        queryClient.prefetchQuery({
+                          queryKey: ["user-attestation", att.id],
+                          queryFn: async () => {
+                            const res = await fetch(`/api/attestations/${att.id}`);
+                            return res.json();
+                          },
+                          staleTime: 5 * 60 * 1000,
+                        });
+                      }}
+                    >
+                      <Link href={`/attestations/${att.id}`}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        Ouvrir l'attestation
+                      </Link>
+                    </Button>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-11 w-11 rounded-xl border-brand-line text-brand"
+                      onClick={() => {
+                        if (att.isLocked) {
+                          toast.warning("Le partage sera activé après la délibération.");
+                          return;
+                        }
+                        setSelectedAttestation(att);
+                        setQrDialogOpen(true);
+                      }}
+                      // `title` seul ne donne pas de nom accessible fiable
+                      // (ni au clavier, ni pour beaucoup de lecteurs d'écran) :
+                      // ce bouton ne contient qu'une icône.
+                      aria-label={
+                        att.isLocked
+                          ? `QR code indisponible tant que ${att.code} est verrouillé`
+                          : `Afficher le QR code de vérification de l'attestation ${att.code}`
+                      }
+                      disabled={att.isLocked || !isDownloadable}
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-11 w-11 rounded-xl border-brand-line text-brand"
+                      onClick={() => handleDownloadClick(att)}
+                      disabled={!isDownloadable || downloading === att.code || att.isLocked}
+                      // Idem bouton QR : nom accessible explicite, et
+                      // `aria-busy` pendant la génération du PDF pour
+                      // qu'un lecteur d'écran annonce l'attente.
+                      aria-label={
+                        att.isLocked
+                          ? `Téléchargement indisponible tant que ${att.code} est verrouillé`
+                          : `Télécharger l'attestation ${att.code} au format PDF`
+                      }
+                      aria-busy={downloading === att.code}
+                    >
+                      {downloading === att.code ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {(att.status === "CLAIMED" || (att.status === "VALIDATED" && !att.isLocked)) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setReportingAtt(att);
+                        setReportLostOpen(true);
+                      }}
+                      className="min-h-11 gap-2 rounded-xl px-2 text-sm font-semibold text-brand-dark"
+                    >
+                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                      J'ai perdu mon attestation ou besoin d'un duplicata
+                    </Button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {/* QR Code Dialog */}
       <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
-        <DialogContent className="rounded-2xl border-none shadow-2xl">
+        <DialogContent className="max-w-sm rounded-2xl border-brand-line">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Code de vérification</DialogTitle>
+            <DialogTitle className="text-lg font-semibold text-brand-ink">
+              Code de vérification
+            </DialogTitle>
           </DialogHeader>
           {selectedAttestation && (
-            <div className="text-center space-y-6 py-4">
-              <div className="flex justify-center p-4 bg-slate-50 rounded-2xl inline-block mx-auto border border-slate-100">
+            <div className="space-y-4">
+              <div className="flex justify-center rounded-2xl border border-brand-line bg-white p-4">
                 <QRCodeSVG
                   value={`${typeof window !== 'undefined' ? window.location.origin : ''}${attestationVerificationPath(selectedAttestation.code)}`}
                   size={200}
@@ -508,53 +626,72 @@ export default function CandidateAttestationsPage() {
                 />
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-600 mb-2">Code de l'attestation</p>
-                <p className="font-mono text-2xl font-bold text-slate-900 bg-slate-100 py-2 px-4 rounded-xl inline-block">{selectedAttestation.code}</p>
+                <p className="text-sm text-brand-muted">Code de l'attestation</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <p className="min-w-0 flex-1 break-all font-mono text-base text-brand-ink sm:text-xl">
+                    {selectedAttestation.code}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void copyCode(selectedAttestation.code)}
+                    aria-label="Copier le code"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <p className="text-sm font-medium text-slate-500 max-w-xs mx-auto">
-                Scannez ce QR code pour vérifier l'authenticité de l'attestation sur notre plateforme.
+              <p className="text-sm text-brand-muted">
+                Vérifiez cette attestation avec son code FSA.
               </p>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Lost Attestation Dialog */}
+      {/* Demande de duplicata */}
       <Dialog open={reportLostOpen} onOpenChange={setReportLostOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl border-none shadow-2xl">
+        <DialogContent className="rounded-2xl border-brand-line">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl font-bold">
-              <div className="p-2 bg-amber-100 text-amber-600 rounded-xl">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-              Signaler un problème
+            <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-brand-ink">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              Demander un duplicata
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-5 py-2">
-            <p className="text-sm font-medium text-slate-600 leading-relaxed">
+          <div className="space-y-4">
+            <p className="text-sm text-brand-muted">
               Vous avez besoin d'un duplicata ou vous rencontrez un problème avec l'attestation
-              <span className="font-bold text-slate-900 ml-1">
-                {reportingAtt?.fullName}
-              </span> ?
+              <span className="font-semibold text-brand-ink"> {reportingAtt?.fullName}</span> ?
             </p>
-            <div className="space-y-3">
-              <label className="text-xs font-bold text-slate-500">Expliquez votre situation :</label>
+            <div className="space-y-2">
+              <label htmlFor="motif-duplicata" className="block text-sm font-semibold text-brand-ink">
+                Expliquez votre situation
+              </label>
               <textarea
-                className="w-full min-h-[120px] p-4 text-sm font-medium border-none bg-slate-50 rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none transition-all resize-none"
-                placeholder="Ex: J'ai perdu mon fichier PDF, j'aimerais qu'on me le renvoie par email..."
+                id="motif-duplicata"
+                className="min-h-[120px] w-full rounded-xl border border-brand-line bg-white p-4 text-base text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                placeholder="Précisez ce dont vous avez besoin."
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
               />
             </div>
-            <div className="bg-amber-50/50 p-4 rounded-2xl text-xs font-medium text-amber-800 flex gap-3 items-start">
-              <Clock className="w-4 h-4 shrink-0 mt-0.5" />
-              L'administration recevra votre demande et vous contactera par email sous 48h.
-            </div>
+            <p className="rounded-xl border border-brand-line bg-brand/5 p-4 text-sm text-brand-ink">
+              L'administration recevra votre demande.
+            </p>
           </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="ghost" onClick={() => setReportLostOpen(false)} className="rounded-xl font-bold">Annuler</Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
-              className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold px-6"
+              type="button"
+              variant="outline"
+              onClick={() => setReportLostOpen(false)}
+              className="min-h-11 rounded-xl border-brand-line font-semibold text-brand-dark"
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
               onClick={async () => {
                 if (!reportReason.trim()) {
                   toast.error("Veuillez expliquer votre problème.");
@@ -581,8 +718,13 @@ export default function CandidateAttestationsPage() {
                 }
               }}
               disabled={submittingReport}
+              className="min-h-11 gap-2 rounded-xl bg-brand px-6 text-white hover:bg-brand-dark"
             >
-              {submittingReport ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+              {submittingReport ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden="true" />
+              )}
               Envoyer
             </Button>
           </div>
