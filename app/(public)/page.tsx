@@ -94,25 +94,24 @@ export default function Home() {
             sizes="100vw"
             className="hidden object-cover object-center md:block"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-white/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/80 to-white/95" />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-3xl text-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-4 py-2 text-xs font-bold text-brand">
             <Award className="h-4 w-4" aria-hidden="true" />
-            Ferme Agro-Piscicole Cité St André · Abomey-Calavi, Bénin
+            Ferme Agro-Piscicole Saint André · Abomey-Calavi, Bénin
           </p>
 
           <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
-            Se former à la pisciculture, à l’élevage et à l’agriculture{" "}
-            <span className="text-brand">à Abomey-Calavi.</span>
+            Se former à la pisciculture,{" "}
+            <span className="text-brand">à l’agriculture et à l’élevage.</span>
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-            La Ferme Agro-Piscicole Cité St André propose des formations
-            certifiantes en pisciculture, agriculture et élevage. Consultez les
-            fiches, les sessions d’examen et préinscrivez-vous en ligne.
+            Des formations théoriques et pratiques, des sessions d’examen et
+            des attestations vérifiables.
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
@@ -121,20 +120,20 @@ export default function Home() {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
-              Explorer les formations
+              Découvrir les formations
             </Link>
             <Link
               href="/examens"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-brand-line bg-white px-7 py-3.5 text-sm font-bold text-brand-ink transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <CalendarDays className="h-5 w-5" aria-hidden="true" />
-              Voir les sessions d’examen
+              Voir les sessions
             </Link>
           </div>
 
           <p className="mt-5 text-xs font-medium leading-relaxed text-brand-muted sm:text-sm">
-            La préinscription à une formation envoie une demande à
-            l’équipe FSA : elle ne vaut pas inscription définitive.
+            La préinscription est une demande à l’équipe FSA : elle ne vaut
+            pas inscription définitive.
           </p>
 
           <nav
@@ -162,7 +161,6 @@ export default function Home() {
           </nav>
 
           <p className="mt-1 text-xs font-medium text-brand-muted">
-            Abomey-Calavi, Bénin ·{" "}
             <a href="tel:+2290191076093" className="underline-offset-4 hover:text-brand hover:underline">
               +229 01 91 07 60 93
             </a>{" "}
