@@ -38,11 +38,27 @@ test("parcours interface : démarrer l'examen, répondre au QCM, soumettre", asy
     { timeout: 30_000 },
   );
 
+  // Les consignes sont le premier écran : on vérifie qu'elles sont réellement
+  // rendues avant d'engager l'examen (le parcours ne doit pas démarrer « à
+  // l'aveugle »). Le libellé exact du bouton vient de `ExamInstructions.tsx`
+  // (« Démarrer l'épreuve ») : l'ancien sélecteur « DÉMARRER MON EXAMEN » ne
+  // correspondait à aucun rendu et faisait échouer la toute première étape.
+  await expect(
+    page.getByRole("heading", { name: "Comment l'épreuve se déroule" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Avant de commencer" }),
+  ).toBeVisible();
+
   const startButton = page.getByRole("button", {
-    name: /DÉMARRER MON EXAMEN/i,
+    name: /Démarrer l['’]épreuve/i,
   });
   await expect(startButton).toBeVisible();
+  // Le bouton est conditionné à la lecture des consignes : sans la case,
+  // aucun POST /start ne doit partir.
+  await expect(startButton).toBeDisabled();
   await page.getByRole("checkbox").check();
+  await expect(startButton).toBeEnabled();
   await startButton.click();
 
   const startResponse = await startResponsePromise;
