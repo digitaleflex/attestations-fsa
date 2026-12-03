@@ -41,9 +41,9 @@ test.describe("Parcours candidat de bout en bout (#139)", () => {
     // Le nom du compte apparaît légitimement plusieurs fois sur la page
     // (en-tête, fiche « Nom complet », carte profil). On cible la carte profil,
     // non ambiguë, plutôt que de relâcher l'assertion d'identité.
-    await expect(
-      page.getByRole("paragraph").filter({ hasText: "Jean Koffi" }),
-    ).toBeVisible();
+    // Le nom est affiché dans un <span> du bandeau de bienvenue, pas dans un
+    // paragraphe : on cible le texte exact sans dépendre de la balise.
+    await expect(page.getByText("Jean Koffi", { exact: true })).toBeVisible();
   });
 
   test("2. parcours complet : réussite, attestation, téléchargement et vérification", async ({

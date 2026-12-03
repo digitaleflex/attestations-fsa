@@ -22,9 +22,11 @@ test.describe("Parcours candidat mobile", () => {
 
     await nav.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/\/attestations$/);
-    // « Mes attestations » est un onglet (role="tab"), pas un titre : la
-    // page n'a pas de h1 portant ce libellé.
-    await expect(page.getByRole("tab", { name: "Mes attestations" })).toBeVisible();
+    // La page n'a plus d'onglets (les onglets placeholders ont été retirés) :
+    // le repère stable est le h1 « Mes attestations ».
+    await expect(
+      page.getByRole("heading", { name: "Mes attestations" }),
+    ).toBeVisible();
 
     await nav.getByRole("link", { name: "Profil" }).click();
     await expect(page).toHaveURL(/\/profile$/);
