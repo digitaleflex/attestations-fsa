@@ -105,6 +105,7 @@ export async function issueExamAttestation(
   created: boolean;
   updated?: boolean;
   revoked?: boolean;
+  skipped?: boolean;
   code?: string;
   error?: string;
 }> {
@@ -174,13 +175,35 @@ export async function issueExamAttestation(
       };
     }
 
+    // F4 : ne jamais réécrire une ligne soft-deletée. Le `@@unique([sessionId])`
+    // interdit de toute façon une création : refuser explicitement plutôt que
+    // de réanimer une attestation invisible du vérificateur.
     const existing = await prisma.attestation.findFirst({
-      where: { sessionId: session.id, type: "CERTIFICATION" },
+      where: { sessionId: session.id, type: "CERTIFICATION", deletedAt: null },
     });
+    if (!existing) {
+      const deleted = await prisma.attestation.findFirst({
+        where: { sessionId: session.id, type: "CERTIFICATION", deletedAt: { not: null } },
+        select: { id: true },
+      });
+      if (deleted) {
+        return { created: false, error: "Réémission refusée : attestation supprimée." };
+      }
+    }
     const endDate = session.submittedAt;
     const mention = resolveMention(finalScore);
 
     if (existing) {
+      // F3 : une attestation récupérée ou révoquée n'est pas réémettable —
+      // la réémission était destructive (statut, PDF et sceau écrasés).
+      if (existing.status === "CLAIMED" || existing.status === "REVOKED") {
+        return {
+          created: false,
+          code: existing.code,
+          skipped: true,
+          error: "Réémission refusée : attestation récupérée ou révoquée.",
+        };
+      }
       const unchanged =
         existing.certificationScore === finalScore &&
         existing.stageScore === internshipScore &&

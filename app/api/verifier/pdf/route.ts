@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   }
 
   const attestation = await prisma.attestation.findFirst({
-    where: { code: { equals: code, mode: "insensitive" } },
+    where: { code: { equals: code, mode: "insensitive" }, deletedAt: null },
     include: { formation: { select: { name: true } } },
   });
   if (!attestation || !["VALIDATED", "CLAIMED"].includes(attestation.status)) {

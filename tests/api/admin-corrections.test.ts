@@ -1,12 +1,21 @@
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
-const db = vi.hoisted(() => ({
-  reclamationFindMany: vi.fn(),
-  reclamationFindUnique: vi.fn(),
-  reclamationUpdate: vi.fn(),
-  userUpdate: vi.fn(),
-  attestationUpdate: vi.fn(),
-}));
+const db = vi.hoisted(() => {
+  // La transaction fournit son propre client : les écritures probantes et le
+  // statut de la réclamation doivent passer par CE client, pas par `prisma`.
+  const tx = {
+    user: { update: vi.fn() },
+    reclamation: { update: vi.fn() },
+    attestation: { findFirst: vi.fn(), updateMany: vi.fn() },
+  };
+  return {
+    tx,
+    transaction: vi.fn(async (cb: (client: typeof tx) => unknown) => cb(tx)),
+    reclamationFindMany: vi.fn(),
+    reclamationFindUnique: vi.fn(),
+    reclamationUpdate: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -15,25 +24,40 @@ vi.mock("@/lib/prisma", () => ({
       findUnique: db.reclamationFindUnique,
       update: db.reclamationUpdate,
     },
-    $transaction: vi.fn(async (cb: (tx: unknown) => unknown) =>
-      cb({
-        user: { update: db.userUpdate },
-        attestation: { update: db.attestationUpdate },
-      }),
-    ),
+    attestation: {
+      findFirst: db.tx.attestation.findFirst,
+      updateMany: db.tx.attestation.updateMany,
+    },
+    $transaction: db.transaction,
   },
 }));
 
-const deps = vi.hoisted(() => ({
-  getAdminUser: vi.fn(),
-  createAuditLog: vi.fn(),
-  createNotification: vi.fn(),
-}));
+const deps = vi.hoisted(() => {
+  class ProofMutationError extends Error {
+    code: string;
+    constructor(message: string, code: string) {
+      super(message);
+      this.name = "ProofMutationError";
+      this.code = code;
+    }
+  }
+  return {
+    ProofMutationError,
+    getAdminUser: vi.fn(),
+    createAuditLog: vi.fn(),
+    createNotification: vi.fn(),
+    applyProofMutation: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/auth", () => ({ getAdminUser: deps.getAdminUser }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
 vi.mock("@/lib/notifications", () => ({
   createNotification: deps.createNotification,
+}));
+vi.mock("@/lib/attestations/proof-mutation", () => ({
+  applyProofMutation: deps.applyProofMutation,
+  ProofMutationError: deps.ProofMutationError,
 }));
 
 import { GET, PATCH } from "../../app/api/admin/corrections/route";
@@ -54,9 +78,19 @@ function callPatch(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  db.transaction.mockImplementation(async (cb) => cb(db.tx));
   deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
   deps.createAuditLog.mockResolvedValue(undefined as never);
   deps.createNotification.mockResolvedValue(undefined as never);
+  deps.applyProofMutation.mockResolvedValue({
+    id: "att-1",
+    resealed: true,
+    pdfRegenerated: true,
+    sealHash: "a".repeat(64),
+    pdfKey: "attestations/corr-1/v2.pdf",
+    pdfVersion: 2,
+    status: "VALIDATED",
+  } as never);
   db.reclamationFindMany.mockResolvedValue([] as never);
   db.reclamationFindUnique.mockResolvedValue({
     id: "corr-1",
@@ -69,8 +103,10 @@ beforeEach(() => {
     attestation: { id: "att-1" },
   } as never);
   db.reclamationUpdate.mockResolvedValue({ id: "corr-1", status: "APPROVED" } as never);
-  db.userUpdate.mockResolvedValue({ id: "user-1" } as never);
-  db.attestationUpdate.mockResolvedValue({ id: "att-1" } as never);
+  db.tx.user.update.mockResolvedValue({ id: "user-1" } as never);
+  db.tx.reclamation.update.mockResolvedValue({ id: "corr-1", status: "APPROVED" } as never);
+  db.tx.attestation.findFirst.mockResolvedValue({ id: "att-1" } as never);
+  db.tx.attestation.updateMany.mockResolvedValue({ count: 1 } as never);
 });
 
 describe("GET /api/admin/corrections (#137)", () => {
@@ -92,11 +128,13 @@ describe("PATCH /api/admin/corrections (#137)", () => {
     deps.getAdminUser.mockResolvedValue(null as never);
     const res = await callPatch({ id: "corr-1", status: "APPROVED" });
     expect(res.status).toBe(401);
+    expect(deps.applyProofMutation).not.toHaveBeenCalled();
   });
 
   it("400 si données manquantes", async () => {
     const res = await callPatch({ id: "corr-1" });
     expect(res.status).toBe(400);
+    expect(deps.applyProofMutation).not.toHaveBeenCalled();
   });
 
   it("404 si demande introuvable", async () => {
@@ -113,15 +151,67 @@ describe("PATCH /api/admin/corrections (#137)", () => {
       where: { id: "corr-1" },
       data: { status: "REJECTED" },
     });
-    expect(db.userUpdate).not.toHaveBeenCalled();
+    expect(db.tx.user.update).not.toHaveBeenCalled();
+    expect(deps.applyProofMutation).not.toHaveBeenCalled();
   });
 
-  it("APPROVED → met à jour le profil + l'attestation (transaction)", async () => {
+  it("APPROVED → profil + rescellement v2 via applyProofMutation, dans la transaction", async () => {
     const res = await callPatch({ id: "corr-1", status: "APPROVED" });
     expect(res.status).toBe(200);
-    expect(db.userUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "user-1" } }),
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.tx.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "user-1" },
+        data: { name: "Alice Dupont" },
+      }),
     );
-    expect(db.attestationUpdate).toHaveBeenCalled();
+    // Le champ scellé est muté uniquement par le point unique de mutation.
+    expect(deps.applyProofMutation).toHaveBeenCalledWith(
+      { attestationId: "att-1", patch: { fullName: "Alice Dupont" } },
+      db.tx,
+    );
+    expect(db.tx.reclamation.update).toHaveBeenCalledWith({
+      where: { id: "corr-1" },
+      data: { status: "APPROVED" },
+    });
+    expect(db.reclamationUpdate).not.toHaveBeenCalled();
+
+    // La réclamation ne devient APPROVED qu'après le rescellement, et la
+    // notification de succès part après la transaction.
+    const resealOrder = deps.applyProofMutation.mock.invocationCallOrder[0];
+    const approvalOrder = db.tx.reclamation.update.mock.invocationCallOrder[0];
+    const notificationOrder = deps.createNotification.mock.invocationCallOrder[0];
+    expect(resealOrder).toBeLessThan(approvalOrder);
+    expect(approvalOrder).toBeLessThan(notificationOrder);
+  });
+
+  it("409 si rescellement concurrent : ni APPROVED ni notification", async () => {
+    deps.applyProofMutation.mockRejectedValue(
+      new deps.ProofMutationError("mutation concurrente", "CONCURRENT_MUTATION"),
+    );
+    const res = await callPatch({ id: "corr-1", status: "APPROVED" });
+    expect(res.status).toBe(409);
+    expect(db.tx.reclamation.update).not.toHaveBeenCalled();
+    expect(deps.createNotification).not.toHaveBeenCalled();
+  });
+
+  it("503 si sceau indisponible : ni APPROVED ni notification", async () => {
+    deps.applyProofMutation.mockRejectedValue(
+      new deps.ProofMutationError("sceau indisponible", "SEAL_UNAVAILABLE"),
+    );
+    const res = await callPatch({ id: "corr-1", status: "APPROVED" });
+    expect(res.status).toBe(503);
+    expect(db.tx.reclamation.update).not.toHaveBeenCalled();
+    expect(deps.createNotification).not.toHaveBeenCalled();
+  });
+
+  it("404 si l'attestation cible a disparu : aucune approbation", async () => {
+    deps.applyProofMutation.mockRejectedValue(
+      new deps.ProofMutationError("attestation introuvable", "NOT_FOUND"),
+    );
+    const res = await callPatch({ id: "corr-1", status: "APPROVED" });
+    expect(res.status).toBe(404);
+    expect(db.tx.reclamation.update).not.toHaveBeenCalled();
   });
 });
