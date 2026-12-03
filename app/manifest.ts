@@ -2,12 +2,12 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FSA — Espace candidat",
-    short_name: "FSA",
-    description: "Formations, examens et attestations de la Ferme Agropiscicole St André.",
+    name: "FSA — Ferme Agro-Piscicole Saint André",
+    short_name: "FSA — Ferme Agro-Piscicole Saint André",
+    description: "Formations en pisciculture, agriculture et élevage, sessions d’examen et attestations vérifiables de la Ferme Agro-Piscicole Saint André, à Abomey-Calavi au Bénin.",
     id: "/",
     scope: "/",
-    start_url: "/dashboard",
+    start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#d2100f",

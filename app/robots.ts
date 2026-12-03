@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://fsa.eurin.tech";
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://fsa.eurin.tech";
 
 export default function robots(): MetadataRoute.Robots {
   return {
