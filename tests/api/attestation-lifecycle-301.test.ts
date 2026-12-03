@@ -13,12 +13,20 @@
  */
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
-const db = vi.hoisted(() => ({
-  attestationFindUnique: vi.fn(),
-  attestationUpdate: vi.fn(),
-  sessionDeleteMany: vi.fn(),
-  sessionUpdateMany: vi.fn(),
-}));
+const db = vi.hoisted(() => {
+  const tx = {
+    examSession: { updateMany: vi.fn() },
+    attestation: { update: vi.fn() },
+  };
+  return {
+    tx,
+    transaction: vi.fn(async (cb: (client: typeof tx) => unknown) => cb(tx)),
+    attestationFindUnique: vi.fn(),
+    attestationUpdate: vi.fn(),
+    sessionDeleteMany: vi.fn(),
+    sessionUpdateMany: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -30,6 +38,7 @@ vi.mock("@/lib/prisma", () => ({
       deleteMany: db.sessionDeleteMany,
       updateMany: db.sessionUpdateMany,
     },
+    $transaction: db.transaction,
   },
 }));
 
@@ -76,6 +85,7 @@ function callActions(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  db.transaction.mockImplementation(async (cb) => cb(db.tx));
   deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
   deps.createAuditLog.mockResolvedValue(undefined as never);
   deps.createNotification.mockResolvedValue(undefined as never);
@@ -84,6 +94,10 @@ beforeEach(() => {
   db.attestationUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
     makeAttestation({ ...data }) as never,
   );
+  db.tx.attestation.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
+    makeAttestation({ ...data }) as never,
+  );
+  db.tx.examSession.updateMany.mockResolvedValue({ count: 2 } as never);
   db.sessionUpdateMany.mockResolvedValue({ count: 2 } as never);
 });
 
@@ -106,6 +120,10 @@ describe("POST /api/admin/attestations/[id]/actions — #301", () => {
   it("REVOKE → REVOKED + date/auteur/motif, jamais de suppression", async () => {
     const res = await callActions({ action: "REVOKE", reason: "Fraude avérée" });
     expect(res.status).toBe(200);
+    expect(db.attestationFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "att-1", deletedAt: null } }),
+    );
+    expect(db.transaction).not.toHaveBeenCalled();
     const call = db.attestationUpdate.mock.calls[0][0] as { data: Record<string, unknown> };
     expect(call.data).toMatchObject({
       status: "REVOKED",
@@ -142,9 +160,13 @@ describe("POST /api/admin/attestations/[id]/actions — #301", () => {
   it("RETROGRADE → sessions ARCHIVÉES, jamais supprimées, réponses conservées", async () => {
     const res = await callActions({ action: "RETROGRADE", reason: "Examen à repasser" });
     expect(res.status).toBe(200);
+    expect(db.attestationFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "att-1", deletedAt: null } }),
+    );
     expect(db.sessionDeleteMany).not.toHaveBeenCalled();
+    expect(db.transaction).toHaveBeenCalledTimes(1);
 
-    const archive = db.sessionUpdateMany.mock.calls[0][0] as { where: unknown; data: Record<string, unknown> };
+    const archive = db.tx.examSession.updateMany.mock.calls[0][0] as { where: unknown; data: Record<string, unknown> };
     expect(archive.where).toEqual({
       OR: [{ id: "session-1" }, { userId: "user-1", exam: { formationId: "formation-1" } }],
     });
@@ -152,7 +174,7 @@ describe("POST /api/admin/attestations/[id]/actions — #301", () => {
     expect(archive.data.archivedAt).toBeInstanceOf(Date);
     expect(archive.data).not.toHaveProperty("answers");
 
-    const attestationCall = db.attestationUpdate.mock.calls[0][0] as { data: Record<string, unknown> };
+    const attestationCall = db.tx.attestation.update.mock.calls[0][0] as { data: Record<string, unknown> };
     expect(attestationCall.data).toMatchObject({
       status: "PENDING",
       certificationScore: 0,
@@ -165,13 +187,19 @@ describe("POST /api/admin/attestations/[id]/actions — #301", () => {
     for (const preserved of ["sealHash", "sealedAt", "sealVersion", "pdfKey", "pdfHash", "pdfVersion"]) {
       expect(attestationCall.data).not.toHaveProperty(preserved);
     }
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+    // Archivage, rétrogradation et audit sont dans la même transaction.
+    expect(deps.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "USER_RETROGRADED" }),
+      db.tx,
+    );
   });
 
   it("RETROGRADE journalise l'action même sans userId et n'archive aucune session orpheline", async () => {
     db.attestationFindUnique.mockResolvedValue(makeAttestation({ userId: null, sessionId: null }) as never);
     const res = await callActions({ action: "RETROGRADE", reason: "Examen à repasser" });
     expect(res.status).toBe(200);
-    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    expect(db.tx.examSession.updateMany).not.toHaveBeenCalled();
     const auditCalls = deps.createAuditLog.mock.calls.map(([arg]) => arg as Record<string, unknown>);
     expect(auditCalls.some((arg) => arg.action === "USER_RETROGRADED")).toBe(true);
     const log = auditCalls.find((arg) => arg.action === "USER_RETROGRADED");
@@ -190,6 +218,17 @@ describe("POST /api/admin/attestations/[id]/actions — #301", () => {
     const retro = await callActions({ action: "RETROGRADE", reason: "Examen à repasser" });
     expect(retro.status).toBe(409);
     expect(db.attestationUpdate).not.toHaveBeenCalled();
+    expect(db.tx.attestation.update).not.toHaveBeenCalled();
     expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    expect(db.tx.examSession.updateMany).not.toHaveBeenCalled();
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("RETROGRADE → rien n'est notifié si la transaction échoue", async () => {
+    db.transaction.mockRejectedValue(new Error("db down") as never);
+    const res = await callActions({ action: "RETROGRADE", reason: "Examen à repasser" });
+    expect(res.status).toBe(500);
+    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
   });
 });

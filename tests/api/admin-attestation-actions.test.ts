@@ -4,12 +4,20 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 // et le refus sur une attestation supprimée logiquement. Le détail du contrat
 // non destructif (REVOKED, archivage des sessions, notification des anonymes)
 // est couvert par tests/api/attestation-lifecycle-301.test.ts.
-const db = vi.hoisted(() => ({
-  attestationFindUnique: vi.fn(),
-  attestationUpdate: vi.fn(),
-  sessionDeleteMany: vi.fn(),
-  sessionUpdateMany: vi.fn(),
-}));
+const db = vi.hoisted(() => {
+  const tx = {
+    examSession: { updateMany: vi.fn() },
+    attestation: { update: vi.fn() },
+  };
+  return {
+    tx,
+    transaction: vi.fn(async (cb: (client: typeof tx) => unknown) => cb(tx)),
+    attestationFindUnique: vi.fn(),
+    attestationUpdate: vi.fn(),
+    sessionDeleteMany: vi.fn(),
+    sessionUpdateMany: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -18,6 +26,7 @@ vi.mock("@/lib/prisma", () => ({
       update: db.attestationUpdate,
     },
     examSession: { deleteMany: db.sessionDeleteMany, updateMany: db.sessionUpdateMany },
+    $transaction: db.transaction,
   },
 }));
 
@@ -65,6 +74,7 @@ function makeAttestation(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  db.transaction.mockImplementation(async (cb) => cb(db.tx));
   deps.getAdminUser.mockResolvedValue({ id: "admin-1" } as never);
   deps.createNotification.mockResolvedValue(undefined as never);
   deps.notifyAllAdmins.mockResolvedValue([] as never);
@@ -73,6 +83,10 @@ beforeEach(() => {
   db.attestationUpdate.mockResolvedValue(
     makeAttestation({ status: "REVOKED" }) as never,
   );
+  db.tx.attestation.update.mockResolvedValue(
+    makeAttestation({ status: "PENDING" }) as never,
+  );
+  db.tx.examSession.updateMany.mockResolvedValue({ count: 1 } as never);
   db.sessionUpdateMany.mockResolvedValue({ count: 1 } as never);
   db.sessionDeleteMany.mockResolvedValue({ count: 1 } as never);
 });
@@ -99,33 +113,38 @@ describe("POST /api/admin/attestations/[id]/actions (#137)", () => {
   it("REVOKE → statut REVOKED + notification + audit, sans suppression", async () => {
     const res = await callActions({ action: "REVOKE", reason: "Fraude avérée" });
     expect(res.status).toBe(200);
+    expect(db.attestationFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "att-1", deletedAt: null } }),
+    );
     expect(db.attestationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "att-1" },
         data: expect.objectContaining({ status: "REVOKED", revokeReason: "Fraude avérée" }),
       }),
     );
+    expect(db.transaction).not.toHaveBeenCalled();
     expect(db.sessionDeleteMany).not.toHaveBeenCalled();
     expect(deps.createNotification).toHaveBeenCalled();
     expect(deps.createAuditLog).toHaveBeenCalled();
   });
 
-  it("RETROGRADE → sessions archivées (jamais supprimées) + statut PENDING", async () => {
-    db.attestationUpdate.mockResolvedValue(
-      makeAttestation({ status: "PENDING" }) as never,
-    );
+  it("RETROGRADE → sessions archivées (jamais supprimées) + statut PENDING, dans une transaction", async () => {
     const res = await callActions({
       action: "RETROGRADE",
       reason: "Examen à repasser",
     });
     expect(res.status).toBe(200);
+    expect(db.attestationFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "att-1", deletedAt: null } }),
+    );
+    expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(db.sessionDeleteMany).not.toHaveBeenCalled();
-    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+    expect(db.tx.examSession.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "ARCHIVED", archiveReason: "Examen à repasser" }),
       }),
     );
-    expect(db.attestationUpdate).toHaveBeenCalledWith(
+    expect(db.tx.attestation.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           status: "PENDING",
@@ -134,5 +153,21 @@ describe("POST /api/admin/attestations/[id]/actions (#137)", () => {
         }),
       }),
     );
+    // L'audit de rétrogradation est écrit avec le client transactionnel.
+    expect(deps.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "USER_RETROGRADED" }),
+      db.tx,
+    );
+    expect(db.attestationUpdate).not.toHaveBeenCalled();
+  });
+
+  it("RETROGRADE → aucune notification si la transaction échoue", async () => {
+    db.transaction.mockRejectedValue(new Error("db down") as never);
+    const res = await callActions({
+      action: "RETROGRADE",
+      reason: "Examen à repasser",
+    });
+    expect(res.status).toBe(500);
+    expect(deps.createNotification).not.toHaveBeenCalled();
   });
 });
