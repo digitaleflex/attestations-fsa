@@ -313,6 +313,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
 
@@ -376,6 +377,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
     db.examPartFindMany.mockResolvedValue([
@@ -389,8 +391,9 @@ describe("POST /api/exams/[id]/submit", () => {
 
     const body = await res.json();
     expect(body.status).toBe("PENDING_REVIEW");
-    // Pas de note finale tant que la correction n'est pas terminée
-    expect(body.finalScore).toBe(0);
+    // Aucune note exposée au candidat tant que la correction n'est pas
+    // terminée (isGradesVisible exige isCorrected(status)).
+    expect(body.finalScore).toBeNull();
     // Pas d'attestation pour un examen en attente de correction
     expect(deps.issueExamAttestation).not.toHaveBeenCalled();
   });
@@ -432,6 +435,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 100,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
     // 2 parties QCM (20+30) + 1 OPEN (50) → max réel = 100
@@ -449,7 +453,8 @@ describe("POST /api/exams/[id]/submit", () => {
     expect(body.status).toBe("PENDING_REVIEW");
     // maxScore = 100 (somme des ExamPart réels), pas 70 (legacy 20+50)
     expect(body.maxScore).toBe(100);
-    expect(body.scorePart1).toBe(20);
+    // Le barème figé est public, pas la note partielle avant correction.
+    expect(body.scorePart1).toBeNull();
   });
 
   it("119 — rejette une soumission après expiration de la durée", async () => {
@@ -480,6 +485,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
       duration: 3600,
     } as never);
@@ -529,6 +535,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 60,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
     // Partie 3 (CASE_STUDY) présente → PENDING_REVIEW
@@ -581,6 +588,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
     db.examPartFindFirst.mockResolvedValue({
@@ -633,6 +641,7 @@ describe("POST /api/exams/[id]/submit", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
     } as never);
     db.examPartFindFirst.mockResolvedValue({
@@ -822,13 +831,17 @@ describe("POST /api/exams/[id]/submit — Partie 1 manuelle (auto désactivée)"
     deps.deleteDraft.mockResolvedValue(true as never);
   }
 
-  it("201 PENDING_REVIEW avec scorePart1 à 0 (l'admin notera ensuite)", async () => {
+  it("201 PENDING_REVIEW : aucune note exposée avant correction définitive", async () => {
     stubManualQcm();
     const res = await callSubmit({ q1: "o1" });
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.status).toBe("PENDING_REVIEW");
-    expect(body.scorePart1).toBe(0);
+    // La note brute est bien stockée pour l'admin, mais la réponse candidat
+    // ne révèle rien tant que la session n'est pas corrigée (isCorrected).
+    expect(body.scorePart1).toBeNull();
+    expect(body.totalScore).toBeNull();
+    expect(body.finalScore).toBeNull();
     expect(db.sessionUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "PENDING_REVIEW", scorePart1: 0 }),

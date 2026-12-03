@@ -180,6 +180,46 @@ describe("check-data-integrity (#255)", () => {
       "FSA.session.dates",
     ]));
   });
+
+  it("F18 — GRADED avec scorePart2 null n'est PAS CRITICAL sans partie OPEN", () => {
+    const report = analyzeSnapshot(snapshot({
+      sessions: [
+        session({
+          scorePart1: 16,
+          scorePart2: null,
+          scorePart3: null,
+          totalScore: 16,
+          finalScore: 80,
+        }),
+      ],
+      exams: [{
+        id: "exam-1",
+        formationId: "formation-1",
+        status: "PUBLISHED",
+        part1Points: 20,
+        part2Points: 0,
+        part3Points: 0,
+        part1Enabled: true,
+        part2Enabled: false,
+        part3Enabled: false,
+        totalPoints: 20,
+      }],
+    }), NOW);
+    const checks = report.findings.map((finding) => finding.check);
+
+    expect(checks).not.toContain("FSA.session.graded");
+    expect(report.summary.critical).toBe(0);
+  });
+
+  it("F18 — l'alerte reste CRITICAL quand une partie OPEN existe et n'est pas notée", () => {
+    const report = analyzeSnapshot(snapshot({
+      sessions: [
+        session({ scorePart2: null, scorePart3: null, totalScore: 16, finalScore: 80 }),
+      ],
+    }), NOW);
+
+    expect(report.findings.map((finding) => finding.check)).toContain("FSA.session.graded");
+  });
 });
 
 describe("registre des objets stockés (#260)", () => {

@@ -209,6 +209,7 @@ describe("Parcours cœur : submit → correct → attestation (#136)", () => {
       totalPoints: 20,
       type: "OFFICIAL",
       passingScore: 65,
+      showResults: true,
       formationId: "formation-1",
       // #256 m9 — jour J atteint : sinon la soumission est refusée en 423
       // (examen reverrouillé) avant même la lecture de la session.
