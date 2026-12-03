@@ -1,5 +1,6 @@
 // Hub unique d'émission/révision/révocation des attestations de certification.
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notifications";
 import { requestAttestationCode } from "@/lib/attestations/emit";
 import { resolveMention, isPassed } from "@/lib/exams/scoring";
 import {
@@ -108,6 +109,8 @@ export async function issueExamAttestation(
   skipped?: boolean;
   code?: string;
   error?: string;
+  /** Notification « Attestation disponible » effectivement créée. */
+  notified?: boolean;
 }> {
   try {
     // #258 : une CERTIFICATION est toujours liée à la session qui l'a émise.
@@ -210,6 +213,9 @@ export async function issueExamAttestation(
         existing.certificationMention === mention &&
         existing.status === (passed ? "VALIDATED" : "REJECTED");
       if (unchanged) return { created: false, code: existing.code };
+      // Un simple changement de score sur une ligne déjà VALIDATED n'est pas
+      // une nouvelle mise à disposition : aucun nouvel e-mail de disponibilité.
+      const wasValidated = existing.status === "VALIDATED";
 
       // Une révocation ne dépend pas du générateur PDF : le statut et le sceau
       // sont immédiatement cohérents, sans rendre un ancien PDF valide.
@@ -263,8 +269,23 @@ export async function issueExamAttestation(
           sealVersion: seal.sealVersion,
         },
       });
+      // Notification uniquement sur un passage EFFECTIF en VALIDATED
+      // (ex. REJECTED/PENDING → VALIDATED). `createNotification` attrape ses
+      // propres erreurs : l'émission ne dépend jamais de la notification.
+      let notified = false;
+      if (passed && !wasValidated) {
+        const notification = await createNotification({
+          userId: session.userId,
+          type: "ATTESTATION_VALIDATED",
+          title: "Attestation disponible",
+          message: "Votre attestation est disponible dans votre espace candidat.",
+          link: `/attestations/${existing.id}`,
+          metadata: { code: existing.code },
+        });
+        notified = notification !== null;
+      }
       return passed
-        ? { created: false, updated: true, code: existing.code }
+        ? { created: false, updated: true, code: existing.code, notified }
         : { created: false, revoked: true, code: existing.code };
     }
 
@@ -300,7 +321,7 @@ export async function issueExamAttestation(
     const seal = sealCertificate(payload, undefined, options.now);
     if (!seal) return { created: false, error: "Émission bloquée : clé de scellement indisponible." };
 
-    await prisma.attestation.create({
+    const created = await prisma.attestation.create({
       data: {
         code,
         fullName,
@@ -332,7 +353,17 @@ export async function issueExamAttestation(
         sealVersion: seal.sealVersion,
       },
     });
-    return { created: true, code };
+    // `createNotification` absorbe ses propres erreurs : une panne de
+    // notification ne doit pas invalider une attestation déjà scellée.
+    const notification = await createNotification({
+      userId: session.userId,
+      type: "ATTESTATION_VALIDATED",
+      title: "Attestation disponible",
+      message: "Votre attestation est disponible dans votre espace candidat.",
+      link: `/attestations/${created.id}`,
+      metadata: { code },
+    });
+    return { created: true, code, notified: notification !== null };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Erreur inconnue lors de la génération";
     console.error("[ISSUE_ATTESTATION_ERROR]", message);
