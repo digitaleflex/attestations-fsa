@@ -9,6 +9,7 @@ import {
   computeFinalScore,
   isPassed,
 } from '@/lib/exams/scoring';
+import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
 
@@ -266,10 +267,30 @@ export async function GET(request: Request) {
       const session = attSessions.find(s => s.exam.formationId === att.formationId);
       const isLocked = session ? !session.exam.showResults : false;
       const isPublic = (att.status === 'VALIDATED' || att.status === 'CLAIMED') && !isLocked;
+      // Whitelist explicite : une attestation verrouillée ne laisse filtrer
+      // aucun champ probant (scores, mentions, sceau, PDF, code réel).
       return {
-        ...att,
-        isLocked,
+        id: att.id,
         code: isPublic ? att.code : '••••-••••-••••',
+        status: att.status,
+        type: att.type,
+        formation: att.formation,
+        fullName: att.fullName,
+        birthDate: att.birthDate,
+        issuedAt: att.issuedAt,
+        startDate: att.startDate,
+        endDate: att.endDate,
+        isLocked,
+        ...(isLocked
+          ? {}
+          : {
+              certificationScore: att.certificationScore,
+              certificationMention: att.certificationMention,
+              certificationObservations: att.certificationObservations,
+              stageScore: att.stageScore,
+              stageHours: att.stageHours,
+              stageObservations: att.stageObservations,
+            }),
       };
     });
 
@@ -300,7 +321,8 @@ export async function GET(request: Request) {
           : computeFinalScore(sub.totalScore, maxScore)
         : null;
       const passingScore = exam.passingScore ?? 65;
-      const gradesVisible = exam.showResults !== false;
+      // Même règle que /api/user/results : délibération en cours = notes masquées.
+      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
 
       return {
         id: sub.examId,

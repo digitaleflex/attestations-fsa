@@ -28,10 +28,10 @@ type Submission = {
   id: string;
   userId: string;
   status: string;
-  scorePart1: number;
-  scorePart2: number;
-  scorePart3: number;
-  internshipScore: number;
+  scorePart1: number | null;
+  scorePart2: number | null;
+  scorePart3: number | null;
+  internshipScore: number | null;
   totalScore: number;
   finalScore: number;
   maxScore: number;
@@ -72,13 +72,14 @@ export function UserExamResults({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [gradingId, setGradingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  // `null` = sentinelle « non noté » : jamais converti en 0 lors de l'édition.
   const [gradingData, setGradingData] = useState<{
-    parts: Record<string, number>;
-    p1: number;
-    p2: number;
-    p3: number;
-    internship: number;
-  }>({ parts: {}, p1: 0, p2: 0, p3: 0, internship: 0 });
+    parts: Record<string, number | null>;
+    p1: number | null;
+    p2: number | null;
+    p3: number | null;
+    internship: number | null;
+  }>({ parts: {}, p1: null, p2: null, p3: null, internship: null });
 
   const loadSubmissions = useCallback(async () => {
     try {
@@ -104,49 +105,55 @@ export function UserExamResults({ userId }: { userId: string }) {
 
   const handleStartGrading = (s: Submission) => {
     setGradingId(s.id);
-    const byPart: Record<string, number> = {};
+    const byPart: Record<string, number | null> = {};
     for (const part of s.partScores ?? []) {
-      byPart[String(part.order)] = part.score ?? 0;
+      // Une note absente reste absente : on ne fabrique pas un zéro qui
+      // transformerait une partie non corrigée en partie notée.
+      byPart[String(part.order)] = part.score ?? null;
     }
     setGradingData({
       parts: byPart,
-      p1: s.scorePart1 ?? 0,
-      p2: s.scorePart2 ?? 0,
-      p3: s.scorePart3 ?? 0,
-      internship: s.internshipScore ?? 0,
+      p1: s.scorePart1 ?? null,
+      p2: s.scorePart2 ?? null,
+      p3: s.scorePart3 ?? null,
+      internship: s.internshipScore ?? null,
     });
   };
 
   const handleSaveGrade = async (id: string, submission: Submission) => {
     setSavingId(id);
     try {
-      const payload = await apiFetch<Partial<CorrectResponse>>(
+      // N'envoyer que les notes réellement saisies : une clé absente
+      // préserve la sentinelle `null` côté API de correction.
+      const enteredParts: Record<string, number> = {};
+      for (const [order, value] of Object.entries(gradingData.parts)) {
+        if (value !== null) enteredParts[order] = value;
+      }
+      const legacyScores: Record<string, number> = {};
+      if (gradingData.p1 !== null) legacyScores.part1Score = gradingData.p1;
+      if (gradingData.p2 !== null) legacyScores.part2Score = gradingData.p2;
+      if (gradingData.p3 !== null) legacyScores.part3Score = gradingData.p3;
+
+      const payload: Record<string, unknown> =
+        (submission.partScores?.length ?? 0) > 0
+          ? { partScores: enteredParts }
+          : { ...legacyScores };
+      if (gradingData.internship !== null) {
+        payload.internshipScore = gradingData.internship;
+      }
+
+      const response = await apiFetch<Partial<CorrectResponse>>(
         `/api/admin/submissions/${id}/correct`,
-        {
-          method: "POST",
-          body: JSON.stringify(
-            (submission.partScores?.length ?? 0) > 0
-              ? {
-                  partScores: gradingData.parts,
-                  internshipScore: gradingData.internship,
-                }
-              : {
-                  part1Score: gradingData.p1,
-                  part2Score: gradingData.p2,
-                  part3Score: gradingData.p3,
-                  internshipScore: gradingData.internship,
-                },
-          ),
-        },
+        { method: "POST", body: JSON.stringify(payload) },
         false,
       );
 
-      const percent = Math.round(payload.submission?.finalScore ?? 0);
+      const percent = Math.round(response.submission?.finalScore ?? 0);
       toast.success(
-        payload.attestationGenerated
+        response.attestationGenerated
           ? `Notes enregistrées — ${percent}% · Attestation générée`
           : `Notes enregistrées — ${percent}%${
-              payload.passed ? " · Réussi" : ""
+              response.passed ? " · Réussi" : ""
             }`,
       );
 
@@ -197,10 +204,13 @@ export function UserExamResults({ userId }: { userId: string }) {
               : 1 + (part2Enabled ? 1 : 0) + (part3Enabled ? 1 : 0);
           const liveTotal =
             realParts.length > 0
-              ? Object.values(gradingData.parts).reduce((sum, value) => sum + (value || 0), 0)
-              : (gradingData.p1 || 0) +
-                (part2Enabled ? gradingData.p2 || 0 : 0) +
-                (part3Enabled ? gradingData.p3 || 0 : 0);
+              ? Object.values(gradingData.parts).reduce<number>(
+                  (sum, value) => sum + (value ?? 0),
+                  0,
+                )
+              : (gradingData.p1 ?? 0) +
+                (part2Enabled ? gradingData.p2 ?? 0 : 0) +
+                (part3Enabled ? gradingData.p3 ?? 0 : 0);
 
           return (
             <Card
@@ -250,13 +260,16 @@ export function UserExamResults({ userId }: { userId: string }) {
                               type="number"
                               min={0}
                               max={part.points}
-                              value={gradingData.parts[key] ?? 0}
+                              value={gradingData.parts[key] ?? ""}
                               onChange={(e) =>
                                 setGradingData({
                                   ...gradingData,
                                   parts: {
                                     ...gradingData.parts,
-                                    [key]: parseFloat(e.target.value) || 0,
+                                    [key]:
+                                      e.target.value === ""
+                                        ? null
+                                        : Number(e.target.value),
                                   },
                                 })
                               }
@@ -264,7 +277,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                             />
                           ) : (
                             <p className="font-bold text-slate-700 dark:text-slate-200">
-                              {part.score ?? 0}/{part.points}
+                              {part.score ?? "—"}/{part.points}
                             </p>
                           )}
                         </div>
@@ -281,18 +294,18 @@ export function UserExamResults({ userId }: { userId: string }) {
                         type="number"
                         min={0}
                         max={mP1}
-                        value={gradingData.p1}
+                        value={gradingData.p1 ?? ""}
                         onChange={(e) =>
                           setGradingData({
                             ...gradingData,
-                            p1: parseFloat(e.target.value) || 0,
+                            p1: e.target.value === "" ? null : Number(e.target.value),
                           })
                         }
                         className="h-7 text-center font-bold text-sm mt-1"
                       />
                     ) : (
                       <p className="font-bold text-slate-700 dark:text-slate-200">
-                        {s.scorePart1 ?? 0}/{mP1}
+                        {s.scorePart1 ?? "—"}/{mP1}
                       </p>
                     )}
                   </div>
@@ -307,18 +320,18 @@ export function UserExamResults({ userId }: { userId: string }) {
                           type="number"
                           min={0}
                           max={mP2}
-                          value={gradingData.p2}
+                          value={gradingData.p2 ?? ""}
                           onChange={(e) =>
                             setGradingData({
                               ...gradingData,
-                              p2: parseFloat(e.target.value) || 0,
+                              p2: e.target.value === "" ? null : Number(e.target.value),
                             })
                           }
                           className="h-7 text-center font-bold text-sm mt-1"
                         />
                       ) : (
                         <p className="font-bold text-slate-700 dark:text-slate-200">
-                          {s.scorePart2 ?? 0}/{mP2}
+                          {s.scorePart2 ?? "—"}/{mP2}
                         </p>
                       )}
                     </div>
@@ -334,18 +347,18 @@ export function UserExamResults({ userId }: { userId: string }) {
                           type="number"
                           min={0}
                           max={mP3}
-                          value={gradingData.p3}
+                          value={gradingData.p3 ?? ""}
                           onChange={(e) =>
                             setGradingData({
                               ...gradingData,
-                              p3: parseFloat(e.target.value) || 0,
+                              p3: e.target.value === "" ? null : Number(e.target.value),
                             })
                           }
                           className="h-7 text-center font-bold text-sm mt-1"
                         />
                       ) : (
                         <p className="font-bold text-slate-700 dark:text-slate-200">
-                          {s.scorePart3 ?? 0}/{mP3}
+                          {s.scorePart3 ?? "—"}/{mP3}
                         </p>
                       )}
                     </div>
