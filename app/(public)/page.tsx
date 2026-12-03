@@ -70,8 +70,10 @@ const reassurance = [
 ];
 
 export default function Home() {
+  // Le layout public ajoute `pt-4 md:pt-8` sur <main> : on l'annule ici pour
+  // que le hero colle au header sans bande blanche intermédiaire.
   return (
-    <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden bg-white pb-16">
+    <div className="relative -mt-4 flex w-full flex-1 flex-col items-center overflow-hidden bg-white pb-16 md:-mt-8">
       {/* Hero : photo aquacole en fond (cover, centrée), voile blanc marqué
           à gauche pour la lisibilité du titre, version recadrée sur mobile.
           Image décorative (`aria-hidden`), contenus textuels inchangés. */}
