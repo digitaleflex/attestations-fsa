@@ -11,7 +11,6 @@ import { sanitizeInput } from '@/lib/sanitization';
 import {
   calculateCanonicalScore,
   createScoringSnapshot,
-  isCorrectableStatus,
   isPassed,
   aggregatePartScores,
   readPartScores,
@@ -22,6 +21,7 @@ import {
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
 import { issueExamAttestation } from '@/lib/attestations/issue';
+import { canGrade } from '@/lib/exams/session-status';
 
 const CorrectBodySchema = z.object({
   part1Score: z.coerce.number().min(0).optional(),
@@ -79,7 +79,9 @@ export async function POST(
         'Correction refusée : la session n’est pas soumise',
       );
     }
-    if (!isCorrectableStatus(submission.status)) {
+    // Matrice de statuts partagée : PENDING_REVIEW, COMPLETED et GRADED sont
+    // corrigeables ; IN_PROGRESS/PENDING et les statuts terminaux ne le sont pas.
+    if (!canGrade(submission.status)) {
       throw new ApiErrorImpl(
         'CONFLICT',
         `Correction refusée : transition ${submission.status} → GRADED interdite`,
@@ -297,9 +299,9 @@ export async function POST(
     let attestationError: string | undefined;
 
     if (exam.type === 'OFFICIAL') {
-      const attestation = await issueExamAttestation(id);
-      attestationGenerated = attestation.created;
-      attestationError = attestation.error;
+      const result = await issueExamAttestation(id);
+      attestationGenerated = result?.created ?? false;
+      attestationError = result?.error;
     }
 
     // `showResults=false` : la note et la réussite ne doivent fuir ni par
@@ -314,7 +316,8 @@ export async function POST(
         exam.title,
         finalScore,
         passed,
-        exam.type
+        exam.type,
+        attestationGenerated ?? false,
       ).catch((err) => console.error('[EMAIL_NOTIF_ERROR]', err));
     }
 
