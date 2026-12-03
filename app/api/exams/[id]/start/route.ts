@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAdminUser, getCurrentUser } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { hasOpened, lockedPayload } from "@/lib/exams/time";
+import { canStart, isSessionTerminal } from "@/lib/exams/session-status";
 import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
@@ -104,26 +105,32 @@ export async function POST(
     });
 
     if (existingSession) {
-      // Si déjà soumis (auto-corrigé ou en revue) ou noté, on ne peut pas recommencer
-      if (
-        ["COMPLETED", "GRADED", "PENDING_REVIEW"].includes(
-          existingSession.status,
-        )
-      ) {
+      // Matrice partagée : seules IN_PROGRESS/PENDING sont reprenables.
+      // ARCHIVED et EXPIRED sont terminaux (F14) ; les autres statuts bloqués
+      // gardent leur code historique pour ne pas casser les candidats en cours.
+      if (!canStart(existingSession.status)) {
+        if (existingSession.status === "EXPIRED") {
+          // #318 — Une session expirée ne peut pas être reprise.
+          return NextResponse.json(
+            {
+              error: "Session expirée",
+              status: existingSession.status,
+            },
+            { status: 400 },
+          );
+        }
+        if (isSessionTerminal(existingSession.status)) {
+          return NextResponse.json(
+            {
+              error: "Session terminée : impossible de reprendre cet examen.",
+              status: existingSession.status,
+            },
+            { status: 409 },
+          );
+        }
         return NextResponse.json(
           {
             error: "Examen déjà soumis",
-            status: existingSession.status,
-          },
-          { status: 400 },
-        );
-      }
-
-      // #318 — Une session expirée ne peut pas être reprise.
-      if (existingSession.status === "EXPIRED") {
-        return NextResponse.json(
-          {
-            error: "Session expirée",
             status: existingSession.status,
           },
           { status: 400 },

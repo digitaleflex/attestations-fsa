@@ -8,6 +8,7 @@
 //   - passingScore: threshold expressed as a PERCENTAGE (e.g. 65)
 //
 // Only sessions whose status is COMPLETED or GRADED are considered "corrected".
+import { canGrade, canSubmit } from "./session-status";
 
 /** Round to 2 decimals, avoiding common floating point drift. */
 export function round2(value: number): number {
@@ -24,14 +25,22 @@ export function isCorrected(status: string | null | undefined): boolean {
 export function isSubmittableStatus(
   status: string | null | undefined,
 ): boolean {
-  return status === "IN_PROGRESS" || status === "PENDING";
+  return canSubmit(status);
 }
 
 /** Explicit submitted-session states that an administrator may grade. */
 export function isCorrectableStatus(
   status: string | null | undefined,
 ): boolean {
-  return status === "PENDING_REVIEW" || status === "COMPLETED" || status === "GRADED";
+  return canGrade(status);
+}
+
+/** Structure figée d'une partie au moment de la soumission (vague 2 — F15). */
+export interface FrozenPart {
+  order: number;
+  type: string;
+  points: number;
+  questionIds: string[];
 }
 
 /** Versioned scale frozen with a submission. */
@@ -41,10 +50,14 @@ export interface ScoringSnapshot {
   maxPart2: number;
   maxPart3: number;
   totalMax: number;
+  /** Optionnel : absent des snapshots historiques antérieurs à la vague 2. */
+  parts?: FrozenPart[];
 }
 
 export interface ScoringPartConfig extends ExamPartMaxConfig {
+  order?: number | null;
   type?: string | null;
+  questions?: Array<{ id?: string | null }> | null;
 }
 
 export interface ExamPointConfig {
@@ -130,13 +143,56 @@ export function createScoringSnapshot(
       ? resolveExamMax(exam)
       : 100;
 
+  // Structure figée : les IDs de questions sont enregistrés avec le barème.
+  // Un `deleteMany`/`create` ultérieur sur l'examen produira de nouveaux IDs
+  // et sera détecté comme incompatible par `isPartStructureCompatible`.
+  const frozenParts: FrozenPart[] = (parts ?? []).map((part, index) => ({
+    order: part.order ?? index + 1,
+    type: part.type ?? "OPEN",
+    points: round2(positiveMax(part.points)),
+    questionIds: (part.questions ?? [])
+      .map((question) => question?.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+  }));
+
   return {
     version: 1,
     maxPart1,
     maxPart2,
     maxPart3,
     totalMax: round2(totalMax),
+    parts: frozenParts,
   };
+}
+
+/** Lit la structure figée ; une structure illisible est ignorée, pas fatale. */
+function readFrozenParts(value: unknown): FrozenPart[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const parts: FrozenPart[] = [];
+  for (const entry of value) {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      return undefined;
+    }
+    const raw = entry as Record<string, unknown>;
+    if (
+      typeof raw.order !== "number" ||
+      !Number.isFinite(raw.order) ||
+      typeof raw.type !== "string" ||
+      typeof raw.points !== "number" ||
+      !Number.isFinite(raw.points) ||
+      !Array.isArray(raw.questionIds) ||
+      raw.questionIds.some((id) => typeof id !== "string")
+    ) {
+      return undefined;
+    }
+    parts.push({
+      order: raw.order,
+      type: raw.type,
+      points: raw.points,
+      questionIds: raw.questionIds as string[],
+    });
+  }
+  return parts;
 }
 
 /** Read only a complete, structurally valid version-1 snapshot. */
@@ -152,12 +208,16 @@ export function readScoringSnapshot(value: unknown): ScoringSnapshot | null {
   ) {
     return null;
   }
+  const parts = readFrozenParts(raw.parts);
   return {
     version: 1,
     maxPart1: raw.maxPart1 as number,
     maxPart2: raw.maxPart2 as number,
     maxPart3: raw.maxPart3 as number,
     totalMax: raw.totalMax as number,
+    // Un snapshot historique sans `parts` reste valide : on n'ajoute pas de
+    // clé vide, compatibilité ascendante avec les copies déjà soumises.
+    ...(parts && parts.length > 0 ? { parts } : {}),
   };
 }
 
@@ -190,6 +250,7 @@ export interface ExamPartForScores {
   order?: number | null;
   type?: string | null;
   points?: number | null;
+  questions?: Array<{ id?: string | null }> | null;
 }
 
 export interface PartScoreAggregate {
@@ -220,12 +281,104 @@ export function withPartScores(
   return { ...answers, _partScores: scores };
 }
 
+interface PartStructure {
+  order: number;
+  type: string;
+  points: number;
+  questionIds: string[];
+}
+
+function normalizeStructure(
+  parts: ReadonlyArray<PartStructure>,
+): PartStructure[] {
+  return parts
+    .map((part) => ({
+      order: part.order,
+      type: part.type,
+      points: round2(part.points),
+      questionIds: [...part.questionIds],
+    }))
+    .sort((a, b) => a.order - b.order);
+}
+
+/**
+ * Compare la structure courante des parties à celle figée dans le snapshot.
+ * `false` si le snapshot ne fige aucune structure (snapshots historiques) :
+ * dans ce cas `validatePartScores` retombe sur les parties courantes.
+ */
+export function isPartStructureCompatible(
+  snapshot: ScoringSnapshot | null | undefined,
+  parts: Array<{
+    order: number;
+    type: string;
+    points: number;
+    questions: Array<{ id: string }>;
+  }>,
+): boolean {
+  const frozen = snapshot?.parts;
+  if (!frozen || frozen.length === 0 || !Array.isArray(parts)) return false;
+
+  const reference = normalizeStructure(frozen);
+  const candidate = normalizeStructure(
+    parts.map((part) => ({
+      order: part.order,
+      type: part.type,
+      points: part.points,
+      questionIds: (part.questions ?? []).map((question) => question.id),
+    })),
+  );
+  if (
+    reference.length !== candidate.length ||
+    new Set(candidate.map((part) => part.order)).size !== candidate.length
+  ) {
+    return false;
+  }
+  return reference.every((part, index) => {
+    const other = candidate[index];
+    return (
+      other.order === part.order &&
+      other.type === part.type &&
+      other.points === part.points &&
+      other.questionIds.length === part.questionIds.length &&
+      other.questionIds.every((id, i) => id === part.questionIds[i])
+    );
+  });
+}
+
 /** Vérifie clés (order existant) et bornes (points de la partie). */
 export function validatePartScores(
   parts: ExamPartForScores[] | null | undefined,
   scores: Record<string, number>,
+  snapshot?: ScoringSnapshot | null,
 ): string | null {
-  const partOrders = (parts ?? []).map((p) => p.order).filter((o): o is number => o != null);
+  // Le barème figé prime dès qu'il porte une structure : les parties courantes
+  // ont pu être remplacées (deleteMany/create) et leurs IDs ne sont plus ceux
+  // des réponses stockées. Sinon, comportement historique inchangé.
+  const frozen = snapshot?.parts && snapshot.parts.length > 0 ? snapshot.parts : null;
+  if (frozen) {
+    const comparable = (parts ?? [])
+      .filter(
+        (part): part is ExamPartForScores & { order: number } =>
+          typeof part.order === "number" && Number.isFinite(part.order),
+      )
+      .map((part) => ({
+        order: part.order,
+        type: part.type ?? "OPEN",
+        points: part.points ?? 0,
+        questions: (part.questions ?? [])
+          .map((question) => question?.id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0)
+          .map((id) => ({ id })),
+      }));
+    if (!isPartStructureCompatible(snapshot, comparable)) {
+      return "Structure des parties incompatible avec le barème figé de la soumission";
+    }
+  }
+
+  const reference: Array<{ order: number | null | undefined; points: number | null | undefined }> = frozen
+    ? frozen.map((part) => ({ order: part.order, points: part.points }))
+    : (parts ?? []).map((part) => ({ order: part.order, points: part.points }));
+  const partOrders = reference.map((p) => p.order).filter((o): o is number => o != null);
   const duplicate = partOrders.find((order, index) => partOrders.indexOf(order) !== index);
   if (duplicate !== undefined) return `Ordre de partie dupliqué : ${duplicate}`;
   for (const [key, score] of Object.entries(scores)) {
@@ -233,7 +386,7 @@ export function validatePartScores(
     if (!Number.isInteger(order) || String(order) !== key) {
       return `Clé de partie invalide : ${key}`;
     }
-    const part = (parts ?? []).find((p) => p.order === order);
+    const part = reference.find((p) => p.order === order);
     if (!part) return `Partie ${order} inconnue pour cet examen`;
     const max = part.points ?? 0;
     if (score > max) return `La note de la partie ${order} ne peut pas dépasser ${max} pts`;

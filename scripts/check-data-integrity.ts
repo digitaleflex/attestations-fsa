@@ -286,7 +286,22 @@ export function analyzeSnapshot(snapshot: IntegritySnapshot, now = new Date()): 
     else sessionSeen.set(`${session.userId}::${session.examId}`, session.id);
     if (session.finalScore < -EPS || session.finalScore > 100 + EPS) add("CRITICAL", "FSA.session.finalScore", entity, "score final hors 0..100");
     if (isCorrected(session.status) && Math.abs(session.scorePart1 + (session.scorePart2 ?? 0) + (session.scorePart3 ?? 0) - session.totalScore) > EPS) add("WARNING", "FSA.session.totalScore", entity, "total différent de la somme des parties");
-    if (session.status === "GRADED" && session.scorePart2 == null) add("CRITICAL", "FSA.session.graded", entity, "session GRADED avec partie 2 non corrigée");
+    // F18 — un examen QCM-seul produit légitimement `scorePart2: null` : la
+    // valeur est la sentinelle « pas de partie OPEN », pas une correction
+    // manquante. On n'alerte que si l'examen a réellement une partie OPEN (ou
+    // si sa structure est inconnue, par prudence).
+    const sessionExam = exams.get(session.examId);
+    const hasOpenPart =
+      sessionExam !== undefined &&
+      sessionExam.part2Enabled !== false &&
+      sessionExam.part2Points > 0;
+    if (
+      session.status === "GRADED" &&
+      session.scorePart2 == null &&
+      (sessionExam === undefined || hasOpenPart)
+    ) {
+      add("CRITICAL", "FSA.session.graded", entity, "session GRADED avec partie 2 non corrigée");
+    }
     if (
       ["IN_PROGRESS", "PENDING"].includes(session.status) &&
       session.submittedAt
