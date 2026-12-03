@@ -24,7 +24,7 @@ import {
   enrollmentForbiddenResponse,
 } from '@/lib/exams/eligibility';
 import { deleteDraft } from '@/lib/exam-draft';
-import { hasOpened, lockedPayload } from '@/lib/exams/time';
+import { hasOpened, lockedPayload, SUBMIT_GRACE_MS } from '@/lib/exams/time';
 import { handleApiError } from '@/lib/error-handler';
 
 const MAX_ANSWERS_BYTES = 1_000_000;
@@ -197,6 +197,7 @@ export async function POST(
         type: true,
         part1AutoGrade: true,
         passingScore: true,
+        showResults: true,
         formationId: true,
         duration: true,
         status: true,
@@ -310,7 +311,7 @@ export async function POST(
 
     if (exam.duration > 0) {
       const deadlineMs = existingSession.startedAt.getTime() + exam.duration * 1000;
-      if (Date.now() > deadlineMs + 60_000) {
+      if (Date.now() > deadlineMs + SUBMIT_GRACE_MS) {
         return NextResponse.json(
           { error: 'Temps écoulé : la durée de l\'examen est dépassée' },
           { status: 400 },
@@ -404,12 +405,17 @@ export async function POST(
       }
     }
 
+    // `showResults=false` : même une soumission immédiatement corrigée
+    // (QCM seul) ne révèle ni note ni pourcentage au candidat.
+    const gradesVisible = exam.showResults !== false;
     return NextResponse.json({
       message: 'Examen soumis avec succès',
       submissionId: updatedSession?.id,
-      scorePart1: updatedSession?.scorePart1,
-      totalScore: updatedSession?.totalScore,
-      finalScore: updatedSession?.finalScore ?? score.finalScore,
+      scorePart1: gradesVisible ? updatedSession?.scorePart1 : null,
+      totalScore: gradesVisible ? updatedSession?.totalScore : null,
+      finalScore: gradesVisible
+        ? updatedSession?.finalScore ?? score.finalScore
+        : null,
       maxScore: snapshot.totalMax,
       status: finalStatus,
     }, { status: 201 });

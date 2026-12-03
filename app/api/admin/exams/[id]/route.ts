@@ -219,9 +219,21 @@ export async function PATCH(
       );
     }
     
-    // Calculate totals for summary fields
+    // Calculate totals for summary fields.
+    // Plusieurs parties peuvent partager le même type (ex. 4 parties OPEN) :
+    // les champs récapitulatifs doivent SOMMER toutes les parties du type,
+    // pas prendre la première (sinon 20 pts / 9 questions deviennent 6 / 2).
     const enabledParts = (parts && Array.isArray(parts)) ? parts.filter((p: ExamPartPayload) => p.enabled) : [];
     const totalPoints = enabledParts.reduce((sum: number, p: ExamPartPayload) => sum + (parseFloat(p.points?.toString() || "0")), 0);
+    const pointsFor = (type: string) => Math.round(
+      enabledParts
+        .filter((p: ExamPartPayload) => p.type === type)
+        .reduce((sum: number, p: ExamPartPayload) => sum + (parseFloat(p.points?.toString() || "0")), 0),
+    );
+    const questionsFor = (type: string) =>
+      enabledParts
+        .filter((p: ExamPartPayload) => p.type === type)
+        .reduce((sum: number, p: ExamPartPayload) => sum + (p.questions?.length || 0), 0);
 
     // 🏆 ATOMIC UPDATE (Single DB roundtrip for the entire exam structure)
     const exam = await prisma.exam.update({
@@ -252,11 +264,11 @@ export async function PATCH(
         part1Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "QCM"),
         part2Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "OPEN"),
         part3Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "CASE_STUDY"),
-        part1Questions: enabledParts.find((p: ExamPartPayload) => p.type === "QCM")?.questions?.length || 0,
-        part2Questions: enabledParts.find((p: ExamPartPayload) => p.type === "OPEN")?.questions?.length || 0,
-        part1Points: Math.round(parseFloat(enabledParts.find((p: ExamPartPayload) => p.type === "QCM")?.points?.toString() || "0")),
-        part2Points: Math.round(parseFloat(enabledParts.find((p: ExamPartPayload) => p.type === "OPEN")?.points?.toString() || "0")),
-        part3Points: Math.round(parseFloat(enabledParts.find((p: ExamPartPayload) => p.type === "CASE_STUDY")?.points?.toString() || "0")),
+        part1Questions: questionsFor("QCM"),
+        part2Questions: questionsFor("OPEN"),
+        part1Points: pointsFor("QCM"),
+        part2Points: pointsFor("OPEN"),
+        part3Points: pointsFor("CASE_STUDY"),
         part3Mode: (enabledParts.find((p: ExamPartPayload) => p.type === "CASE_STUDY")?.mode as string) || "digital",
         part3Subject: enabledParts.find((p: ExamPartPayload) => p.type === "CASE_STUDY")?.scenario,
         

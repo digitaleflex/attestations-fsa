@@ -7,6 +7,7 @@ import {
   resolveExamMax,
   computeFinalScore,
   isPassed,
+  readPartScores,
 } from '@/lib/exams/scoring';
 
 interface CustomBareme {
@@ -46,6 +47,10 @@ export async function GET(
             internshipEnabled: true,
             type: true,
             name: true, // legacy field probably
+            parts: {
+              select: { id: true, order: true, title: true, type: true, points: true },
+              orderBy: { order: "asc" as const },
+            },
           }
         }
       }
@@ -62,6 +67,7 @@ export async function GET(
 
     const answers = submission.answers as { _customBareme?: CustomBareme } | null;
     const customBareme = answers?._customBareme ?? null;
+    const storedPartScores = readPartScores(submission.answers);
 
     const exam = submission.exam;
     const maxScore = customBareme?.totalMax ?? resolveExamMax(exam ?? {});
@@ -95,6 +101,10 @@ export async function GET(
       ...submission,
       identityStatus: owner?.identityStatus ?? null,
       attestation: attestation ?? null,
+      // `score` est l'alias legacy de scorePart1 : le spread `...submission`
+      // le laisserait fuir, ainsi que les observations de correction.
+      score: gradesVisible ? submission.score : null,
+      observations: null,
       totalScore: gradesVisible ? submission.totalScore : null,
       finalScore: gradesVisible ? finalScoreValue : null,
       scorePart1: gradesVisible ? submission.scorePart1 : null,
@@ -102,6 +112,24 @@ export async function GET(
       scorePart3: gradesVisible ? submission.scorePart3 : null,
       // Note de stage : masquée si l'examen ne l'attribue pas.
       internshipScore: gradesVisible && exam?.internshipEnabled ? submission.internshipScore : null,
+      // `...submission` exposait aussi answers._partScores (les notes par
+      // partie) : avec showResults=false on ne garde que le barème figé.
+      answers: gradesVisible
+        ? submission.answers
+        : customBareme
+          ? { _customBareme: customBareme }
+          : null,
+      // Détail par partie réelle (A, B, C, D) pour l'affichage candidat ;
+      // vide quand les notes sont masquées.
+      partScores: gradesVisible
+        ? (exam?.parts ?? []).map((part) => ({
+            order: part.order,
+            title: part.title,
+            type: part.type,
+            points: part.points,
+            score: storedPartScores?.[String(part.order)] ?? null,
+          }))
+        : [],
       maxScore,
       passingScore,
       scorePercent: gradesVisible ? finalScoreValue : null,

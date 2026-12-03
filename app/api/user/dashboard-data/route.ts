@@ -132,6 +132,7 @@ export async function GET(request: Request) {
               part1Enabled: true,
               part2Enabled: true,
               part3Enabled: true,
+              showResults: true,
               type: true,
             },
           },
@@ -178,6 +179,7 @@ export async function GET(request: Request) {
               part2Enabled: true,
               part3Enabled: true,
               passingScore: true,
+              showResults: true,
               duration: true,
               part1Questions: true,
               part2Questions: true,
@@ -273,6 +275,7 @@ export async function GET(request: Request) {
           : computeFinalScore(sub.totalScore, maxScore)
         : null;
       const passingScore = exam.passingScore ?? 65;
+      const gradesVisible = exam.showResults !== false;
 
       return {
         id: sub.examId,
@@ -280,11 +283,13 @@ export async function GET(request: Request) {
         examName: exam.title || exam.name,
         examDescription: exam.description,
         status: displayStatus(sub.status),
-        score: sub.totalScore,
+        score: gradesVisible ? sub.totalScore : null,
         maxScore: maxScore,
-        finalScore,
+        finalScore: gradesVisible ? finalScore : null,
         passingScore,
-        passed: isDone && finalScore !== null && isPassed(finalScore, passingScore),
+        passed: gradesVisible
+          ? isDone && finalScore !== null && isPassed(finalScore, passingScore)
+          : null,
         startedAt: sub.submittedAt,
         completedAt: sub.submittedAt,
         duration: `${Math.round(exam.duration / 60)} minutes`,
@@ -331,8 +336,14 @@ export async function GET(request: Request) {
     const mockExams = examSessions.filter(s => s.exam?.type === 'MOCK');
 
     // Seules les sessions corrigées comptent comme réussies/échouées.
-    const officialCorrected = officialExams.filter((s) => isCorrected(s.status));
-    const mockCorrected = mockExams.filter((s) => isCorrected(s.status));
+    // Un examen `showResults=false` ne révèle ni note ni réussite : ses
+    // sessions sont exclues des statistiques affichées au candidat.
+    const officialCorrected = officialExams.filter(
+      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    );
+    const mockCorrected = mockExams.filter(
+      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    );
 
     const examsCompletedCount = officialCorrected.length;
     const examsPassedCount = officialCorrected.filter(isSessionPassed).length;

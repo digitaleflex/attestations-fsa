@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminUser } from "@/lib/auth";
-import { isCorrected, isPassed, resolveExamMax } from "@/lib/exams/scoring";
+import { isCorrected, isPassed, readPartScores, resolveExamMax } from "@/lib/exams/scoring";
 
 // GET /api/admin/submissions - Récupérer toutes les soumissions
 export async function GET(request: Request) {
@@ -38,6 +38,10 @@ export async function GET(request: Request) {
             part3Enabled: true,
             passingScore: true,
             showResults: true,
+            parts: {
+              select: { id: true, order: true, title: true, type: true, points: true },
+              orderBy: { order: "asc" as const },
+            },
           },
         },
       },
@@ -55,6 +59,14 @@ export async function GET(request: Request) {
 
       return {
         ...sub,
+        // Notes détaillées par partie réelle (A–D) pour la correction admin.
+        partScores: (sub.exam.parts ?? []).map((part) => ({
+          order: part.order,
+          title: part.title,
+          type: part.type,
+          points: part.points,
+          score: readPartScores(sub.answers)?.[String(part.order)] ?? null,
+        })),
         maxScore,
         passed,
         completed: isCorrected(sub.status),

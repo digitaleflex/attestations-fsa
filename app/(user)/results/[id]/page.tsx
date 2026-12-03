@@ -38,6 +38,13 @@ interface ExamSessionDetail {
   scorePart1: number | null;
   scorePart2: number | null;
   scorePart3: number | null;
+  partScores?: Array<{
+    order: number;
+    title: string;
+    type: string;
+    points: number;
+    score: number | null;
+  }>;
   totalScore: number | null;
   internshipScore: number | null;
   finalScore: number | null;
@@ -232,11 +239,20 @@ export default function ResultDetailPage() {
       : Math.max(0, Math.min(100, Math.round(scorePercent)));
   const passed = gradesVisible && data.passed;
 
-  const parts = [
-    { label: "Partie 1", score: data.scorePart1, max: maxPart1 },
-    { label: "Partie 2", score: data.scorePart2, max: maxPart2 },
-    { label: "Partie 3", score: data.scorePart3, max: maxPart3 },
-  ].filter((p) => p.max > 0);
+  // Examen à parties réelles (A–D) : on affiche leur titre et leur note.
+  // Les examens legacy sans ExamPart gardent les libellés Partie 1/2/3.
+  const parts =
+    data.partScores && data.partScores.length > 0
+      ? data.partScores.map((part) => ({
+          label: `Partie ${part.order} — ${part.title}`,
+          score: part.score,
+          max: part.points,
+        }))
+      : [
+          { label: "Partie 1", score: data.scorePart1, max: maxPart1 },
+          { label: "Partie 2", score: data.scorePart2, max: maxPart2 },
+          { label: "Partie 3", score: data.scorePart3, max: maxPart3 },
+        ].filter((p) => p.max > 0);
 
   const examTitle = data.exam.title || data.exam.name || "Examen";
   const isMock = (data.type || data.exam.type) === "MOCK";

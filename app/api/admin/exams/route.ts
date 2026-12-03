@@ -41,6 +41,9 @@ const ExamSchema = z.object({
   part1AutoGrade: z.boolean().default(true),
   status: z.string().default("DRAFT"),
   scheduledAt: z.string().optional(),
+  // Journée d'ouverture : le formulaire l'envoie, mais Zod supprimait le champ
+  // silencieusement (stripping) → examen SCHEDULED créé sans opensOn.
+  opensOn: z.string().nullable().optional(),
   type: z.string().optional(),
   // Use parts array format (same as PATCH) for complete exam structure
   parts: z
@@ -123,6 +126,7 @@ export async function POST(request: Request) {
       part1AutoGrade,
       status,
       scheduledAt,
+      opensOn,
       parts = [],
     } = parse.data;
 
@@ -167,6 +171,15 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    // Stocké tel que fourni (minuit local déjà appliqué par le formulaire) :
+    // la normalisation/timezone est faite à la lecture par lib/exams/time.ts.
+    const parsedOpensOn = opensOn && opensOn !== "" ? new Date(opensOn) : null;
+    if (parsedOpensOn && isNaN(parsedOpensOn.getTime())) {
+      return NextResponse.json(
+        { message: `Journée d'ouverture illisible : ${String(opensOn)}`, code: "INVALID_OPENS_ON" },
+        { status: 400 },
+      );
+    }
 
     const enabledParts = parts.filter((p) => p.enabled);
     const totalPoints = enabledParts.reduce(
@@ -199,8 +212,9 @@ export async function POST(request: Request) {
         internshipEnabled,
         part1AutoGrade,
         status: requestedStatus as ExamStatus,
-        type: (body.type as ExamType) || "OFFICIAL",
+        type: (parse.data.type as ExamType) || "OFFICIAL",
         scheduledAt: parsedScheduledAt,
+        opensOn: parsedOpensOn,
         
         // Legacy summary fields — partNPoints = somme de TOUTES les parties
         // du type (cohérent avec totalPoints, même à parties multiples).

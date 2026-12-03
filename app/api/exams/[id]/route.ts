@@ -225,9 +225,19 @@ export async function PATCH(
       );
     }
 
-    // Calculate totals for summary fields
+    // Calculate totals for summary fields. Somme par type (plusieurs parties
+    // OPEN possibles), cohérent avec la route POST et les ExamPart réelles.
     const enabledParts = (parts && Array.isArray(parts)) ? parts.filter(p => p.enabled) : [];
     const totalPoints = enabledParts.reduce((sum: number, p: any) => sum + (parseFloat(p.points?.toString() || "0")), 0);
+    const pointsFor = (type: string) => Math.round(
+      enabledParts
+        .filter(p => p.type === type)
+        .reduce((sum: number, p: any) => sum + (parseFloat(p.points?.toString() || "0")), 0),
+    );
+    const questionsFor = (type: string) =>
+      enabledParts
+        .filter(p => p.type === type)
+        .reduce((sum: number, p: any) => sum + (p.questions?.length || 0), 0);
 
     // 🏆 ATOMIC UPDATE
     const exam = await prisma.exam.update({
@@ -252,11 +262,11 @@ export async function PATCH(
         part1Enabled: enabledParts.some(p => p.type === "QCM"),
         part2Enabled: enabledParts.some(p => p.type === "OPEN"),
         part3Enabled: enabledParts.some(p => p.type === "CASE_STUDY"),
-        part1Questions: enabledParts.find(p => p.type === "QCM")?.questions?.length || 0,
-        part2Questions: enabledParts.find(p => p.type === "OPEN")?.questions?.length || 0,
-        part1Points: Math.round(parseFloat(enabledParts.find(p => p.type === "QCM")?.points?.toString() || "0")),
-        part2Points: Math.round(parseFloat(enabledParts.find(p => p.type === "OPEN")?.points?.toString() || "0")),
-        part3Points: Math.round(parseFloat(enabledParts.find(p => p.type === "CASE_STUDY")?.points?.toString() || "0")),
+        part1Questions: questionsFor("QCM"),
+        part2Questions: questionsFor("OPEN"),
+        part1Points: pointsFor("QCM"),
+        part2Points: pointsFor("OPEN"),
+        part3Points: pointsFor("CASE_STUDY"),
 
         // 🔄 Replace parts and questions in one go if provided
         ...(parts && Array.isArray(parts) ? {

@@ -40,6 +40,8 @@ function stubSubmission(overrides: Record<string, unknown> = {}) {
     scorePart1: 15,
     scorePart2: 10,
     scorePart3: null,
+    score: 15, // alias legacy de scorePart1
+    observations: "Copie relue — voir admin",
     totalScore: 25,
     internshipScore: 0,
     finalScore: 50,
@@ -123,5 +125,31 @@ describe("GET /api/user/results/[id] — snapshot _customBareme (#120)", () => {
     const body = await res.json();
     expect(body.identityStatus).toBe("PENDING");
     expect(body.attestation).toBeNull();
+  });
+
+  it("showResults=false masque aussi l'alias `score` et les observations", async () => {
+    stubSubmission({
+      exam: {
+        id: "exam-1",
+        name: "Examen A",
+        description: null,
+        type: "OFFICIAL",
+        status: "PUBLISHED",
+        passingScore: 65,
+        showResults: false,
+        part1Points: 20,
+        part2Points: 40,
+        part3Points: 40,
+        totalPoints: 100,
+      },
+    });
+    const res = await callResult();
+    const body = await res.json();
+    expect(body.score).toBeNull();
+    expect(body.scorePart1).toBeNull();
+    expect(body.observations).toBeNull();
+    expect(body.answers).toEqual({
+      _customBareme: { totalMax: 50, maxPart1: 30, maxPart2: 20, maxPart3: 0 },
+    });
   });
 });

@@ -13,8 +13,12 @@ import {
   createScoringSnapshot,
   isCorrectableStatus,
   isPassed,
+  aggregatePartScores,
+  readPartScores,
   readSubmissionScoringSnapshot,
   round2,
+  validatePartScores,
+  withPartScores,
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
 import { issueExamAttestation } from '@/lib/attestations/issue';
@@ -24,7 +28,11 @@ const CorrectBodySchema = z.object({
   part2Score: z.coerce.number().min(0).nullable().optional(),
   part3Score: z.coerce.number().min(0).nullable().optional(),
   internshipScore: z.coerce.number().min(0).max(20).optional(),
-  observations: z.string().optional(),
+  // Notes par partie réelle (clé = `order` de l'ExamPart). Prioritaires sur
+  // part1Score/2/3 quand présentes : pas de double comptage.
+  partScores: z.record(z.string(), z.coerce.number().min(0)).optional(),
+  // Le formulaire admin envoie `null` quand observations est vide.
+  observations: z.string().nullable().optional(),
 });
 
 // POST /api/admin/submissions/[id]/correct - Hub unique de correction
@@ -50,7 +58,7 @@ export async function POST(
       );
     }
 
-    const { part1Score, part2Score, part3Score, observations } = parsed.data;
+    const { part1Score, part2Score, part3Score, partScores, observations } = parsed.data;
 
     // Récupérer la soumission avec l'examen
     const submission = await prisma.examSession.findUnique({
@@ -79,6 +87,18 @@ export async function POST(
     }
 
     const { exam } = submission;
+    const parts = exam.parts;
+    const storedPartScores = readPartScores(submission.answers);
+    // Dès que l'admin envoie des notes par partie réelle, elles priment sur
+    // les champs legacy (pas de double comptage) et sont agrégées par type.
+    const usesPartScores = partScores !== undefined && parts.length > 0;
+    const effectivePartScores = usesPartScores
+      ? { ...(storedPartScores ?? {}), ...partScores }
+      : null;
+    if (usesPartScores && effectivePartScores) {
+      const invalid = validatePartScores(parts, effectivePartScores);
+      if (invalid) throw new ApiErrorImpl('VALIDATION', invalid);
+    }
     const scoringSnapshot =
       readSubmissionScoringSnapshot(submission.answers) ??
       createScoringSnapshot(exam.parts, exam);
@@ -86,43 +106,70 @@ export async function POST(
     const part2Enabled = exam.part2Enabled !== false;
     const part3Enabled = exam.part3Enabled !== false;
 
-    const mP1 = part1Enabled ? scoringSnapshot.maxPart1 : 0;
-    const mP2 = part2Enabled ? scoringSnapshot.maxPart2 : 0;
-    const mP3 = part3Enabled ? scoringSnapshot.maxPart3 : 0;
+    // Le barème d'une partie reste connu même si la configuration de l'examen
+    // la marque « désactivée » : l'admin peut saisir une note manuelle sur
+    // TOUTES les parties de l'épreuve (ex. examens sans QCM ni étude de cas).
+    const mP1 = scoringSnapshot.maxPart1;
+    const mP2 = scoringSnapshot.maxPart2;
+    const mP3 = scoringSnapshot.maxPart3;
     const totalPoints = scoringSnapshot.totalMax;
 
-    // Validation des scores fournis (bornés par le barème, parts activées uniquement)
-    if (part1Score !== undefined && part1Enabled && (part1Score < 0 || part1Score > mP1)) {
-      throw new ApiErrorImpl('VALIDATION', `Le score Partie 1 doit être entre 0 et ${mP1}`);
-    }
-    if (part2Score != null && part2Enabled && (part2Score < 0 || part2Score > mP2)) {
-      throw new ApiErrorImpl('VALIDATION', `Le score Partie 2 doit être entre 0 et ${mP2}`);
-    }
-    if (part3Score != null && part3Enabled && (part3Score < 0 || part3Score > mP3)) {
-      throw new ApiErrorImpl('VALIDATION', `Le score Partie 3 doit être entre 0 et ${mP3}`);
+    // Validation : une note est bornée par le barème QUAND il existe. Une
+    // partie sans barème (max = 0) accepte la note manuelle saisie par l'admin.
+    // Les notes par partie réelle sont validées plus haut (validatePartScores).
+    if (!usesPartScores) {
+      if (part1Score !== undefined && (part1Score < 0 || (mP1 > 0 && part1Score > mP1))) {
+        throw new ApiErrorImpl('VALIDATION', `Le score Partie 1 doit être entre 0 et ${mP1}`);
+      }
+      if (part2Score != null && (part2Score < 0 || (mP2 > 0 && part2Score > mP2))) {
+        throw new ApiErrorImpl('VALIDATION', `Le score Partie 2 doit être entre 0 et ${mP2}`);
+      }
+      if (part3Score != null && (part3Score < 0 || (mP3 > 0 && part3Score > mP3))) {
+        throw new ApiErrorImpl('VALIDATION', `Le score Partie 3 doit être entre 0 et ${mP3}`);
+      }
     }
 
-    // Parts désactivées ignorées ; sinon valeur fournie > valeur stockée > 0.
-    // Sentinelle « non corrigé » : null (ou undefined) sur une partie activée
-    // en PREMIÈRE correction → refus de passer GRADED (pas de fausse réussite).
+    // Valeur fournie > valeur stockée > 0 — pour TOUTES les parties, y compris
+    // celles désactivées dans la configuration : elles doivent pouvoir être
+    // corrigées manuellement.
+    // Sentinelle « non corrigé » : null (ou undefined) sur une partie qui a un
+    // barème ou qui est activée, en PREMIÈRE correction → refus de passer GRADED
+    // (pas de fausse réussite). Une partie sans barème ni activation reste
+    // facultative.
     const isFirstGrading = submission.status !== 'GRADED';
-    const qcmManual =
-      part1Enabled &&
-      (exam as { part1AutoGrade?: boolean | null }).part1AutoGrade === false;
-    if (isFirstGrading) {
-      if (qcmManual && part1Score == null) {
+    // Une copie historique sans `_partScores` doit être re-notée intégralement :
+    // sinon une re-correction partielle écraserait les colonnes agrégées.
+    if (usesPartScores && effectivePartScores && (isFirstGrading || !storedPartScores)) {
+      // Chaque partie portant des points doit être notée en première
+      // correction : c'est la seule façon de garantir que A, B, C et D
+      // correspondent bien au barème de l'épreuve.
+      const missing = parts.find(
+        (part) => (part.points ?? 0) > 0 && effectivePartScores[String(part.order ?? 0)] === undefined,
+      );
+      if (missing) {
         throw new ApiErrorImpl(
           'VALIDATION',
-          'Partie 1 non corrigée : la correction automatique est désactivée pour cet examen, saisissez un score avant de valider'
+          `Partie ${missing.order} non corrigée : saisissez une note pour « ${missing.title} »`,
         );
       }
-      if (part2Enabled && part2Score == null) {
+    }
+    const part1Required =
+      part1Enabled || mP1 > 0 ||
+      (exam as { part1AutoGrade?: boolean | null }).part1AutoGrade === false;
+    if (!usesPartScores && isFirstGrading) {
+      if (part1Required && part1Score == null) {
+        throw new ApiErrorImpl(
+          'VALIDATION',
+          'Partie 1 non corrigée : saisissez un score avant de valider'
+        );
+      }
+      if ((part2Enabled || mP2 > 0) && part2Score == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
           'Partie 2 non corrigée : saisissez un score avant de valider'
         );
       }
-      if (part3Enabled && part3Score == null) {
+      if ((part3Enabled || mP3 > 0) && part3Score == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
           'Partie 3 non corrigée : saisissez un score avant de valider'
@@ -130,20 +177,28 @@ export async function POST(
       }
     }
 
+    const aggregated = usesPartScores && effectivePartScores
+      ? aggregatePartScores(parts, effectivePartScores)
+      : null;
     const scorePart1 = round2(
-      part1Enabled ? part1Score ?? submission.scorePart1 ?? 0 : 0
+      aggregated?.part1 ?? part1Score ?? submission.scorePart1 ?? 0,
     );
     const scorePart2 = round2(
-      part2Enabled ? part2Score ?? submission.scorePart2 ?? 0 : 0
+      aggregated?.part2 ?? part2Score ?? submission.scorePart2 ?? 0,
     );
     const scorePart3 = round2(
-      part3Enabled ? part3Score ?? submission.scorePart3 ?? 0 : 0
+      aggregated?.part3 ?? part3Score ?? submission.scorePart3 ?? 0,
     );
 
     // Échelle canonique : totalScore = somme brute, finalScore = pourcentage.
+    // Le dénominateur RESTE le barème figé de l'examen : une note saisie sur
+    // une partie sans barème ne peut pas modifier le barème (sinon 15/20 + 8
+    // hors barème deviendrait 23/28). Le pourcentage est plafonné à 100 %.
     // #124 — internshipScore reste un composant séparé de l'attestation.
+    const effectiveTotalMax = totalPoints;
+    const effectiveSnapshot = { ...scoringSnapshot, totalMax: effectiveTotalMax };
     const canonicalScore = calculateCanonicalScore(
-      scoringSnapshot,
+      effectiveSnapshot,
       { part1: scorePart1, part2: scorePart2, part3: scorePart3 },
       true,
     );
@@ -162,7 +217,10 @@ export async function POST(
       !Array.isArray(submission.answers)
         ? { ...(submission.answers as Record<string, unknown>) }
         : {};
-    const updatedAnswers = withScoringSnapshot(currentAnswers, scoringSnapshot);
+    const withSnapshot = withScoringSnapshot(currentAnswers, effectiveSnapshot);
+    const updatedAnswers = effectivePartScores
+      ? withPartScores(withSnapshot, effectivePartScores)
+      : withSnapshot;
 
     const updateResult = await prisma.examSession.updateMany({
       where: {
@@ -181,6 +239,7 @@ export async function POST(
         internshipScore,
         gradedAt: new Date(),
         gradedBy: adminUser.id,
+        observations: observations ? sanitizeInput(observations) : null,
         answers: updatedAnswers as Prisma.InputJsonValue,
       },
     });
@@ -215,6 +274,7 @@ export async function POST(
         finalScore: submission.finalScore,
         internshipScore: submission.internshipScore,
         status: submission.status,
+        partScores: storedPartScores ?? null,
       },
       newValue: {
         score: scorePart1,
@@ -226,6 +286,7 @@ export async function POST(
         internshipScore,
         status: 'GRADED',
         observations: observations ? sanitizeInput(observations) : null,
+        partScores: effectivePartScores ?? null,
       },
     });
 
@@ -241,8 +302,12 @@ export async function POST(
       attestationError = attestation.error;
     }
 
+    // `showResults=false` : la note et la réussite ne doivent fuir ni par
+    // e-mail ni par notification (les routes candidat les masquent déjà).
+    const resultsVisible = exam.showResults !== false;
+
     // Notification du candidat (Email) — score en POURCENTAGE
-    if (submission.candidate.email) {
+    if (submission.candidate.email && resultsVisible) {
       emailService.sendExamResults(
         submission.candidate.email,
         submission.candidate.name || '',
@@ -259,19 +324,23 @@ export async function POST(
       await createNotification({
         userId: submission.userId,
         type: 'EXAM_RESULT_PUBLISHED',
-        title: passed
-          ? isMock
-            ? 'Entraînement corrigé ! 🎯'
-            : 'Examen corrigé ! 🎉'
-          : 'Correction disponible',
-        message: passed
-          ? isMock
-            ? `Votre auto-évaluation "${exam.title}" a été corrigée. Score: ${totalScore}/${totalPoints} (${finalScore.toFixed(2)}%).`
-            : `Félicitations ! Votre examen "${exam.title}" a été corrigé avec une moyenne globale de ${finalScore.toFixed(2)}/100.${attestationGenerated ? ' Votre attestation est prête.' : ''}`
-          : `La correction de "${exam.title}" est terminée. Moyenne: ${finalScore.toFixed(2)}/100.`,
+        title: !resultsVisible
+          ? 'Correction disponible'
+          : passed
+            ? isMock
+              ? 'Entraînement corrigé ! 🎯'
+              : 'Examen corrigé ! 🎉'
+            : 'Correction disponible',
+        message: !resultsVisible
+          ? `La correction de "${exam.title}" est terminée. Consultez votre espace candidat.`
+          : passed
+            ? isMock
+              ? `Votre auto-évaluation "${exam.title}" a été corrigée. Score: ${totalScore}/${effectiveTotalMax} (${finalScore.toFixed(2)}%).`
+              : `Félicitations ! Votre examen "${exam.title}" a été corrigé avec une moyenne globale de ${finalScore.toFixed(2)}/100.${attestationGenerated ? ' Votre attestation est prête.' : ''}`
+            : `La correction de "${exam.title}" est terminée. Moyenne: ${finalScore.toFixed(2)}/100.`,
         // Il n'existe pas de page /transcript : le relevé est consultable
         // dans /results, comme pour un examen officiel.
-        link: isMock ? '/results' : passed ? '/attestations' : '/results',
+        link: !resultsVisible ? '/results' : isMock ? '/results' : passed ? '/attestations' : '/results',
       });
     }
 
@@ -285,9 +354,10 @@ export async function POST(
         scorePart2,
         scorePart3,
         totalScore,
-        maxScore: totalPoints,
+        maxScore: effectiveTotalMax,
         finalScore,
         internshipScore,
+        partScores: effectivePartScores ?? null,
         gradedAt: updatedSubmission.gradedAt,
       },
       passed,

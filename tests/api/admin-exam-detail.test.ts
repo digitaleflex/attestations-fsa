@@ -114,6 +114,31 @@ describe("PATCH /api/admin/exams/[id] (#137)", () => {
     );
   });
 
+  it("somme toutes les parties d'un même type (4 OPEN = 20 pts / 9 questions)", async () => {
+    const res = await callPatch({
+      title: "Blanc piscicole",
+      parts: [
+        { title: "A", type: "OPEN", points: 6, order: 1, enabled: true, questions: [{ text: "Q1" }, { text: "Q2" }, { text: "Q3" }] },
+        { title: "B", type: "OPEN", points: 6, order: 2, enabled: true, questions: [{ text: "Q4" }, { text: "Q5" }] },
+        { title: "C", type: "OPEN", points: 5, order: 3, enabled: true, questions: [{ text: "Q6" }, { text: "Q7" }, { text: "Q8" }] },
+        { title: "D", type: "OPEN", points: 3, order: 4, enabled: true, questions: [{ text: "Q9" }] },
+      ],
+    });
+    expect(res.status).toBe(200);
+    const call = db.examUpdate.mock.calls[0][0];
+    expect(call.data).toMatchObject({
+      totalPoints: 20,
+      part2Enabled: true,
+      part2Points: 20,
+      part2Questions: 9,
+      part1Enabled: false,
+      part1Points: 0,
+      part1Questions: 0,
+      part3Enabled: false,
+      part3Points: 0,
+    });
+  });
+
   it("m8 — name synchronisé avec title", async () => {
     await callPatch({ title: "Nouveau titre" });
     const call = db.examUpdate.mock.calls[0][0];

@@ -123,7 +123,7 @@ describe("POST /api/internal/exams/expire — expiration", () => {
 
     const where = db.examSessionUpdateMany.mock.calls[0][0].where;
     expect(where.status).toBe("IN_PROGRESS");
-    expect(where.expiresAt.lte).toBeInstanceOf(Date);
+    expect(where.expiresAt.lt).toBeInstanceOf(Date);
     expect(where.id).toEqual({ in: ["s1", "s2"] });
     expect(db.examSessionUpdateMany.mock.calls[0][0].data).toEqual({
       status: "EXPIRED",

@@ -2,9 +2,16 @@
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import { Clock, AlertCircle, CheckCircle, BookOpen, Save, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Clock,
+  FileText,
+  Save,
+  ShieldCheck,
+} from "lucide-react";
 import type { ExamData } from "./types";
 
 interface ExamInstructionsProps {
@@ -14,152 +21,238 @@ interface ExamInstructionsProps {
   onStart: () => void;
 }
 
-export function ExamInstructions({ exam, agreedToRules, onAgreedChange, onStart }: ExamInstructionsProps) {
+/** Libellé de correction court, identique à celui de la copie admin. */
+function gradingLabel(type: string, autoGrade?: boolean): string {
+  if (type === "QCM") return autoGrade === false ? "Correction manuelle" : "Correction automatique";
+  return "Correction par l'équipe FSA";
+}
+
+export function ExamInstructions({
+  exam,
+  agreedToRules,
+  onAgreedChange,
+  onStart,
+}: ExamInstructionsProps) {
+  const isMock = exam.type === "MOCK";
+  const parts = exam.parts;
+  const hasParts = parts.length > 0;
+  const casePart = hasParts
+    ? parts.find((part) => part.type === "CASE_STUDY")
+    : null;
+  const hasCaseStudy = hasParts ? casePart !== undefined : exam.part3Enabled;
+  const totalPoints = hasParts
+    ? parts.reduce((sum, part) => sum + (part.points || 0), 0)
+    : exam.totalPoints || exam.part1Points + exam.part2Points + exam.part3Points;
+  const questionCount = hasParts
+    ? parts.reduce((sum, part) => sum + part.questions.length, 0)
+    : exam.part1Questions + exam.part2Questions;
+  const minutes = exam.duration ? Math.round(exam.duration / 60) : 60;
+  const passingScore = exam.passingScore || 65;
+
   return (
-    <div className="min-h-dvh bg-slate-50 p-4 sm:p-6">
-      <div className="max-w-4xl mx-auto">
-        <Card className="bg-white p-5 shadow-sm sm:p-8">
-          <div className="text-center mb-8">
-            <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 bg-brand">
-              <BookOpen className="w-10 h-10 text-white" />
+    <div className="min-h-dvh bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-3xl">
+        <Card className="rounded-2xl border border-brand-line bg-white p-6 shadow-sm sm:p-10">
+          <header className="border-b border-brand-line pb-7">
+            <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <BookOpen className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
+              {exam.name}
+            </h1>
+            {exam.description && (
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-brand-muted">
+                {exam.description}
+              </p>
+            )}
+          </header>
+
+          {/* Les faits de l'épreuve, lus d'un coup avant de s'engager. */}
+          <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl border border-brand-line bg-slate-50 p-5 sm:grid-cols-4">
+            <div>
+              <dt className="text-sm font-semibold text-brand-muted">Durée</dt>
+              <dd className="mt-1 text-lg font-bold tabular-nums text-brand-ink">
+                {minutes} min
+              </dd>
             </div>
-            <h1 className="mb-2 text-2xl font-bold text-slate-800 sm:text-3xl">{exam.name}</h1>
-            <p className="text-slate-600">{exam.description}</p>
-          </div>
+            <div>
+              <dt className="text-sm font-semibold text-brand-muted">Parties</dt>
+              <dd className="mt-1 text-lg font-bold tabular-nums text-brand-ink">
+                {hasParts ? parts.length : [exam.part1Enabled, exam.part2Enabled, exam.part3Enabled].filter(Boolean).length}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-semibold text-brand-muted">Questions</dt>
+              <dd className="mt-1 text-lg font-bold tabular-nums text-brand-ink">
+                {questionCount}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-semibold text-brand-muted">Points</dt>
+              <dd className="mt-1 text-lg font-bold tabular-nums text-brand-ink">
+                {totalPoints} pts
+              </dd>
+            </div>
+          </dl>
 
-          <div className="space-y-6 mb-8">
-            <Alert className="bg-blue-50 border-blue-200">
-              <Clock className="w-5 h-5 text-blue-600" />
-              <AlertTitle className="text-blue-800">Durée de l'examen</AlertTitle>
-              <AlertDescription className="text-blue-700">
-                {exam.duration ? `${Math.round(exam.duration / 60)} minutes` : "60 minutes"}{" "}
-                pour compléter toutes les parties.
-              </AlertDescription>
-            </Alert>
+          <section className="mt-9" aria-labelledby="deroulement-title">
+            <h2 id="deroulement-title" className="text-xl font-bold text-brand-ink">
+              Comment l&apos;épreuve se déroule
+            </h2>
+            <ol className="mt-5 space-y-5">
+              {[
+                {
+                  icon: BookOpen,
+                  title: "Parcourez les parties dans l'ordre",
+                  text: hasParts
+                    ? "Vous passerez successivement par la partie 1, la partie 2, puis la partie 3 et la partie 4, telles qu'elles sont nommées dans l'épreuve."
+                    : "Répondez à chaque partie les unes après les autres ; une partie non traitée compte pour zéro.",
+                },
+                {
+                  icon: FileText,
+                  title: "Rédigez vos réponses",
+                  text: "Écrivez directement dans les zones prévues. Prenez le temps de structurer chaque réponse : elle sera lue par le correcteur.",
+                },
+                {
+                  icon: Save,
+                  title: "Vos réponses sont enregistrées au fur et à mesure",
+                  text: "En cas de coupure, vous pourrez reprendre votre copie là où vous vous êtes arrêté, jusqu'à la soumission.",
+                },
+                {
+                  icon: Check,
+                  title: "Soumettez votre copie",
+                  text: "Le temps démarre au clic sur « Démarrer l'épreuve ». Une fois soumise, votre copie ne peut plus être modifiée.",
+                },
+              ].map((step, index) => (
+                <li key={step.title} className="flex gap-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <step.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-brand-ink">
+                      <span className="tabular-nums text-brand-muted">{index + 1}. </span>
+                      {step.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-brand-muted">
+                      {step.text}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-            <Alert className="bg-emerald-50 border-emerald-200">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-              <AlertTitle className="text-emerald-800">Barème de notation</AlertTitle>
-              <AlertDescription className="text-emerald-700">
-                <ul className="list-disc list-inside space-y-1 mt-2">
+          <section className="mt-9 border-t border-brand-line pt-7" aria-labelledby="bareme-title">
+            <h2 id="bareme-title" className="text-xl font-bold text-brand-ink">
+              Barème de l&apos;épreuve
+            </h2>
+            <ul className="mt-4 divide-y divide-brand-line">
+              {hasParts ? (
+                parts.map((part) => (
+                  <li key={part.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                    <span className="font-semibold text-brand-ink">
+                      Partie {part.order} — {part.title}
+                    </span>
+                    <span className="text-sm text-brand-muted">
+                      {part.points} pts · {gradingLabel(part.type, exam.part1AutoGrade)}
+                    </span>
+                  </li>
+                ))
+              ) : (
+                <>
                   {exam.part1Enabled && (
-                    <li><strong>Partie 1 (QCM)</strong> : {exam.part1Points} points - Correction automatique</li>
+                    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                      <span className="font-semibold text-brand-ink">Partie 1 (QCM)</span>
+                      <span className="text-sm text-brand-muted">
+                        {exam.part1Points} pts · {gradingLabel("QCM", exam.part1AutoGrade)}
+                      </span>
+                    </li>
                   )}
                   {exam.part2Enabled && (
-                    <li><strong>Partie 2 (Questions ouvertes)</strong> : {exam.part2Points} points - Correction par l'admin</li>
+                    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                      <span className="font-semibold text-brand-ink">Partie 2 (questions ouvertes)</span>
+                      <span className="text-sm text-brand-muted">
+                        {exam.part2Points} pts · Correction par l&apos;équipe FSA
+                      </span>
+                    </li>
                   )}
                   {exam.part3Enabled && (
-                    <li><strong>Partie 3 (Étude de cas)</strong> : {exam.part3Points} points - Correction par l'admin</li>
+                    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                      <span className="font-semibold text-brand-ink">Partie 3 (étude de cas)</span>
+                      <span className="text-sm text-brand-muted">
+                        {exam.part3Points} pts · Correction par l&apos;équipe FSA
+                      </span>
+                    </li>
                   )}
-                </ul>
-                <p className="mt-3 font-semibold">
-                  Note minimale requise :{" "}
-                  <span className="text-emerald-700 font-bold">
-                    {exam.passingScore || 65}% soit {Math.round(((exam.passingScore || 65) / 100) * 20)}/20
-                  </span>{" "}
-                  pour obtenir l'attestation
-                </p>
-              </AlertDescription>
-            </Alert>
+                </>
+              )}
+            </ul>
+            <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+              {isMock
+                ? `Objectif personnel : ${passingScore} % des points. Cet entraînement ne donne pas lieu à une attestation.`
+                : `Seuil de réussite : ${passingScore} % — nécessaire à la délivrance de l'attestation.`}
+            </p>
+          </section>
 
-            <Alert className="bg-amber-50 border-amber-200">
-              <AlertCircle className="w-5 h-5 text-amber-600" />
-              <AlertTitle className="text-amber-800">Important — Partie 3 : Étude de cas</AlertTitle>
-              <AlertDescription className="text-amber-700">
-                <div className="space-y-2 mt-2 text-sm">
-                  <p><strong>Déroulement :</strong></p>
-                  <ol className="list-decimal list-inside space-y-2 ml-2">
-                    <li>Vous découvrirez d'abord le <strong>sujet de l'étude de cas</strong></li>
-                    <li>Vous devrez rédiger vos réponses directement dans la zone de texte</li>
-                    <li>
-                      <strong>Visibilité Admin :</strong> Les administrateurs pourront voir vos réponses
-                      lors de la correction. Soyez clair et structuré.
-                    </li>
-                    <li>
-                      <strong>Conseils :</strong>
-                      <ul className="list-disc list-inside ml-4 mt-1">
-                        <li>Structurez votre réponse (introduction, développement, conclusion)</li>
-                        <li>Justifiez vos choix et raisonnements</li>
-                      </ul>
-                    </li>
-                  </ol>
-                </div>
-              </AlertDescription>
-            </Alert>
+          {hasCaseStudy && (
+            <section className="mt-9 border-t border-brand-line pt-7" aria-labelledby="cas-title">
+              <h2 id="cas-title" className="text-xl font-bold text-brand-ink">
+                Partie {casePart?.order ?? 3} : étude de cas
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-brand-muted">
+                Vous lirez d&apos;abord le sujet, puis vous rédigerez vos réponses dans la zone de texte.
+                Structurez votre réponse et justifiez vos calculs : c&apos;est ce que le correcteur évaluera.
+              </p>
+            </section>
+          )}
 
-            <Alert className="bg-slate-50 border-slate-200">
-              <Save className="w-5 h-5 text-slate-600" />
-              <AlertTitle className="text-slate-800">Sauvegarde automatique</AlertTitle>
-              <AlertDescription className="text-slate-700">
-                Vos réponses sont sauvegardées automatiquement. En cas de problème technique,
-                vous pourrez reprendre où vous vous êtes arrêté.
-              </AlertDescription>
-            </Alert>
+          <section className="mt-9 border-t border-brand-line pt-7" aria-labelledby="regles-title">
+            <h2 id="regles-title" className="flex items-center gap-3 text-xl font-bold text-brand-ink">
+              <ShieldCheck className="h-5 w-5 text-brand-accent-ink" aria-hidden="true" />
+              Avant de commencer
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-brand-muted">
+              <li className="flex gap-3">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+                <span>Installez-vous au calme et vérifiez votre connexion : le temps imparti commence au démarrage.</span>
+              </li>
+              <li className="flex gap-3">
+                <Save className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+                <span>Gardez cette fenêtre ouverte jusqu&apos;à la soumission de votre copie.</span>
+              </li>
+              <li className="flex gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+                <span>Répondez sans aide extérieure, conformément au règlement intérieur de la FSA.</span>
+              </li>
+            </ul>
+          </section>
 
-            <Alert className="bg-slate-50 border-slate-200">
-              <ShieldCheck className="w-5 h-5 text-slate-600" />
-              <AlertTitle className="text-slate-800 font-bold">
-                Charte d&apos;intégrité académique — session mobile
-              </AlertTitle>
-              <AlertDescription className="text-slate-700">
-                <div className="space-y-4 mt-3">
-                  <p className="font-bold underline decoration-indigo-300 text-sm">
-                    Précautions obligatoires pour composer sur Smartphone :
-                  </p>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6 list-none mt-2">
-                    {([
-                      { strong: 'Mode "Ne pas déranger"', rest: " vivement conseillé" },
-                      { strong: "Interdiction de changer", rest: " d'application" },
-                      { strong: "Batterie chargée", rest: " (minimum 50%)" },
-                      { strong: "Appui externe interdit", rest: " (IA, Recherche Google)" },
-                    ] as const).map((rule, idx) => (
-                      <li key={idx} className="flex items-center gap-2 text-xs">
-                        <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs shrink-0 font-bold">
-                          {idx + 1}
-                        </span>
-                        <span><strong>{rule.strong}</strong>{rule.rest}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="p-4 bg-white/60 rounded-2xl border border-slate-200 text-xs leading-relaxed">
-                    <p className="mb-2">
-                      <strong>Avis aux candidats sur mobile :</strong> Votre navigation est surveillée.
-                      Un changement d&apos;onglet ou de fenêtre peut être détecté comme une tentative de fraude.
-                    </p>
-                    <p>Tout événement suspect est enregistré nominativement. Restez concentré jusqu&apos;à la fin.</p>
-                  </div>
-                </div>
-              </AlertDescription>
-            </Alert>
-          </div>
-
-          <div className="flex flex-col items-center justify-center gap-6 py-8 border-t border-slate-100">
-            <label className="flex items-start gap-3 cursor-pointer group max-w-lg px-4">
+          <div className="mt-9 flex flex-col items-center gap-5 border-t border-brand-line pt-8">
+            <div className="flex w-full max-w-xl items-start gap-3">
               <input
+                id="exam-rules"
                 type="checkbox"
                 checked={agreedToRules}
-                onChange={(e) => onAgreedChange(e.target.checked)}
-                className="mt-1 w-5 h-5 rounded border-slate-300 text-red-600 focus:ring-red-500 transition-all cursor-pointer"
+                onChange={(event) => onAgreedChange(event.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-brand-line text-brand accent-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               />
-              <span className="text-sm font-bold text-slate-700 group-hover:text-red-700 transition-colors">
-                Je déclare avoir lu les règles et je m&apos;engage sur l&apos;honneur à respecter la charte
-                d&apos;intégrité de la FSA.
-              </span>
-            </label>
-
+              <label htmlFor="exam-rules" className="text-sm font-semibold leading-relaxed text-brand-ink">
+                Je déclare avoir lu ces instructions et je m&apos;engage à respecter le règlement de l&apos;épreuve.
+              </label>
+            </div>
             <Button
               onClick={onStart}
               size="lg"
               disabled={!agreedToRules}
               className={cn(
-                "h-14 gap-3 rounded-2xl px-8 text-base font-bold transition-all duration-300 sm:px-12 sm:text-lg",
+                "h-14 gap-3 rounded-xl px-8 text-base font-bold transition-colors sm:px-12",
                 agreedToRules
-                  ? "bg-brand text-white shadow-sm active:scale-95"
-                  : "bg-slate-200 text-slate-400 grayscale cursor-not-allowed",
+                  ? "bg-brand text-white hover:bg-brand-dark"
+                  : "cursor-not-allowed bg-slate-200 text-slate-500",
               )}
             >
-              <CheckCircle className="w-6 h-6" />
-              Démarrer mon examen
+              Démarrer l&apos;épreuve
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
         </Card>

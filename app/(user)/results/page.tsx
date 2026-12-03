@@ -33,6 +33,13 @@ interface ExamResult {
   scorePart1: number | null;
   scorePart2: number | null;
   scorePart3: number | null;
+  partScores?: Array<{
+    order: number;
+    title: string;
+    type: string;
+    points: number;
+    score: number | null;
+  }>;
   internshipScore?: number | null;
   finalScore?: number | null;
   totalScore: number | null;
@@ -211,7 +218,13 @@ export default function UserResultsPage() {
                   score: number | null;
                   max: number;
                 }> = gradesVisible
-                  ? [
+                  ? result.partScores && result.partScores.length > 0
+                    ? result.partScores.map((part) => ({
+                        label: `Partie ${part.order} — ${part.title}`,
+                        score: part.score,
+                        max: part.points,
+                      }))
+                    : [
                       {
                         label: "Partie 1",
                         score: result.scorePart1,

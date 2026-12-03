@@ -57,11 +57,16 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
     type: initialData?.type || "OFFICIAL",
   });
 
+  // Le nombre de parties est variable (ex. épreuve Tilapia : 4 parties OPEN).
+  // Le stepper et la validation suivent LES parties réelles, pas un plateau
+  // figé à 3 — sinon la partie D n'est ni visible ni validable.
+  const partCount = formData.parts.length;
   const steps = [
     { label: "Informations", icon: Layout },
-    { label: "Partie 1: QCM", icon: ListTodo },
-    { label: "Partie 2: Ouverte", icon: MessageSquare },
-    { label: "Partie 3: Cas", icon: BookOpen },
+    ...formData.parts.map((part, index) => ({
+      label: `Partie ${index + 1}: ${part.title}`,
+      icon: part.type === "QCM" ? ListTodo : part.type === "CASE_STUDY" ? BookOpen : MessageSquare,
+    })),
     { label: "Récapitulatif", icon: Save },
   ];
 
@@ -135,7 +140,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
       if (scheduleInvalid) return scheduleErrorMessage;
     }
 
-    if (stepToValidate >= 1 && stepToValidate <= 3) {
+    if (stepToValidate >= 1 && stepToValidate <= partCount) {
       const part = formData.parts[stepToValidate - 1];
       if (!part) return "Cette partie est introuvable.";
       if (part.duration <= 0) return `La durée de « ${part.title} » doit être supérieure à zéro.`;
@@ -205,7 +210,8 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
   };
 
   const handleSubmit = async () => {
-    for (let index = 0; index < 4; index++) {
+    // 0 = étape « Informations » (titre, formation, planning), puis les parties.
+    for (let index = 0; index <= partCount; index++) {
       const error = validateStep(index);
       if (error) {
         setStepError(error);
@@ -383,14 +389,14 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
           <StepGeneral formData={formData} updateFormData={updateFormData} />
         )}
 
-        {step >= 1 && step <= 3 && (
+        {step >= 1 && step <= partCount && (
           <StepPartBuilder
             part={formData.parts[step - 1]}
             onUpdatePart={(updates) => updatePart(step - 1, updates)}
           />
         )}
 
-        {step === 4 && (
+        {step === partCount + 1 && (
           <StepSummary
             formData={formData}
             saving={saving}
@@ -399,7 +405,7 @@ export function ExamForm({ initialData }: { initialData?: Partial<ExamFormData> 
         )}
 
         {/* Navigation Buttons */}
-        {step < 4 && (
+        {step < partCount + 1 && (
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-8 border-t mt-8 bg-white dark:bg-slate-900 sticky bottom-0 pb-[env(safe-area-inset-bottom)]">
             <Button
               variant="ghost"

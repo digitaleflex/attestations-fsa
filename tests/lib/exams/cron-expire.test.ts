@@ -82,6 +82,18 @@ describe("cron-expire — expireDueSessions", () => {
     );
   });
 
+  it("respecte la grâce de soumission : n'expire pas dans les 60 s suivant expiresAt", async () => {
+    db.examSessionFindMany.mockResolvedValue([] as never);
+    await expireDueSessions(new Date("2026-10-07T12:00:00Z"));
+    expect(db.examSessionFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          expiresAt: { lt: new Date("2026-10-07T11:59:00.000Z") },
+        }),
+      }),
+    );
+  });
+
   it("journalise chaque expiration dans AuditLog", async () => {
     db.examSessionFindMany.mockResolvedValue([
       { id: "s1", status: "IN_PROGRESS", expiresAt: new Date("2026-10-07T11:00:00Z") },

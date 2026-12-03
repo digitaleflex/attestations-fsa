@@ -8,6 +8,10 @@ import {
   computeFinalScore,
   isPassed,
   resolveMention,
+  readPartScores,
+  withPartScores,
+  aggregatePartScores,
+  validatePartScores,
 } from "./scoring";
 
 describe("scoring.round2", () => {
@@ -149,5 +153,49 @@ describe("scoring.resolveMention", () => {
   it("< 65 → PASSABLE", () => {
     expect(resolveMention(64.9)).toBe("PASSABLE");
     expect(resolveMention(0)).toBe("PASSABLE");
+  });
+});
+
+describe("scoring — notes par partie réelle (A–D)", () => {
+  const parts = [
+    { order: 1, type: "OPEN", points: 6, title: "A" },
+    { order: 2, type: "OPEN", points: 6, title: "B" },
+    { order: 3, type: "OPEN", points: 5, title: "C" },
+    { order: 4, type: "OPEN", points: 3, title: "D" },
+  ];
+
+  it("lit/écrit _partScores sans toucher aux autres clés de answers", () => {
+    const answers = withPartScores({ "question-1": "réponse" }, { "1": 5, "2": 4 });
+    expect(answers).toEqual({
+      "question-1": "réponse",
+      _partScores: { "1": 5, "2": 4 },
+    });
+    expect(readPartScores(answers)).toEqual({ "1": 5, "2": 4 });
+    expect(readPartScores({})).toBeNull();
+    expect(readPartScores({ _partScores: { "1": "5" } })).toBeNull();
+  });
+
+  it("agrège les 4 parties OPEN dans part2 (et laisse part1/part3 nulles)", () => {
+    expect(aggregatePartScores(parts, { "1": 5, "2": 4, "3": 3, "4": 2 })).toEqual({
+      part1: null,
+      part2: 14,
+      part3: null,
+    });
+  });
+
+  it("borne chaque note au barème de sa partie", () => {
+    expect(validatePartScores(parts, { "2": 6 })).toBeNull();
+    expect(validatePartScores(parts, { "2": 7 })).toMatch(/ne peut pas dépasser 6/);
+    expect(validatePartScores(parts, { "9": 1 })).toMatch(/Partie 9 inconnue/);
+  });
+
+  it("un ordre dupliqué ne compte pas deux fois la même note", () => {
+    const broken = [...parts, { order: 1, type: "OPEN", points: 6, title: "A bis" }];
+    expect(validatePartScores(broken, { "1": 5 })).toMatch(/dupliqué/);
+    expect(aggregatePartScores(broken, { "1": 5 })).toEqual({
+      part1: null,
+      part2: 5,
+      part3: null,
+    });
   });
 });

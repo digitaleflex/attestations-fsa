@@ -133,6 +133,7 @@ export async function GET(request: Request) {
                 part2Enabled: true,
                 part3Enabled: true,
                 passingScore: true,
+                showResults: true,
                 duration: true,
                 part1Questions: true,
                 part2Questions: true,
@@ -185,6 +186,9 @@ export async function GET(request: Request) {
           : computeFinalScore(sub.totalScore, maxScore)
         : null;
       const passingScore = exam.passingScore ?? 65;
+      // `showResults=false` : le statut reste visible, pas la note ni la
+      // réussite (cohérent avec /api/user/results et results/[id]).
+      const gradesVisible = exam.showResults !== false;
 
       return {
         id: sub.examId,
@@ -192,12 +196,13 @@ export async function GET(request: Request) {
         examName: exam.title || exam.name,
         examDescription: opened ? exam.description : null,
         status: displayStatus(sub.status),
-        score: sub.totalScore,
+        score: gradesVisible ? sub.totalScore : null,
         maxScore: opened ? maxScore : null,
-        finalScore,
+        finalScore: gradesVisible ? finalScore : null,
         passingScore: opened ? (exam.passingScore ?? 65) : null,
-        passed:
-          isDone && finalScore !== null && isPassed(finalScore, passingScore),
+        passed: gradesVisible
+          ? isDone && finalScore !== null && isPassed(finalScore, passingScore)
+          : null,
         startedAt: sub.submittedAt,
         completedAt: sub.submittedAt,
         duration: opened ? `${Math.round(exam.duration / 60)} minutes` : null,

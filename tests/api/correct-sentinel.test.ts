@@ -261,6 +261,25 @@ describe("POST /api/admin/submissions/[id]/correct — transitions et barème (#
     );
   });
 
+  it("persiste les observations de correction (lisibles après rechargement)", async () => {
+    db.sessionFindUnique.mockResolvedValue(makeSubmission());
+
+    const res = await callCorrect({
+      part1Score: 60,
+      part2Score: 20,
+      part3Score: 20,
+      observations: "Copie relue — calcul IC à vérifier",
+    });
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          observations: "Copie relue — calcul IC à vérifier",
+        }),
+      }),
+    );
+  });
+
   it("autorise la re-correction partielle d'une session déjà GRADED (sans null)", async () => {
     db.sessionFindUnique.mockResolvedValue(
       makeSubmission({
@@ -341,5 +360,197 @@ describe("POST /api/admin/submissions/[id]/correct — Partie 1 manuelle (auto d
     const res = await callCorrect({ part1Score: 999 });
     expect(res.status).toBe(400);
     expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/admin/submissions/[id]/correct — parties désactivées corrigeables", () => {
+  // Examen BLANC sans QCM ni étude de cas : la config désactive P1/P3, mais
+  // l'admin doit pouvoir donner une note à chaque partie de l'épreuve.
+  const sansQcm = {
+    id: "exam-blanc",
+    title: "Blanc piscicole",
+    type: "MOCK",
+    part1Enabled: false,
+    part1AutoGrade: true,
+    part2Enabled: true,
+    part3Enabled: false,
+    internshipEnabled: false,
+    part1Points: 0,
+    part2Points: 20,
+    part3Points: 0,
+    passingScore: 70,
+  };
+  const submission = () =>
+    makeSubmission({
+      exam: sansQcm,
+      scorePart1: 0,
+      scorePart2: null,
+      scorePart3: null,
+      answers: {
+        _customBareme: {
+          version: 1,
+          maxPart1: 0,
+          maxPart2: 20,
+          maxPart3: 0,
+          totalMax: 20,
+        },
+      },
+    });
+
+  it("enregistre les notes des trois parties même désactivées (observations null accepté)", async () => {
+    db.sessionFindUnique.mockResolvedValue(submission());
+
+    const res = await callCorrect({
+      part1Score: 5,
+      part2Score: 20,
+      part3Score: 3,
+      observations: null,
+    });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scorePart1: 5,
+          scorePart2: 20,
+          scorePart3: 3,
+          totalScore: 28,
+          finalScore: 100,
+        }),
+      }),
+    );
+    // Le barème reste 20 : les points hors barème ne le gonflent pas.
+    expect(json.submission.maxScore).toBe(20);
+  });
+
+  it("laisse les parties sans barème facultatives (seule P2 est exigée)", async () => {
+    db.sessionFindUnique.mockResolvedValue(submission());
+
+    const res = await callCorrect({ part2Score: 15 });
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ scorePart1: 0, scorePart3: 0 }),
+      }),
+    );
+  });
+});
+
+describe("POST /api/admin/submissions/[id]/correct — notes par partie réelle (A–D)", () => {
+  const parts = [
+    { id: "pA", order: 1, type: "OPEN", points: 6, title: "Partie A : État actuel de l'étang" },
+    { id: "pB", order: 2, type: "OPEN", points: 6, title: "Partie B : Planification" },
+    { id: "pC", order: 3, type: "OPEN", points: 5, title: "Partie C : Bilan" },
+    { id: "pD", order: 4, type: "OPEN", points: 3, title: "Partie D : Récolte" },
+  ];
+  const tilapiaExam = {
+    id: "exam-tilapia",
+    title: "Épreuve de gestion piscicole",
+    type: "OFFICIAL",
+    showResults: false,
+    part1Enabled: false,
+    part1AutoGrade: true,
+    part2Enabled: true,
+    part3Enabled: false,
+    internshipEnabled: false,
+    part1Points: 0,
+    part2Points: 20,
+    part3Points: 0,
+    parts,
+    passingScore: 70,
+  };
+  const tSubmission = (overrides: Record<string, unknown> = {}) =>
+    makeSubmission({
+      exam: tilapiaExam,
+      scorePart1: 0,
+      scorePart2: null,
+      scorePart3: null,
+      answers: {
+        _customBareme: { version: 1, maxPart1: 0, maxPart2: 20, maxPart3: 0, totalMax: 20 },
+      },
+      ...overrides,
+    });
+
+  it("agrège A+B+C+D dans scorePart2, persiste les notes et calcule 14/20 = 70%", async () => {
+    db.sessionFindUnique.mockResolvedValue(tSubmission());
+
+    const res = await callCorrect({
+      partScores: { "1": 5, "2": 4, "3": 3, "4": 2 },
+    });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scorePart1: 0,
+          scorePart2: 14,
+          scorePart3: 0,
+          totalScore: 14,
+          finalScore: 70,
+          answers: expect.objectContaining({
+            _partScores: { "1": 5, "2": 4, "3": 3, "4": 2 },
+          }),
+        }),
+      }),
+    );
+    expect(json.submission.partScores).toEqual({ "1": 5, "2": 4, "3": 3, "4": 2 });
+  });
+
+  it("400 si une note dépasse le barème de sa partie (ex. 7/6 en B)", async () => {
+    db.sessionFindUnique.mockResolvedValue(tSubmission());
+    const res = await callCorrect({
+      partScores: { "1": 5, "2": 7, "3": 3, "4": 2 },
+    });
+    expect(res.status).toBe(400);
+    expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("400 en première correction si une partie porteuse de points n'est pas notée", async () => {
+    db.sessionFindUnique.mockResolvedValue(tSubmission());
+    const res = await callCorrect({ partScores: { "1": 5, "2": 4, "3": 3 } });
+    const json = await res.json();
+    expect(res.status).toBe(400);
+    expect(json.error).toMatch(/Partie 4 non corrigée/);
+  });
+
+  it("re-correction partielle : les notes absentes sont reprises du stockage", async () => {
+    db.sessionFindUnique.mockResolvedValue(
+      tSubmission({
+        status: "GRADED",
+        scorePart2: 14,
+        answers: {
+          _customBareme: { version: 1, maxPart1: 0, maxPart2: 20, maxPart3: 0, totalMax: 20 },
+          _partScores: { "1": 5, "2": 4, "3": 3, "4": 2 },
+        },
+      }),
+    );
+    const res = await callCorrect({ partScores: { "2": 6 } });
+    expect(res.status).toBe(200);
+    expect(db.sessionUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scorePart2: 16, // 5 + 6 + 3 + 2
+          answers: expect.objectContaining({
+            _partScores: { "1": 5, "2": 6, "3": 3, "4": 2 },
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("n'envoie ni e-mail ni note dans la notification quand showResults=false", async () => {
+    db.sessionFindUnique.mockResolvedValue(tSubmission());
+    const res = await callCorrect({
+      partScores: { "1": 5, "2": 4, "3": 3, "4": 2 },
+    });
+    expect(res.status).toBe(200);
+    expect(deps.sendExamResults).not.toHaveBeenCalled();
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.not.stringContaining("70"),
+      }),
+    );
   });
 });

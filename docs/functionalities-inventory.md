@@ -67,7 +67,7 @@ Niveaux :
 | EXA-01 | Création/édition d’un examen | Admin | Livrée | — | tests builder |
 | EXA-03 | Sauvegarde de brouillon | Candidat | Livrée | — | tests draft |
 | EXA-12 | Détection anti-triche réelle | Candidat | Absente | — | #277, `useExamMonitoring` absent |
-| EXA-14 | Correction manuelle parties 2/3 | Admin | Livrée | EXA-05 | tests correction |
+| EXA-14 | Correction manuelle parties 1/2/3 (note pré-remplie si auto-corrigée) | Admin | Livrée | EXA-05 | tests correction |
 | ATT-01 | Création manuelle d’attestation | Admin | Livrée | SEC-05 | tests création |
 | ATT-07 | Claim d’attestation par code | Candidat | Partielle | SEC-04 | #303 |
 | ATT-08 | Rescellement d’une correction approuvée | Admin | Livrée | ATT-04 | tests reseal |

@@ -7,6 +7,7 @@ import {
   resolveExamMax,
   computeFinalScore,
   isPassed,
+  readPartScores,
 } from "@/lib/exams/scoring";
 
 interface CustomBareme {
@@ -26,6 +27,14 @@ interface ExamResult {
   scorePart1: number | null;
   scorePart2: number | null;
   scorePart3: number | null;
+  /** Notes détaillées par partie réelle ; vide si showResults=false. */
+  partScores: Array<{
+    order: number;
+    title: string;
+    type: string;
+    points: number;
+    score: number | null;
+  }>;
   totalScore: number | null;
   maxScore: number;
   scorePercent: number | null;
@@ -81,6 +90,10 @@ export async function GET(request: Request) {
             part3Enabled: true,
             internshipEnabled: true,
             showResults: true,
+            parts: {
+              select: { id: true, order: true, title: true, type: true, points: true },
+              orderBy: { order: "asc" as const },
+            },
           },
         },
       },
@@ -91,6 +104,7 @@ export async function GET(request: Request) {
       // Barème personnalisé éventuel stocké au niveau de la session
       const answers = sub.answers as { _customBareme?: CustomBareme } | null;
       const customBareme = answers?._customBareme ?? null;
+      const storedPartScores = readPartScores(sub.answers);
 
       const maxPart1 = customBareme?.maxPart1 ?? sub.exam?.part1Points ?? 20;
       const maxPart2 = customBareme?.maxPart2 ?? sub.exam?.part2Points ?? 40;
@@ -124,11 +138,12 @@ export async function GET(request: Request) {
         finalScore,
         showResults,
         gradesVisible,
+        storedPartScores,
       };
     });
 
     const results: ExamResult[] = scored.map((entry) => {
-      const { sub, isDone, finalScore, gradesVisible, showResults } = entry;
+      const { sub, isDone, finalScore, gradesVisible, showResults, storedPartScores } = entry;
       const passingScore = sub.exam?.passingScore ?? 65;
 
       return {
@@ -142,6 +157,15 @@ export async function GET(request: Request) {
         scorePart1: gradesVisible ? sub.scorePart1 : null,
         scorePart2: gradesVisible ? sub.scorePart2 : null,
         scorePart3: gradesVisible ? sub.scorePart3 : null,
+        partScores: gradesVisible
+          ? (sub.exam?.parts ?? []).map((part) => ({
+              order: part.order,
+              title: part.title,
+              type: part.type,
+              points: part.points,
+              score: storedPartScores?.[String(part.order)] ?? null,
+            }))
+          : [],
         internshipScore: gradesVisible && sub.exam?.internshipEnabled ? sub.internshipScore : null,
         finalScore: gradesVisible ? finalScore : null,
         totalScore: gradesVisible ? sub.totalScore : null,
@@ -160,29 +184,33 @@ export async function GET(request: Request) {
     });
 
     const corrected = scored.filter((entry) => entry.isDone);
+    // Les statistiques ne doivent pas révéler ce que les lignes masquent :
+    // un examen `showResults=false` entre dans `correctedExams` (statut public)
+    // mais pas dans les comptages/notes de réussite.
+    const withGrades = corrected.filter((entry) => entry.showResults);
     const stats = {
       totalExams: results.length,
       correctedExams: corrected.length,
-      passedExams: corrected.filter((entry) =>
+      passedExams: withGrades.filter((entry) =>
         isPassed(entry.finalScore ?? 0, entry.sub.exam?.passingScore),
       ).length,
-      failedExams: corrected.filter(
+      failedExams: withGrades.filter(
         (entry) =>
           !isPassed(entry.finalScore ?? 0, entry.sub.exam?.passingScore),
       ).length,
       pendingReview: results.filter((r) => r.status === "PENDING_REVIEW").length,
       averageScore:
-        corrected.length > 0
+        withGrades.length > 0
           ? Math.round(
-              corrected.reduce(
+              withGrades.reduce(
                 (sum, entry) => sum + (entry.finalScore ?? 0),
                 0,
-              ) / corrected.length,
+              ) / withGrades.length,
             )
           : 0,
       bestScore:
-        corrected.length > 0
-          ? Math.max(...corrected.map((entry) => entry.finalScore ?? 0))
+        withGrades.length > 0
+          ? Math.max(...withGrades.map((entry) => entry.finalScore ?? 0))
           : 0,
     };
 

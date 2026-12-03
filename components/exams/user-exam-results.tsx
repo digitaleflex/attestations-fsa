@@ -21,6 +21,7 @@ type AdminExam = {
   part3Enabled: boolean;
   passingScore: number;
   showResults: boolean;
+  parts?: Array<{ order: number; title: string; type: string; points: number }>;
 };
 
 type Submission = {
@@ -37,6 +38,13 @@ type Submission = {
   passed: boolean;
   completed: boolean;
   pendingReview: boolean;
+  partScores?: Array<{
+    order: number;
+    title: string;
+    type: string;
+    points: number;
+    score: number | null;
+  }>;
   submittedAt: string;
   exam: AdminExam;
 };
@@ -64,12 +72,13 @@ export function UserExamResults({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [gradingId, setGradingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [gradingData, setGradingData] = useState({
-    p1: 0,
-    p2: 0,
-    p3: 0,
-    internship: 0,
-  });
+  const [gradingData, setGradingData] = useState<{
+    parts: Record<string, number>;
+    p1: number;
+    p2: number;
+    p3: number;
+    internship: number;
+  }>({ parts: {}, p1: 0, p2: 0, p3: 0, internship: 0 });
 
   const loadSubmissions = useCallback(async () => {
     try {
@@ -95,7 +104,12 @@ export function UserExamResults({ userId }: { userId: string }) {
 
   const handleStartGrading = (s: Submission) => {
     setGradingId(s.id);
+    const byPart: Record<string, number> = {};
+    for (const part of s.partScores ?? []) {
+      byPart[String(part.order)] = part.score ?? 0;
+    }
     setGradingData({
+      parts: byPart,
       p1: s.scorePart1 ?? 0,
       p2: s.scorePart2 ?? 0,
       p3: s.scorePart3 ?? 0,
@@ -103,19 +117,26 @@ export function UserExamResults({ userId }: { userId: string }) {
     });
   };
 
-  const handleSaveGrade = async (id: string) => {
+  const handleSaveGrade = async (id: string, submission: Submission) => {
     setSavingId(id);
     try {
       const payload = await apiFetch<Partial<CorrectResponse>>(
         `/api/admin/submissions/${id}/correct`,
         {
           method: "POST",
-          body: JSON.stringify({
-            part1Score: gradingData.p1,
-            part2Score: gradingData.p2,
-            part3Score: gradingData.p3,
-            internshipScore: gradingData.internship,
-          }),
+          body: JSON.stringify(
+            (submission.partScores?.length ?? 0) > 0
+              ? {
+                  partScores: gradingData.parts,
+                  internshipScore: gradingData.internship,
+                }
+              : {
+                  part1Score: gradingData.p1,
+                  part2Score: gradingData.p2,
+                  part3Score: gradingData.p3,
+                  internshipScore: gradingData.internship,
+                },
+          ),
         },
         false,
       );
@@ -169,11 +190,17 @@ export function UserExamResults({ userId }: { userId: string }) {
           const mP1 = s.exam?.part1Points ?? 20;
           const mP2 = s.exam?.part2Points ?? 40;
           const mP3 = s.exam?.part3Points ?? 40;
-          const columnCount = 1 + (part2Enabled ? 1 : 0) + (part3Enabled ? 1 : 0);
+          const realParts = s.partScores ?? [];
+          const columnCount =
+            realParts.length > 0
+              ? realParts.length
+              : 1 + (part2Enabled ? 1 : 0) + (part3Enabled ? 1 : 0);
           const liveTotal =
-            (gradingData.p1 || 0) +
-            (part2Enabled ? gradingData.p2 || 0 : 0) +
-            (part3Enabled ? gradingData.p3 || 0 : 0);
+            realParts.length > 0
+              ? Object.values(gradingData.parts).reduce((sum, value) => sum + (value || 0), 0)
+              : (gradingData.p1 || 0) +
+                (part2Enabled ? gradingData.p2 || 0 : 0) +
+                (part3Enabled ? gradingData.p3 || 0 : 0);
 
           return (
             <Card
@@ -210,6 +237,41 @@ export function UserExamResults({ userId }: { userId: string }) {
                     gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
                   }}
                 >
+                  {realParts.length > 0 ? (
+                    realParts.map((part) => {
+                      const key = String(part.order);
+                      return (
+                        <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center" key={key}>
+                          <p className="text-xs text-slate-400 font-bold">
+                            Partie {part.order} — {part.title}
+                          </p>
+                          {isGrading ? (
+                            <Input
+                              type="number"
+                              min={0}
+                              max={part.points}
+                              value={gradingData.parts[key] ?? 0}
+                              onChange={(e) =>
+                                setGradingData({
+                                  ...gradingData,
+                                  parts: {
+                                    ...gradingData.parts,
+                                    [key]: parseFloat(e.target.value) || 0,
+                                  },
+                                })
+                              }
+                              className="h-7 text-center font-bold text-sm mt-1"
+                            />
+                          ) : (
+                            <p className="font-bold text-slate-700 dark:text-slate-200">
+                              {part.score ?? 0}/{part.points}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <>
                   <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 text-center">
                     <p className="text-xs text-slate-400 font-bold">
                       Partie 1 (QCM)
@@ -288,6 +350,8 @@ export function UserExamResults({ userId }: { userId: string }) {
                       )}
                     </div>
                   )}
+                    </>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between border-t pt-3 bg-slate-50 dark:bg-slate-800 group-hover:bg-slate-100 transition-colors">
@@ -308,7 +372,7 @@ export function UserExamResults({ userId }: { userId: string }) {
                     <Button
                       size="sm"
                       className="h-8 gap-2"
-                      onClick={() => handleSaveGrade(s.id)}
+                      onClick={() => handleSaveGrade(s.id, s)}
                       disabled={savingId === s.id}
                     >
                       {savingId === s.id ? (

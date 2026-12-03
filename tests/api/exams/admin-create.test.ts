@@ -25,7 +25,10 @@ vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
 import { POST } from "../../../app/api/admin/exams/route";
 
-function callCreate(passingScore?: number) {
+function callCreate(
+  passingScore?: number,
+  extra: Record<string, unknown> = {},
+) {
   const body: Record<string, unknown> = {
     name: "Examen test",
     formationId: "formation-1",
@@ -52,6 +55,7 @@ function callCreate(passingScore?: number) {
     ],
   };
   if (passingScore !== undefined) body.passingScore = passingScore;
+  Object.assign(body, extra);
   const request = new Request("http://localhost/api/admin/exams", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -107,5 +111,33 @@ describe("POST /api/admin/exams — passingScore (#123)", () => {
         data: expect.objectContaining({ passingScore: 70 }),
       }),
     );
+  });
+});
+
+describe("POST /api/admin/exams — opensOn (journée d'ouverture)", () => {
+  it("persiste opensOn au lieu de le supprimer silencieusement", async () => {
+    const res = await callCreate(undefined, {
+      status: "SCHEDULED",
+      scheduledAt: "2026-12-05T15:30:00.000Z",
+      opensOn: "2026-12-04T23:00:00.000Z",
+    });
+    expect(res.status).toBe(201);
+    expect(db.examCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "SCHEDULED",
+          scheduledAt: new Date("2026-12-05T15:30:00.000Z"),
+          opensOn: new Date("2026-12-04T23:00:00.000Z"),
+        }),
+      }),
+    );
+  });
+
+  it("400 sur une date d'ouverture illisible", async () => {
+    const res = await callCreate(undefined, { opensOn: "pas-une-date" });
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.code).toBe("INVALID_OPENS_ON");
+    expect(db.examCreate).not.toHaveBeenCalled();
   });
 });

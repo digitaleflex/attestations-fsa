@@ -16,6 +16,14 @@
 /** Fuseau applicatif par défaut (surchargeable via `APP_TIMEZONE`). */
 export const DEFAULT_APP_TIMEZONE = "Africa/Porto-Novo";
 
+/**
+ * Tolérance commune entre la soumission et l'expiration automatique.
+ * Le candidat peut encore soumettre `SUBMIT_GRACE_MS` après `expiresAt` ;
+ * le cron ne doit donc pas basculer la session en EXPIRED pendant cette
+ * fenêtre, sinon le submit légitime est refusé en 409.
+ */
+export const SUBMIT_GRACE_MS = 60_000;
+
 export function isValidTimeZone(tz: string): boolean {
   if (!tz) return false;
   try {

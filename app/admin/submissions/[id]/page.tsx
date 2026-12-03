@@ -138,6 +138,8 @@ export default function AdminSubmissionDetailPage() {
   const [part1Score, setPart1Score] = useState("");
   const [part2Score, setPart2Score] = useState("");
   const [part3Score, setPart3Score] = useState("");
+  // Notes par partie RÉELLE (A, B, C, D…), clé = `order` de l'ExamPart.
+  const [partScores, setPartScores] = useState<Record<string, string>>({});
   const [internshipScore, setInternshipScore] = useState("0");
   const [observations, setObservations] = useState("");
 
@@ -145,6 +147,23 @@ export default function AdminSubmissionDetailPage() {
     setPart1Score(data.scorePart1 == null ? "" : String(data.scorePart1));
     setPart2Score(data.scorePart2 == null ? "" : String(data.scorePart2));
     setPart3Score(data.scorePart3 == null ? "" : String(data.scorePart3));
+    const stored =
+      data.answers && typeof data.answers === "object"
+        ? (data.answers as { _partScores?: Record<string, number> })._partScores
+        : undefined;
+    const qcmParts = (data.exam.parts ?? []).filter((p) => p.type === "QCM");
+    const next: Record<string, string> = {};
+    for (const part of data.exam.parts ?? []) {
+      const key = String(part.order);
+      const saved = stored?.[key];
+      next[key] =
+        saved !== undefined
+          ? String(saved)
+          : part.type === "QCM" && qcmParts.length === 1 && data.scorePart1 != null
+            ? String(data.scorePart1)
+            : "";
+    }
+    setPartScores(next);
     setInternshipScore(String(data.internshipScore ?? 0));
     setObservations(data.observations ?? "");
   }, []);
@@ -173,22 +192,25 @@ export default function AdminSubmissionDetailPage() {
     if (!id || !submission) return;
     setSaving(true);
     try {
-      const payload: Record<string, number | null | string> = {
+      const payload: Record<string, unknown> = {
         observations: observations || null,
       };
       if (submission.exam.internshipEnabled) {
         payload.internshipScore = Number(internshipScore) || 0;
       }
-      // Partie 1 : lecture seule en correction auto, saisissable quand
-      // l'auto est désactivée pour l'examen (`part1AutoGrade: false`).
-      if (submission.exam.part1AutoGrade === false) {
-        payload.part1Score = part1Score === "" ? null : Number(part1Score);
-      }
-      if (submission.exam.part2Enabled) {
-        payload.part2Score = part2Score === "" ? null : Number(part2Score);
-      }
-      if (submission.exam.part3Enabled) {
-        payload.part3Score = part3Score === "" ? null : Number(part3Score);
+      if (submission.exam.parts.length > 0) {
+        // Examen à parties réelles (A–D) : on envoie une note PAR PARTIE.
+        // L'API agrège par type dans scorePart1/2/3 (rétrocompatibilité).
+        const byPart: Record<string, number> = {};
+        for (const [order, value] of Object.entries(partScores)) {
+          if (value !== "") byPart[order] = Number(value);
+        }
+        if (Object.keys(byPart).length > 0) payload.partScores = byPart;
+      } else {
+        // Examen legacy sans ExamPart : champs Partie 1/2/3.
+        if (part1Score !== "") payload.part1Score = Number(part1Score);
+        if (part2Score !== "") payload.part2Score = Number(part2Score);
+        if (part3Score !== "") payload.part3Score = Number(part3Score);
       }
 
       const data = await apiFetch<CorrectResponse>(
@@ -243,11 +265,29 @@ export default function AdminSubmissionDetailPage() {
   }
 
   const { exam, candidate } = submission;
+  // Le barème réel de chaque partie peut venir des ExamPart (somme) plutôt que
+  // du champ récapitulatif (exams legacy / multi-parties). Une partie sans
+  // barème reste saisissable manuellement : pas de `max=0` bloquant.
+  const partMax = (type: string, fallback: number) => {
+    const fromParts = exam.parts
+      .filter((part) => part.type === type)
+      .reduce((sum, part) => sum + (part.points || 0), 0);
+    return fromParts > 0 ? fromParts : fallback;
+  };
+  const part1Max = partMax("QCM", exam.part1Points);
+  const part2Max = partMax("OPEN", exam.part2Points);
+  const part3Max = partMax("CASE_STUDY", exam.part3Points);
+  const partHint = (max: number) =>
+    max > 0 ? `Max ${max} pts` : "Sans barème défini — note libre";
   const maxScore =
     (exam.part1Enabled ? exam.part1Points : 0) +
       (exam.part2Enabled ? exam.part2Points : 0) +
       (exam.part3Enabled ? exam.part3Points : 0) || exam.totalPoints || 100;
   const answers = submission.answers ?? {};
+  const storedPartScores =
+    answers && typeof answers === "object"
+      ? (answers as { _partScores?: Record<string, number> })._partScores
+      : undefined;
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
@@ -306,42 +346,69 @@ export default function AdminSubmissionDetailPage() {
         <Card className="p-6 border-slate-100 dark:border-slate-800 shadow-sm lg:col-span-2">
           <h2 className="font-bold text-slate-900 dark:text-slate-100 mb-4">Scores par partie</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                Partie 1 (QCM)
-              </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {submission.scorePart1}
-                <span className="text-slate-500 dark:text-slate-400 text-sm">/{exam.part1Points}</span>
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {exam.part1AutoGrade === false ? "Correction manuelle" : "Correction automatique"}
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                Partie 2
-              </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {submission.scorePart2 == null ? "—" : submission.scorePart2}
-                <span className="text-slate-500 dark:text-slate-400 text-sm">/{exam.part2Points}</span>
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {exam.part2Enabled ? "Correction manuelle" : "Désactivée"}
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                Partie 3
-              </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {submission.scorePart3 == null ? "—" : submission.scorePart3}
-                <span className="text-slate-500 dark:text-slate-400 text-sm">/{exam.part3Points}</span>
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {exam.part3Enabled ? "Correction manuelle" : "Désactivée"}
-              </p>
-            </div>
+            {exam.parts.length > 0 ? (
+              exam.parts.map((part) => {
+                const key = String(part.order);
+                const saved = storedPartScores?.[key];
+                return (
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700" key={part.id || key}>
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+                      Partie {part.order} — {part.title}
+                    </p>
+                    <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                      {saved ?? "—"}
+                      <span className="text-slate-500 dark:text-slate-400 text-sm">/{part.points}</span>
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {part.type === "QCM" && exam.part1AutoGrade !== false
+                        ? "Correction automatique (modifiable)"
+                        : "Correction manuelle"}
+                    </p>
+                  </div>
+                );
+              })
+            ) : (
+              <>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    Partie 1 (QCM)
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {submission.scorePart1}
+                    <span className="text-slate-500 dark:text-slate-400 text-sm">/{part1Max}</span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {exam.part1AutoGrade === false
+                      ? "Correction manuelle"
+                      : "Correction automatique (modifiable)"}
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    Partie 2
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {submission.scorePart2 == null ? "—" : submission.scorePart2}
+                    <span className="text-slate-500 dark:text-slate-400 text-sm">/{part2Max}</span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Correction manuelle
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    Partie 3
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {submission.scorePart3 == null ? "—" : submission.scorePart3}
+                    <span className="text-slate-500 dark:text-slate-400 text-sm">/{part3Max}</span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Correction manuelle
+                  </p>
+                </div>
+              </>
+            )}
             {exam.internshipEnabled && (
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700">
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
@@ -365,70 +432,82 @@ export default function AdminSubmissionDetailPage() {
         <h2 className="font-bold text-slate-900 dark:text-slate-100 mb-6">Correction manuelle</h2>
         <form onSubmit={handleCorrect} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label className="text-slate-600 dark:text-slate-300 font-bold">
-                Partie 1 {exam.part1AutoGrade === false ? "(manuelle)" : "(lecture)"}
-              </Label>
-              {exam.part1AutoGrade === false ? (
-                <>
+            {exam.parts.length > 0 ? (
+              // Examen à parties réelles : une note par partie (A, B, C, D…),
+              // avec le libellé et le barème exacts de l'épreuve.
+              exam.parts.map((part) => {
+                const key = String(part.order);
+                return (
+                  <div className="space-y-2" key={part.id || key}>
+                    <Label className="text-slate-600 dark:text-slate-300 font-bold">
+                      Partie {part.order} — {part.title}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={part.points > 0 ? part.points : undefined}
+                      step="0.5"
+                      value={partScores[key] ?? ""}
+                      onChange={(e) =>
+                        setPartScores((prev) => ({ ...prev, [key]: e.target.value }))
+                      }
+                      className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                    />
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {partHint(part.points)} — {part.type}
+                    </p>
+                  </div>
+                );
+              })
+            ) : (
+              <>
+                {/* Examen legacy sans ExamPart : champs Partie 1/2/3. */}
+                <div className="space-y-2">
+                  <Label className="text-slate-600 dark:text-slate-300 font-bold">
+                    Partie 1 (saisie manuelle)
+                  </Label>
                   <Input
                     type="number"
                     min={0}
-                    max={exam.part1Points}
+                    max={part1Max > 0 ? part1Max : undefined}
                     step="0.5"
                     value={part1Score}
                     onChange={(e) => setPart1Score(e.target.value)}
                     className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                   />
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Max {exam.part1Points} pts — notée par vous (auto désactivée)
+                    {partHint(part1Max)} — note pré-remplie et modifiable
                   </p>
-                </>
-              ) : (
-                <>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-slate-600 dark:text-slate-300 font-bold">Partie 2</Label>
                   <Input
-                    value={submission.scorePart1}
-                    readOnly
-                    disabled
-                    className="h-11 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                    type="number"
+                    min={0}
+                    max={part2Max > 0 ? part2Max : undefined}
+                    step="0.5"
+                    value={part2Score}
+                    onChange={(e) => setPart2Score(e.target.value)}
+                    className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                   />
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Max {exam.part1Points} pts — corrigé automatiquement
-                  </p>
-                </>
-              )}
-            </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{partHint(part2Max)}</p>
+                </div>
 
-            {exam.part2Enabled && (
-              <div className="space-y-2">
-                <Label className="text-slate-600 dark:text-slate-300 font-bold">Partie 2</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={exam.part2Points}
-                  step="0.5"
-                  value={part2Score}
-                  onChange={(e) => setPart2Score(e.target.value)}
-                  className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                />
-                <p className="text-xs text-slate-500 dark:text-slate-400">Max {exam.part2Points} pts</p>
-              </div>
-            )}
-
-            {exam.part3Enabled && (
-              <div className="space-y-2">
-                <Label className="text-slate-600 dark:text-slate-300 font-bold">Partie 3</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={exam.part3Points}
-                  step="0.5"
-                  value={part3Score}
-                  onChange={(e) => setPart3Score(e.target.value)}
-                  className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                />
-                <p className="text-xs text-slate-500 dark:text-slate-400">Max {exam.part3Points} pts</p>
-              </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600 dark:text-slate-300 font-bold">Partie 3</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={part3Max > 0 ? part3Max : undefined}
+                    step="0.5"
+                    value={part3Score}
+                    onChange={(e) => setPart3Score(e.target.value)}
+                    className="h-11 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{partHint(part3Max)}</p>
+                </div>
+              </>
             )}
 
             {exam.internshipEnabled && (

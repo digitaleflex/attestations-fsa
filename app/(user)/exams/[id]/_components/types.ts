@@ -39,6 +39,8 @@ export interface ExamData {
   passingScore: number;
   randomizeQuestions: boolean;
   showResults: boolean;
+  part1AutoGrade?: boolean;
+  type?: string;
   status: string;
   totalPoints: number;
   parts: ExamPart[];

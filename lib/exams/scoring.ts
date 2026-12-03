@@ -179,6 +179,94 @@ export function withScoringSnapshot(
   return { ...answers, _customBareme: snapshot };
 }
 
+/**
+ * Notes manuelles par partie RÉELLE (ExamPart), clées par `order` : un examen
+ * peut avoir 4 parties OPEN (A–D) alors que le modèle ne conserve que 3
+ * colonnes `scorePartN`. Les notes par partie sont stockées dans `answers` et
+ * agrégées dans `scorePart1/2/3` par type pour rester rétrocompatibles.
+ */
+export interface ExamPartForScores {
+  id?: string;
+  order?: number | null;
+  type?: string | null;
+  points?: number | null;
+}
+
+export interface PartScoreAggregate {
+  part1: number | null;
+  part2: number | null;
+  part3: number | null;
+}
+
+/** Lit les notes par partie ; `null` si absentes ou structure invalide. */
+export function readPartScores(answers: unknown): Record<string, number> | null {
+  if (answers === null || typeof answers !== "object" || Array.isArray(answers)) {
+    return null;
+  }
+  const raw = (answers as Record<string, unknown>)._partScores;
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const scores: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+    scores[String(Number(key))] = round2(value);
+  }
+  return Object.keys(scores).length > 0 ? scores : null;
+}
+
+export function withPartScores(
+  answers: Record<string, unknown>,
+  scores: Record<string, number>,
+): Record<string, unknown> {
+  return { ...answers, _partScores: scores };
+}
+
+/** Vérifie clés (order existant) et bornes (points de la partie). */
+export function validatePartScores(
+  parts: ExamPartForScores[] | null | undefined,
+  scores: Record<string, number>,
+): string | null {
+  const partOrders = (parts ?? []).map((p) => p.order).filter((o): o is number => o != null);
+  const duplicate = partOrders.find((order, index) => partOrders.indexOf(order) !== index);
+  if (duplicate !== undefined) return `Ordre de partie dupliqué : ${duplicate}`;
+  for (const [key, score] of Object.entries(scores)) {
+    const order = Number(key);
+    if (!Number.isInteger(order) || String(order) !== key) {
+      return `Clé de partie invalide : ${key}`;
+    }
+    const part = (parts ?? []).find((p) => p.order === order);
+    if (!part) return `Partie ${order} inconnue pour cet examen`;
+    const max = part.points ?? 0;
+    if (score > max) return `La note de la partie ${order} ne peut pas dépasser ${max} pts`;
+  }
+  return null;
+}
+
+/** Agrège les notes par type dans les colonnes legacy scorePart1/2/3. */
+export function aggregatePartScores(
+  parts: ExamPartForScores[] | null | undefined,
+  scores: Record<string, number>,
+): PartScoreAggregate {
+  const sums = { part1: 0, part2: 0, part3: 0 };
+  const touched = { part1: false, part2: false, part3: false };
+  const seen = new Set<number>();
+  for (const part of parts ?? []) {
+    // Un ordre dupliqué (donnée mal formée) ne doit pas compter deux fois.
+    if (part.order != null && seen.has(part.order)) continue;
+    if (part.order != null) seen.add(part.order);
+    const score = scores[String(part.order ?? 0)];
+    if (score === undefined) continue;
+    const target =
+      part.type === "QCM" ? "part1" : part.type === "CASE_STUDY" ? "part3" : "part2";
+    sums[target] += score;
+    touched[target] = true;
+  }
+  return {
+    part1: touched.part1 ? round2(sums.part1) : null,
+    part2: touched.part2 ? round2(sums.part2) : null,
+    part3: touched.part3 ? round2(sums.part3) : null,
+  };
+}
+
 export interface CanonicalScoreResult {
   scorePart1: number;
   scorePart2: number | null;

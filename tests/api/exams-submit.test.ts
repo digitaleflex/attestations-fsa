@@ -722,6 +722,58 @@ describe("POST /api/exams/[id]/submit", () => {
       totalMax: 20,
     });
   });
+
+  it("showResults=false ne renvoie ni note ni pourcentage même en QCM auto-corrigé", async () => {
+    stubAuthorized();
+    const startedAt = new Date(Date.now() - 600_000);
+    db.sessionFindFirst
+      .mockResolvedValueOnce({
+        id: "session-1",
+        startedAt,
+        status: "IN_PROGRESS",
+        submittedAt: null,
+      } as never)
+      .mockResolvedValueOnce({
+        id: "session-1",
+        status: "GRADED",
+        scorePart1: 20,
+        totalScore: 20,
+        finalScore: 100,
+      } as never);
+    db.examPartFindFirst.mockResolvedValue({
+      questions: [
+        { id: "q1", options: [{ id: "o1", isCorrect: true }, { id: "o2", isCorrect: false }] },
+        { id: "q2", options: [{ id: "o3", isCorrect: false }, { id: "o4", isCorrect: true }] },
+      ],
+    } as never);
+    db.examFindUnique.mockResolvedValue({
+      status: "PUBLISHED",
+      scheduledAt: new Date(Date.now() - 60_000),
+      id: "exam-1",
+      part1Points: 20,
+      part2Points: 0,
+      part3Points: 0,
+      part1Enabled: true,
+      part2Enabled: false,
+      part3Enabled: false,
+      totalPoints: 20,
+      type: "OFFICIAL",
+      passingScore: 65,
+      showResults: false,
+      formationId: "formation-1",
+    } as never);
+    db.examPartFindMany.mockResolvedValue([{ order: 1, type: "QCM" }] as never);
+    db.sessionUpdateMany.mockResolvedValue({ count: 1 } as never);
+
+    const res = await callSubmit({ q1: "o1", q2: "o4" });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.status).toBe("GRADED");
+    expect(body.scorePart1).toBeNull();
+    expect(body.totalScore).toBeNull();
+    expect(body.finalScore).toBeNull();
+    expect(body.maxScore).toBe(20);
+  });
 });
 
 describe("POST /api/exams/[id]/submit — Partie 1 manuelle (auto désactivée)", () => {

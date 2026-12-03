@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
+import { SUBMIT_GRACE_MS } from "@/lib/exams/time";
 
 /**
  * Expiration des sessions d'examen (cron interne).
@@ -98,8 +99,11 @@ export type ExpireDueSessionsResult = {
 export async function expireDueSessions(
   now: Date = new Date(),
 ): Promise<ExpireDueSessionsResult> {
+  // Même tolérance que /submit : une session reste soumettable pendant
+  // SUBMIT_GRACE_MS après expiresAt, le cron ne la bascule donc qu'après.
+  const cutoff = new Date(now.getTime() - SUBMIT_GRACE_MS);
   const due = await prisma.examSession.findMany({
-    where: { status: "IN_PROGRESS", expiresAt: { lte: now } },
+    where: { status: "IN_PROGRESS", expiresAt: { lt: cutoff } },
     select: { id: true, status: true, expiresAt: true },
   });
 
@@ -113,7 +117,7 @@ export async function expireDueSessions(
     where: {
       id: { in: due.map((s) => s.id) },
       status: "IN_PROGRESS",
-      expiresAt: { lte: now },
+      expiresAt: { lt: cutoff },
     },
     data: { status: "EXPIRED" },
   });

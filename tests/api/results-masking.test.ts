@@ -82,6 +82,7 @@ describe("GET /api/user/results — masquage m2 (#130)", () => {
     const r = body.results[0];
     expect(r.internshipScore).toBe(15);
     expect(r.passed).toBe(true);
+    expect(body.stats).toMatchObject({ passedExams: 1, failedExams: 0, averageScore: 90, bestScore: 90 });
   });
 
   it("showResults=false → internshipScore et passed masqués (null)", async () => {
@@ -109,5 +110,7 @@ describe("GET /api/user/results — masquage m2 (#130)", () => {
     expect(r.passed).toBeNull();
     expect(r.finalScore).toBeNull();
     expect(r.scorePart1).toBeNull();
+    // Les stats ne révèlent pas la réussite masquée plus haut.
+    expect(body.stats).toMatchObject({ correctedExams: 1, passedExams: 0, failedExams: 0, averageScore: 0, bestScore: 0 });
   });
 });
