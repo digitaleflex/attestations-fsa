@@ -184,12 +184,12 @@ export default function UserInternshipsPage() {
         </div>
 
         <Card className="p-4 bg-app-surface shadow-none border border-app-line">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <Filter className="h-4 w-4 shrink-0 text-app-muted" aria-hidden="true" />
-              <span className="truncate text-sm font-semibold text-app-ink">Filtrer par statut</span>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Filter className="h-4 w-4 shrink-0 text-app-muted" aria-hidden="true" />
+                <span className="truncate text-sm font-semibold text-app-ink">Filtrer par statut</span>
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -200,96 +200,95 @@ export default function UserInternshipsPage() {
               >
                 {filtersOpen ? "Masquer" : "Filtrer"}
               </Button>
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="min-h-11 shrink-0 gap-2 bg-brand shadow-none transition-colors hover:bg-brand-dark">
-                    <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden min-[380px]:inline">Déposer une candidature</span>
-                    <span className="min-[380px]:hidden">Déposer</span>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[550px]">
-                  <DialogHeader>
-                    <DialogTitle className="text-xl font-bold text-app-ink sm:text-2xl">Déposer une candidature</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-5 py-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="univ">Université / École</Label>
-                        <Input
-                          id="univ"
-                          placeholder="Ex: UAC, ENEAM..."
-                          value={formData.university}
-                          onChange={(e) => setFormData({...formData, university: e.target.value})}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="level">Niveau d'études</Label>
-                        <Input
-                          id="level"
-                          placeholder="Ex: Licence 3, Master 1..."
-                          value={formData.level}
-                          onChange={(e) => setFormData({...formData, level: e.target.value})}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="pos">Poste souhaité <span className="text-app-error" aria-hidden="true">*</span><span className="sr-only"> (obligatoire)</span></Label>
-                      <Input
-                        id="pos"
-                        placeholder="Ex: Stagiaire Comptable, Assistant de Direction..."
-                        required
-                        value={formData.position}
-                        onChange={(e) => setFormData({...formData, position: e.target.value})}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="cv">Lien vers CV (URL optionnelle)</Label>
-                      <Input
-                        id="cv"
-                        type="url"
-                        placeholder="https://mon-cv.pdf"
-                        value={formData.cvUrl}
-                        onChange={(e) => setFormData({...formData, cvUrl: e.target.value})}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="msg">Motivation / Message</Label>
-                      <Textarea
-                        id="msg"
-                        placeholder="Dites-nous pourquoi vous souhaitez rejoindre la Ferme FSA..."
-                        rows={4}
-                        value={formData.message}
-                        onChange={(e) => setFormData({...formData, message: e.target.value})}
-                      />
-                    </div>
-                    <DialogFooter>
-                      <Button
-                        type="submit"
-                        className="min-h-11 w-full bg-brand hover:bg-brand-dark"
-                        disabled={submitMutation.isPending}
-                      >
-                        {submitMutation.isPending ? "Envoi..." : "Soumettre ma candidature"}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
             </div>
-          </div>
-          <div id="filtres-stage" hidden={!filtersOpen} className="mt-3 border-t border-app-line pt-3">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-11 w-full sm:max-w-xs" aria-label="Filtrer les candidatures par statut">
-                <SelectValue placeholder="Tous" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous</SelectItem>
-                <SelectItem value="PENDING">En attente</SelectItem>
-                <SelectItem value="REVIEWING">En revue</SelectItem>
-                <SelectItem value="ACCEPTED">Accepté</SelectItem>
-                <SelectItem value="REJECTED">Refusé</SelectItem>
-              </SelectContent>
-            </Select>
+            <div id="filtres-stage" hidden={!filtersOpen} className="border-t border-app-line pt-3">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-11 w-full sm:max-w-xs" aria-label="Filtrer les candidatures par statut">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  <SelectItem value="PENDING">En attente</SelectItem>
+                  <SelectItem value="REVIEWING">En revue</SelectItem>
+                  <SelectItem value="ACCEPTED">Accepté</SelectItem>
+                  <SelectItem value="REJECTED">Refusé</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="min-h-11 w-full gap-2 bg-brand shadow-none transition-colors hover:bg-brand-dark sm:w-auto sm:self-start">
+                  <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Déposer une candidature
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[550px]">
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-bold text-app-ink sm:text-2xl">Déposer une candidature</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-5 py-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="univ">Université / École</Label>
+                      <Input
+                        id="univ"
+                        placeholder="Ex: UAC, ENEAM..."
+                        value={formData.university}
+                        onChange={(e) => setFormData({...formData, university: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="level">Niveau d'études</Label>
+                      <Input
+                        id="level"
+                        placeholder="Ex: Licence 3, Master 1..."
+                        value={formData.level}
+                        onChange={(e) => setFormData({...formData, level: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pos">Poste souhaité <span className="text-app-error" aria-hidden="true">*</span><span className="sr-only"> (obligatoire)</span></Label>
+                    <Input
+                      id="pos"
+                      placeholder="Ex: Stagiaire Comptable, Assistant de Direction..."
+                      required
+                      value={formData.position}
+                      onChange={(e) => setFormData({...formData, position: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cv">Lien vers CV (URL optionnelle)</Label>
+                    <Input
+                      id="cv"
+                      type="url"
+                      placeholder="https://mon-cv.pdf"
+                      value={formData.cvUrl}
+                      onChange={(e) => setFormData({...formData, cvUrl: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="msg">Motivation / Message</Label>
+                    <Textarea
+                      id="msg"
+                      placeholder="Dites-nous pourquoi vous souhaitez rejoindre la Ferme FSA..."
+                      rows={4}
+                      value={formData.message}
+                      onChange={(e) => setFormData({...formData, message: e.target.value})}
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="submit"
+                      className="min-h-11 w-full bg-brand hover:bg-brand-dark"
+                      disabled={submitMutation.isPending}
+                    >
+                      {submitMutation.isPending ? "Envoi..." : "Soumettre ma candidature"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </Card>
 
