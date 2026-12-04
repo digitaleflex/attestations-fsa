@@ -114,13 +114,14 @@ const db = vi.hoisted(() => {
     if (text.includes("'_customBareme'")) {
       const ids: string[] = Array.isArray(sql?.values) ? sql.values : [];
       const isFull = text.includes('AS "bareme"');
-      return record("bareme.queryRaw", args, () =>
-        ids.flatMap((id) => {
-          if (isFull && baremes.has(id)) return [{ id, bareme: baremes.get(id) }];
-          if (!isFull && baremeMax.has(id)) return [{ id, totalMax: baremeMax.get(id) }];
-          return [];
-        }),
-      );
+      return record("bareme.queryRaw", args, () => {
+        const rows: Array<{ id: string; bareme?: unknown; totalMax?: unknown }> = [];
+        for (const id of ids) {
+          if (isFull && baremes.has(id)) rows.push({ id, bareme: baremes.get(id) });
+          if (!isFull && baremeMax.has(id)) rows.push({ id, totalMax: baremeMax.get(id) });
+        }
+        return rows;
+      });
     }
     return record("other.queryRaw", args, () => []);
   });
@@ -245,8 +246,9 @@ describe("GET /api/user/exams sans answers (#489)", () => {
 
     const sessionCalls = callByName("examSession.findMany");
     expect(sessionCalls).toHaveLength(1);
-    expect(sessionCalls[0].args[0].take).toBe(25);
-    expect(sessionCalls[0].args[0].select).not.toHaveProperty("answers");
+    const sessionQuery = sessionCalls[0].args[0] as { take?: number; select?: Record<string, unknown> };
+    expect(sessionQuery.take).toBe(25);
+    expect(sessionQuery.select).not.toHaveProperty("answers");
     expect(rawAnswersBytes).toBeGreaterThan(600_000);
     expect(sessionCalls[0].resultBytes).toBeLessThan(150_000);
 
@@ -303,8 +305,9 @@ describe("GET /api/user/results sans answers (#489)", () => {
 
     const sessionCalls = callByName("examSession.findMany");
     expect(sessionCalls).toHaveLength(1);
-    expect(sessionCalls[0].args[0].take).toBe(25);
-    expect(sessionCalls[0].args[0].select).not.toHaveProperty("answers");
+    const sessionQuery = sessionCalls[0].args[0] as { take?: number; select?: Record<string, unknown> };
+    expect(sessionQuery.take).toBe(25);
+    expect(sessionQuery.select).not.toHaveProperty("answers");
     expect(callByName("resultsStats.queryRaw")).toHaveLength(1);
   });
 });
