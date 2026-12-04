@@ -4,7 +4,6 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getAdminUser, getCurrentUser } from '@/lib/auth';
 import { applyRateLimitByUser } from '@/lib/rate-limit';
-import { createAuditLog } from '@/lib/audit';
 import {
   autoGradableParts,
   calculateCanonicalScore,
@@ -19,6 +18,13 @@ import {
 import { canSubmit } from '@/lib/exams/session-status';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import {
+  commitSubmission,
+  deleteDraftAfterCommit,
+  isReplayableSubmittedStatus,
+  loadSubmittedSubmission,
+  type PersistedSubmission,
+} from '@/lib/exams/submission-atomic';
+import {
   handleSubmissionIssue,
   type AttestationIssueState,
 } from '@/lib/attestations/issue-state';
@@ -31,7 +37,6 @@ import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
 } from '@/lib/exams/eligibility';
-import { deleteDraft } from '@/lib/exam-draft';
 import { hasOpened, lockedPayload, SUBMIT_GRACE_MS } from '@/lib/exams/time';
 import { handleApiError } from '@/lib/error-handler';
 
@@ -67,9 +72,51 @@ function answersError(
   return { ok: false, error: { status, code, error, message } };
 }
 
-// #476 — les refus d'émission et leurs codes sont désormais gérés par
-// `lib/attestations/issue-state.ts` (handleSubmissionIssue). Les anciens
-// helpers locaux `isIdentityBlock` / `attestationFailureReason` sont supprimés.
+/**
+ * Corps de réponse unique entre première soumission et rejeu. Les notes sont
+ * masquées par la même garde (`isGradesVisible`) dans les deux cas : une
+ * réponse récupérée ne doit jamais révéler plus que la réponse d'origine.
+ */
+function submissionBody(
+  session: PersistedSubmission,
+  maxScore: number,
+  showResults: boolean | null | undefined,
+  fallbackFinalScore: number,
+  replayed: boolean,
+) {
+  const gradesVisible = isGradesVisible(session.status, showResults);
+  return {
+    message: replayed
+      ? 'Soumission déjà enregistrée'
+      : 'Examen soumis avec succès',
+    submissionId: session.id,
+    scorePart1: gradesVisible ? session.scorePart1 : null,
+    totalScore: gradesVisible ? session.totalScore : null,
+    finalScore: gradesVisible
+      ? session.finalScore ?? fallbackFinalScore
+      : null,
+    maxScore,
+    status: session.status,
+    ...(replayed ? { replayed: true } : {}),
+  };
+}
+
+/**
+ * Réponse idempotente après perte du réseau : le candidat retrouve le résultat
+ * persisté sans seconde soumission. `replayed: true` + l'en-tête dédié
+ * permettent au client de ne pas rejouer d'effet de bord.
+ */
+function replayedSubmissionResponse(
+  session: PersistedSubmission,
+  maxScore: number,
+  showResults: boolean | null | undefined,
+) {
+  return NextResponse.json(submissionBody(session, maxScore, showResults, 0, true), {
+    status: 200,
+    headers: { 'X-Submission-Replayed': 'true' },
+  });
+}
+
 type AnswerValue = string | string[];
 type AnswerMap = Record<string, AnswerValue>;
 
@@ -398,12 +445,13 @@ export async function POST(
         { status: 409 },
       );
     }
-    // Matrice de statuts partagée : `PENDING_REVIEW`/`GRADED`/`COMPLETED` et
-    // les statuts terminaux (`ARCHIVED`, `EXPIRED`) refusent la soumission.
-    // Double clic / retry : une copie soumise est VERROUILLÉE pour le
-    // candidat. Aucune réécriture de réponses, aucun second audit, aucune
-    // seconde attestation — seul le flux admin (audité) peut la corriger.
-    if (!canSubmit(existingSession.status) || existingSession.submittedAt !== null) {
+    // Matrice de statuts partagée. `COMPLETED` et les statuts terminaux
+    // (`ARCHIVED`, `EXPIRED`) restent refusés en 409. Seuls `PENDING_REVIEW`
+    // et `GRADED` avec `submittedAt` sont des soumissions que NOUS avons
+    // commitées : elles sont récupérables (rejeu), pas des erreurs.
+    const submitAllowed =
+      canSubmit(existingSession.status) && existingSession.submittedAt === null;
+    if (!submitAllowed && !isReplayableSubmittedStatus(existingSession.status)) {
       return NextResponse.json(
         { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
         { status: 409 },
@@ -442,9 +490,40 @@ export async function POST(
         questions: qcmPart.questions ?? [],
       };
     });
+    // Barème figé SANS corrigé : calculé avant la validation pour qu'un rejeu
+    // après perte de réponse puisse reconstruire la réponse d'origine même si
+    // le client renvoie un payload différent (ou invalide).
+    const snapshot = createScoringSnapshot(
+      typedParts.map((part) => ({
+        order: part.order ?? null,
+        type: part.type,
+        points: part.points,
+        questions: (part.questions ?? []).map((question) => ({ id: question.id })),
+      })),
+      exam,
+    );
+
+    // #474 — Une session déjà soumise par CET appel n'est PAS une erreur :
+    // on renvoie la soumission persistée (sans nouvelle écriture, ni nouvel
+    // audit, ni nouvelle attestation). C'est le mécanisme de récupération
+    // après perte de la réponse réseau.
+    if (!submitAllowed) {
+      const saved = await loadSubmittedSubmission(examId, user.id);
+      if (saved) {
+        return replayedSubmissionResponse(
+          saved,
+          snapshot.totalMax,
+          exam.showResults,
+        );
+      }
+      return NextResponse.json(
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
+      );
+    }
 
     // Validation des clés : on part des questions RÉELLES. Le repli
-    // `examPartFindFirst` (examens legacy dont lesExamPart n'ont pas de
+    // `examPartFindFirst` (examens legacy dont les ExamPart n'ont pas de
     // questions) n'est autorisé QUE sur une partie QCM : une partie OPEN ne
     // peut pas hériter des questions du QCM pour accepter des clés étrangères.
     const qcmQuestions = (qcmPart?.questions ?? []) as ScoredPart['questions'];
@@ -542,19 +621,8 @@ export async function POST(
     // correction validée. Les sessions avec correction manuelle restent en
     // PENDING_REVIEW jusqu'au passage par l'endpoint admin.
     const finalStatus = hasManualGrading ? 'PENDING_REVIEW' : 'GRADED';
-
-    // Barème figé SANS corrigé : seuls l'ordre, le type, les points et les IDs
-    // de questions sont enregistrés. Aucune option, réponse correcte, note ou
-    // observation n'entre dans ce snapshot (ni dans la réponse candidat).
-    const snapshot = createScoringSnapshot(
-      typedParts.map((part) => ({
-        order: part.order ?? null,
-        type: part.type,
-        points: part.points,
-        questions: (part.questions ?? []).map((question) => ({ id: question.id })),
-      })),
-      exam,
-    );
+    // Le barème figé (sans corrigé) a déjà été calculé plus haut, avant la
+    // validation, afin de permettre le rejeu idempotent (#474).
     const score = calculateCanonicalScore(
       snapshot,
       { part1: scorePart1, part2: null, part3: null },
@@ -562,54 +630,66 @@ export async function POST(
     );
     const persistedAnswers = withScoringSnapshot(answers, snapshot);
 
-    const result = await prisma.examSession.updateMany({
-      where: {
-        id: existingSession.id,
-        status: { in: ['IN_PROGRESS', 'PENDING'] },
-        submittedAt: null,
-      },
-      data: {
-        status: finalStatus,
-        submittedAt: new Date(),
-        gradedAt: hasManualGrading ? null : new Date(),
-        answers: persistedAnswers as unknown as Prisma.InputJsonValue,
+    // #474 — bascule conditionnelle + journal DB dans UNE transaction. Le
+    // garde-fou reste dans le `where` de l'updateMany (concurrence sûre), et
+    // l'audit est STRICT : sa panne faitrollback au lieu de masquer l'échec.
+    const submittedAt = new Date();
+    const outcome = await commitSubmission({
+      sessionId: existingSession.id,
+      examId,
+      userId: user.id,
+      status: finalStatus,
+      submittedAt,
+      gradedAt: hasManualGrading ? null : submittedAt,
+      answers: persistedAnswers as unknown as Prisma.InputJsonValue,
+      scores: {
         scorePart1: score.scorePart1,
         score: score.scorePart1,
-        scorePart2: null,
-        scorePart3: null,
         totalScore: score.totalScore,
         finalScore: score.finalScore,
       },
+      audit: {
+        newValue: {
+          status: finalStatus,
+          scorePart1: score.scorePart1,
+          finalScore: score.finalScore,
+          scoringVersion: snapshot.version,
+          // Traçabilité du mode : la décision est serveur, jamais navigateur.
+          gradingMode: targetPartMode,
+          manualReview: hasManualGrading,
+        },
+        ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+      },
     });
 
-    if (result.count === 0) {
-      // Concurrence / double clic : la garde conditionnelle a perdu. Aucun
-      // audit, aucun brouillon supprimé, aucune attestation émise (cf. #474).
+    if (!outcome.committed) {
+      // Une requête concurrente a gagné : retrouver la soumission persistée
+      // plutôt que laisser le candidat dans l'ambiguité.
+      const saved = await loadSubmittedSubmission(examId, user.id);
+      if (saved) {
+        return replayedSubmissionResponse(
+          saved,
+          snapshot.totalMax,
+          exam.showResults,
+        );
+      }
       return NextResponse.json(
         { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
         { status: 409 },
       );
     }
+    if (outcome.auditDeliveryFailed) {
+      console.error('[SUBMISSION_AUDIT_DELIVERY_PENDING]', {
+        sessionId: existingSession.id,
+      });
+    }
 
-    await deleteDraft(examId, user.id);
-    await createAuditLog({
-      userId: user.id,
-      action: 'EXAM_SUBMITTED',
-      resource: 'EXAM',
-      resourceId: examId,
-      newValue: {
-        status: finalStatus,
-        scorePart1: score.scorePart1,
-        finalScore: score.finalScore,
-        scoringVersion: snapshot.version,
-        // Traçabilité du mode : la décision est serveur, jamais navigateur.
-        gradingMode: targetPartMode,
-        manualReview: hasManualGrading,
-      },
-      ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
-    });
+    // Effet de bord post-commit : retry borné, jamais fatal. Le brouillon
+    // résiduel reste inerte car la route /draft refuse les sessions soumises.
+    // L'audit EXAM_SUBMITTED est écrit DANS la transaction (cf. ci-dessus).
+    await deleteDraftAfterCommit(examId, user.id);
 
-    const updatedSession = await prisma.examSession.findFirst({
+    const readBackSession = await prisma.examSession.findFirst({
       where: { id: existingSession.id },
       select: {
         id: true,
@@ -617,45 +697,56 @@ export async function POST(
         scorePart1: true,
         totalScore: true,
         finalScore: true,
+        submittedAt: true,
       },
     });
+    // Après commit, la session NE PEUT PLUS être dans un état ouvert. Une
+    // relecture sur un réplica en retard ne doit jamais faire répondre
+    // « IN_PROGRESS » : on retombe alors sur l'état produit par la transaction.
+    const updatedSession =
+      readBackSession && isReplayableSubmittedStatus(readBackSession.status)
+        ? readBackSession
+        : outcome.session;
 
     // #476 — toute session éligible reçoit un état d'émission explicite dans
     // le journal d'audit. Le hub encapsule ses erreurs dans un résultat :
     // `handleSubmissionIssue` l'inspecte, distingue refus métier / panne
     // technique, journalise une raison stable et notifie sans exposer le détail.
+    // #474 — tout ce qui suit le commit est NON FATAL : une panne de notification
+    // ne doit pas répondre 500 pour une soumission déjà enregistrée.
     let attestationState: AttestationIssueState | undefined;
     let attestationPending = false;
-    if (
-      finalStatus === 'GRADED' &&
-      isPassed(score.finalScore, exam.passingScore) &&
-      exam.type === 'OFFICIAL' &&
-      exam.formationId &&
-      updatedSession?.id
-    ) {
-      const issue = await handleSubmissionIssue({
-        sessionId: updatedSession.id,
-        userId: user.id,
-        examId: exam.id,
-        ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
-      });
-      attestationState = issue.state;
-      attestationPending = issue.pending;
+    try {
+      if (
+        finalStatus === 'GRADED' &&
+        isPassed(score.finalScore, exam.passingScore) &&
+        exam.type === 'OFFICIAL' &&
+        exam.formationId &&
+        updatedSession?.id
+      ) {
+        const issue = await handleSubmissionIssue({
+          sessionId: updatedSession.id,
+          userId: user.id,
+          examId: exam.id,
+          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+        });
+        attestationState = issue.state;
+        attestationPending = issue.pending;
+      }
+    } catch (error: unknown) {
+      console.error('[SUBMISSION_POST_COMMIT_ERROR]', error);
     }
 
     // `showResults=false` : même une soumission immédiatement corrigée
     // (QCM seul) ne révèle ni note ni pourcentage au candidat.
-    const gradesVisible = isGradesVisible(finalStatus, exam.showResults);
     return NextResponse.json({
-      message: 'Examen soumis avec succès',
-      submissionId: updatedSession?.id,
-      scorePart1: gradesVisible ? updatedSession?.scorePart1 : null,
-      totalScore: gradesVisible ? updatedSession?.totalScore : null,
-      finalScore: gradesVisible
-        ? updatedSession?.finalScore ?? score.finalScore
-        : null,
-      maxScore: snapshot.totalMax,
-      status: finalStatus,
+      ...submissionBody(
+        updatedSession ?? outcome.session,
+        snapshot.totalMax,
+        exam.showResults,
+        score.finalScore,
+        false,
+      ),
       // Aucun message technique brut côté candidat : seulement un état stable
       // et le drapeau de reprise. Le détail reste dans le journal serveur.
       ...(attestationState ? { attestationState } : {}),

@@ -12,6 +12,16 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    // #474 — la soumission est atomique : le faux client rejoue la callback
+    // de transaction sur les mocks partagés (audit est mocké à part).
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        examSession: {
+          updateMany: (...args: unknown[]) => db.sessionUpdateMany(...args),
+          findFirst: (...args: unknown[]) => db.sessionFindFirst(...args),
+        },
+        auditLog: { create: vi.fn() },
+      }),
     examSession: {
       findFirst: db.sessionFindFirst,
       updateMany: db.sessionUpdateMany,

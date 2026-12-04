@@ -23,6 +23,15 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    // #474 — callback de transaction rejouée sur les mocks partagés.
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        examSession: {
+          updateMany: (...args: unknown[]) => db.sessionUpdateMany(...args),
+          findFirst: (...args: unknown[]) => db.sessionFindFirst(...args),
+        },
+        auditLog: { create: vi.fn() },
+      }),
     exam: {
       findMany: db.examFindMany,
       findUnique: db.examFindUnique,
