@@ -123,14 +123,22 @@ export function ExamTabs({
 
 export interface StatItem {
   label: string;
-  value: number;
+  value: number | string;
+  /** Unité affichée après la valeur (ex. « % »), sans changer son type. */
+  suffix?: string;
   tone?: ExamTone;
 }
 
 /** Bandeau de chiffres compact : pas de cartes, pas de gros compteurs. */
-export function StatsStrip({ items }: { items: StatItem[] }) {
+export function StatsStrip({
+  items,
+  columns = "grid grid-cols-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6",
+}: {
+  items: StatItem[];
+  columns?: string;
+}) {
   return (
-    <dl className="grid grid-cols-2 gap-y-4 border-y border-app-line py-4 sm:grid-cols-3 lg:grid-cols-6">
+    <dl className={cn("border-y border-app-line py-4", columns)}>
       {items.map((item, index) => (
         <div
           key={item.label}
@@ -149,6 +157,7 @@ export function StatsStrip({ items }: { items: StatItem[] }) {
             )}
           >
             {item.value}
+            {item.suffix}
           </dd>
         </div>
       ))}

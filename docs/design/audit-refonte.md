@@ -55,12 +55,15 @@ n'existent pas.
 
 ### Priorité 2 — périmètre design non étendu
 
-`/exams` et `/dashboard` sont en `app-*` (captures `docs/design/captures/`).
+`/exams`, `/dashboard` et `/results` sont en `app-*` (captures
+`docs/design/captures/`). `/results` utilise la strie `StatsStrip` partagée
+(étendue : suffixe « % », colonnes paramétrables) et des lignes séparées au
+lieu de cartes ; `data-testid="result-card"` est conservé pour les E2E.
 Les primitives `button`, `badge`, `card`, `input`, `textarea`, `select` ont
 perdu leurs ombres décoratives (ombres fonctionnelles des overlays
 conservées). Le mode sombre n'existait que sur le dashboard et le stepper :
 les autres pages candidat étaient déjà light-only, donc aucun retrait
-d'usage réel. Restent `/results`, `/attestations`, `/profile`,
+d'usage réel. Restent `/attestations`, `/profile`,
 `/notifications`, `/internships`, puis tables, dialogues et notifications.
 
 ### Priorité 2 — typographie

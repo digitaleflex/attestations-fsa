@@ -3,16 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  BarChart3,
-  Trophy,
-  Target,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  ArrowRight,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Trophy, Clock, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +13,7 @@ import {
   ScoreProgressBar,
 } from "@/components/CandidateStates";
 import { cn } from "@/lib/utils";
+import { StatsStrip } from "@/components/candidate/exams/ExamParts";
 import { examSessionStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 
 interface ExamResult {
@@ -68,19 +60,19 @@ interface ResultsResponse {
 }
 
 const STATUS_TONE: Record<StatusTone, string> = {
-  positive: "bg-emerald-50 text-emerald-700",
-  negative: "bg-rose-50 text-rose-700",
-  warning: "bg-amber-50 text-amber-700",
-  info: "bg-blue-50 text-blue-700",
-  neutral: "bg-slate-100 text-slate-600",
+  positive: "bg-app-success/10 text-app-success",
+  negative: "bg-app-error/10 text-app-error",
+  warning: "bg-app-warning/10 text-app-warning",
+  info: "bg-brand/5 text-brand",
+  neutral: "bg-app-bg text-app-muted",
 };
 
 const TEXT_TONE: Record<StatusTone, string> = {
-  positive: "text-emerald-700",
-  negative: "text-rose-700",
-  warning: "text-amber-700",
-  info: "text-blue-700",
-  neutral: "text-slate-600",
+  positive: "text-app-success",
+  negative: "text-app-error",
+  warning: "text-app-warning",
+  info: "text-brand",
+  neutral: "text-app-muted",
 };
 
 function formatDate(value: string | null): string {
@@ -116,43 +108,28 @@ export default function UserResultsPage() {
   const results = data?.results ?? [];
   const stats = data?.stats;
 
-  const statCards = [
-    {
-      label: "Épreuves passées",
-      value: stats?.totalExams ?? 0,
-      icon: BarChart3,
-      tone: "text-brand bg-brand/10",
-    },
-    {
-      label: "Réussis",
-      value: stats?.passedExams ?? 0,
-      icon: CheckCircle2,
-      tone: "text-emerald-600 bg-emerald-50",
-    },
-    {
-      label: "Échoués",
-      value: stats?.failedExams ?? 0,
-      icon: XCircle,
-      tone: "text-rose-600 bg-rose-50",
-    },
+  const stripItems = [
+    { label: "Épreuves passées", value: stats?.totalExams ?? 0, tone: "brand" as const },
+    { label: "Réussis", value: stats?.passedExams ?? 0, tone: "success" as const },
+    { label: "Échoués", value: stats?.failedExams ?? 0, tone: "error" as const },
     {
       label: "Moyenne générale",
       // Aucune note publiée : jamais de « 0 % » inventé.
-      value: stats?.averageScore == null ? "—" : `${stats.averageScore}%`,
-      icon: Target,
-      tone: "text-slate-600 bg-slate-100",
+      value: stats?.averageScore ?? "—",
+      suffix: stats?.averageScore == null ? undefined : "%",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+          <h1 className="text-2xl lg:text-3xl font-semibold text-app-ink tracking-tight">
             Mes résultats
           </h1>
-          <p className="text-slate-600 text-sm font-medium mt-1">
+          <p className="text-app-muted text-sm font-medium mt-1">
             Consultez vos notes et votre progression aux épreuves officielles.
           </p>
         </div>
@@ -181,38 +158,15 @@ export default function UserResultsPage() {
       ) : (
         <>
           {/* Statistiques */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {statCards.map((card) => (
-              <Card
-                key={card.label}
-                className="rounded-xl border border-slate-200 bg-white shadow-none"
-              >
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-500">
-                      {card.label}
-                    </span>
-                    <div
-                      className={cn(
-                        "w-9 h-9 rounded-xl flex items-center justify-center",
-                        card.tone,
-                      )}
-                    >
-                      <card.icon className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <p className="text-2xl font-bold text-slate-800 tracking-tight">
-                    {card.value}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <StatsStrip
+            items={stripItems}
+            columns="grid grid-cols-2 gap-y-4 sm:grid-cols-2 lg:grid-cols-4"
+          />
 
           {/* Liste */}
           {results.length === 0 ? (
             <CandidateEmptyState
-              icon={<Trophy className="h-8 w-8 text-slate-500" aria-hidden="true" />}
+              icon={<Trophy className="h-8 w-8 text-app-muted" aria-hidden="true" />}
               title="Aucun résultat pour le moment"
               description="Vous n'avez pas encore passé d'épreuve. Vos notes apparaîtront ici après la correction et la publication par l'équipe FSA."
               primaryAction={{
@@ -221,7 +175,11 @@ export default function UserResultsPage() {
               }}
             />
           ) : (
-            <div className="space-y-4">
+            <section aria-labelledby="results-list-title">
+              <h2 id="results-list-title" className="text-lg font-semibold text-app-ink sm:text-xl">
+                Résultats détaillés
+              </h2>
+              <ul className="mt-3 divide-y divide-app-line rounded-xl border border-app-line bg-app-surface px-4 sm:px-5">
               {results.map((result) => {
                 const session = examSessionStatusLabel(result.status);
                 const isGraded =
@@ -276,16 +234,15 @@ export default function UserResultsPage() {
                   : [];
 
                 return (
-                  <Card
+                  <li
                     key={result.id}
                     data-testid="result-card"
-                    className="rounded-xl border border-slate-200 bg-white shadow-none overflow-hidden"
+                    className="py-5"
                   >
-                    <CardContent className="p-6">
-                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-bold text-slate-800 truncate">
+                            <h3 className="text-base font-semibold text-app-ink">
                               {result.examName}
                             </h3>
                             <Badge
@@ -302,30 +259,30 @@ export default function UserResultsPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs font-semibold text-slate-500 mt-1 flex items-center gap-1.5">
+                          <p className="text-xs font-semibold text-app-muted mt-1 flex items-center gap-1.5">
                             <Clock className="w-3 h-3" aria-hidden="true" />
                             {formatDate(result.completedAt)}
                           </p>
                         </div>
-                        <div className="text-right shrink-0">
+                        <div className="shrink-0 lg:ml-6 lg:w-44 lg:text-right">
                           {gradesVisible ? (
                             <>
                               <p
                                 className={cn(
                                   "text-3xl font-bold tracking-tight",
                                   passed
-                                    ? "text-emerald-600"
-                                    : "text-rose-600",
+                                    ? "text-app-success"
+                                    : "text-app-error",
                                 )}
                               >
                                 {pct}%
                               </p>
-                              <p className="text-xs font-bold text-slate-500">
+                              <p className="text-xs font-bold text-app-muted">
                                 Seuil {result.passingScore}%
                               </p>
                             </>
                           ) : isGraded ? (
-                            <p className="text-sm font-bold text-slate-500">
+                            <p className="text-sm font-bold text-app-muted">
                               Notes masquées
                             </p>
                           ) : (
@@ -343,7 +300,7 @@ export default function UserResultsPage() {
                           value={pct}
                           label={`Résultat de ${result.examName}`}
                           className="mt-5"
-                          indicatorClassName={passed ? "bg-emerald-600" : "bg-rose-600"}
+                          indicatorClassName={passed ? "bg-app-success" : "bg-app-error"}
                         />
                       )}
 
@@ -353,26 +310,27 @@ export default function UserResultsPage() {
                           {parts.map((part) => (
                             <div
                               key={part.label}
-                              className="bg-slate-50/70 rounded-xl p-3 border border-slate-100"
+                              className="bg-app-bg rounded-lg p-3 border border-app-line"
                             >
-                              <p className="text-xs font-bold text-slate-500 mb-1">
+                              <p className="text-xs font-bold text-app-muted mb-1">
                                 {part.label}
                               </p>
-                              <p className="text-sm font-bold text-slate-700">
+                              <p className="text-sm font-bold tabular-nums text-app-ink">
                                 {part.score} / {part.max}
                               </p>
                             </div>
                           ))}
                         </div>
                       )}
-                    </CardContent>
-                  </Card>
+                  </li>
                 );
               })}
-            </div>
+              </ul>
+            </section>
           )}
         </>
       )}
+      </div>
     </div>
   );
 }
