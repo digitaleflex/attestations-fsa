@@ -35,6 +35,7 @@ type Offender = {
   selector: string;
   scrollWidth: number;
   clientWidth: number;
+  html: string;
 };
 
 /** Éléments dont le contenu déborde de leur boîte (tolérance 1 px). */
@@ -61,6 +62,7 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
           selector: `${tag}${id}${cls}`.slice(0, 120),
           scrollWidth: html.scrollWidth,
           clientWidth: html.clientWidth,
+          html: html.outerHTML.slice(0, 160),
         });
       }
     }
