@@ -14,36 +14,37 @@ import {
 import HomeHighlights from "@/components/home-highlights";
 
 export const metadata: Metadata = {
-  title: "Formations en pisciculture, élevage et agriculture — Saint André",
+  title:
+    "Formations en pisciculture, élevage et agriculture — Ferme Agro-Piscicole Saint André",
   description:
-    "Formations certifiantes en pisciculture, agriculture et élevage à Abomey-Calavi. Consultez les sessions d’examen et envoyez une demande de préinscription à la Ferme Agro-Piscicole Saint André.",
+    "La Ferme Agro-Piscicole Saint André, à Abomey-Calavi (Bénin), propose des formations en pisciculture, agriculture et élevage, des sessions d’examen et des attestations vérifiables par code.",
 };
 
 const steps = [
   {
     number: "01",
     icon: GraduationCap,
-    title: "Choisissez un module de pisciculture, d’élevage ou d’agriculture",
+    title: "Lire la fiche d’une formation et envoyer une demande de préinscription",
     description:
-      "Ouvrez la fiche d’une formation, lisez son contenu et les compétences visées, puis envoyez une demande de préinscription. Cette demande ne vaut pas inscription définitive : l’équipe FSA vous recontacte.",
+      "Le catalogue indique le nom, la catégorie, la description et les compétences de chaque formation. La demande est adressée à l’équipe FSA ; elle ne vaut pas inscription définitive.",
     href: "/formations",
-    linkLabel: "Explorer les formations",
+    linkLabel: "Voir les formations",
   },
   {
     number: "02",
     icon: CalendarDays,
-    title: "Consultez la date, la durée et le statut de la session",
+    title: "Consulter la date d’ouverture et le statut de la session",
     description:
-      "Les sessions affichent publiquement leur date d’ouverture, leur durée et leur statut. Une session encore à venir reste informative, sans accès au contenu de l’épreuve.",
+      "Les sessions publiques indiquent leur date d’ouverture et leur statut. L’accès à l’épreuve se fait depuis votre espace candidat, à l’ouverture de la session.",
     href: "/examens",
     linkLabel: "Voir les sessions",
   },
   {
     number: "03",
     icon: ClipboardCheck,
-    title: "Passez l’épreuve depuis votre espace candidat",
+    title: "Passer l’épreuve depuis votre espace candidat",
     description:
-      "À l’heure d’ouverture, connectez-vous pour démarrer l’épreuve. Un examen officiel nécessite une inscription active ; l’identité vérifiée est requise pour recevoir l’attestation.",
+      "À l’heure d’ouverture, connectez-vous pour démarrer l’épreuve. Un examen officiel exige une inscription active attribuée par l’équipe FSA. L’identité vérifiée est demandée pour recevoir l’attestation, pas pour passer l’épreuve.",
     href: "/auth",
     linkLabel: "Accéder à mon espace",
   },
@@ -52,15 +53,15 @@ const steps = [
 const reassurance = [
   {
     icon: SearchCheck,
-    title: "Dates, durée et statut publics",
+    title: "Date d’ouverture et statut publiés",
     description:
-      "Chaque session publie sa date d’ouverture, sa durée et son statut avant l’épreuve.",
+      "Chaque session indique sa date d’ouverture et son statut avant l’épreuve.",
   },
   {
     icon: Lock,
     title: "Un compte nominatif",
     description:
-      "L’accès à une session se fait depuis votre espace candidat, avec une identité vérifiée pour recevoir les attestations officielles.",
+      "L’accès à une session se fait depuis votre espace candidat. L’identité vérifiée est demandée pour recevoir l’attestation.",
   },
   {
     icon: ShieldCheck,
@@ -106,13 +107,13 @@ export default function Home() {
           </p>
 
           <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
-            Se former à la pisciculture,{" "}
-            <span className="text-brand">à l’agriculture et à l’élevage.</span>
+            Formations en pisciculture, élevage et agriculture{" "}
+            <span className="text-brand">à Abomey-Calavi, Bénin.</span>
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-base font-medium leading-relaxed text-brand-muted md:text-lg">
-            Des formations théoriques et pratiques, des sessions d’examen et
-            des attestations vérifiables.
+            Catalogue de formations, sessions d’examen et attestations
+            vérifiables par code.
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
@@ -121,7 +122,7 @@ export default function Home() {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
-              Découvrir les formations
+              Voir les formations
             </Link>
             <Link
               href="/examens"
@@ -186,12 +187,12 @@ export default function Home() {
               id="parcours-title"
               className="mt-3 text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl"
             >
-              Choisir, vérifier la session, passer l’épreuve.
+              Fiches de formation, sessions d’examen et espace candidat.
             </h2>
             <p className="mt-4 text-base font-medium leading-relaxed text-brand-muted md:text-lg">
               Les fiches de formation et les sessions sont publiques. La
-              connexion intervient pour déposer une demande ou accéder à votre
-              espace candidat.
+              connexion est nécessaire pour accéder à l’épreuve ; la demande de
+              préinscription se fait sans compte.
             </p>
           </div>
 
@@ -241,7 +242,7 @@ export default function Home() {
               id="reassurance-title"
               className="mt-3 text-2xl font-bold tracking-tight text-brand-ink sm:text-3xl"
             >
-              Ce que vous pouvez vérifier vous-même.
+              Les informations publiques avant la préinscription.
             </h2>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">

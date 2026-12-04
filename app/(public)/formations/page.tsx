@@ -3,9 +3,9 @@ import { getPublicFormations } from "@/lib/data-public";
 import FormationsClient from "./FormationsClient";
 
 export const metadata: Metadata = {
-  title: "Formations certifiantes",
+  title: "Formations en pisciculture, élevage et agriculture — Ferme Agro-Piscicole Saint André",
   description:
-    "Découvrez les formations en agriculture, pisciculture et élevage proposées par la Ferme Cité St André et envoyez une demande de préinscription.",
+    "Consultez les formations proposées par la Ferme Agro-Piscicole Saint André à Abomey-Calavi et envoyez une demande de préinscription.",
 };
 
 export default async function PublicFormationsPage() {
