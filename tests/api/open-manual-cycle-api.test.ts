@@ -75,6 +75,27 @@ vi.mock("@/lib/prisma", () => {
     },
     user: { findUnique: ctx.userFindUnique },
     attestation: { findFirst: ctx.attestationFindFirst },
+    // Lectures ciblées (#489) : extractions JSONB rejouées sur la session
+    // en mémoire, pas de colonne `answers` transférée.
+    $queryRaw: vi.fn(async (sql: unknown) => {
+      const text = String(
+        (sql as { strings?: string[] })?.strings?.join(" ") ?? sql,
+      );
+      const answers = (ctx.state.session?.answers ?? {}) as Record<string, unknown>;
+      if (text.includes("_customBareme")) {
+        const bareme = answers._customBareme;
+        return bareme && typeof bareme === "object"
+          ? [{ id: ctx.state.session.id, bareme }]
+          : [];
+      }
+      if (text.includes("_partScores")) {
+        const partScores = answers._partScores;
+        return partScores && typeof partScores === "object"
+          ? [{ id: ctx.state.session.id, partScores }]
+          : [];
+      }
+      return [{}];
+    }),
   };
   prismaMock.$transaction = vi.fn(async (fn: (tx: any) => unknown) =>
     fn(prismaMock),

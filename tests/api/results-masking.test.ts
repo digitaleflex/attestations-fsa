@@ -2,11 +2,21 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 
 const db = vi.hoisted(() => ({
   sessionFindMany: vi.fn(),
+  // Compteurs globaux SQL (#489) : une ligne, définie par test.
+  statsRow: null as Record<string, number | null> | null,
+  queryRaw: vi.fn(async (sql: unknown) => {
+    const text = String(
+      (sql as { strings?: string[] })?.strings?.join(" ") ?? sql,
+    );
+    if (text.includes("totalExams")) return [db.statsRow ?? {}];
+    return [];
+  }),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     examSession: { findMany: db.sessionFindMany },
+    $queryRaw: db.queryRaw,
   },
 }));
 
@@ -77,6 +87,15 @@ describe("GET /api/user/results — masquage m2 (#130)", () => {
 
   it("showResults=true → internshipScore et passed exposés", async () => {
     stubSubmission();
+    db.statsRow = {
+      totalExams: 1,
+      correctedExams: 1,
+      passedExams: 1,
+      failedExams: 0,
+      pendingReview: 0,
+      averageScore: 90,
+      bestScore: 90,
+    };
     const res = await callResults();
     const body = await res.json();
     const r = body.results[0];
@@ -103,6 +122,15 @@ describe("GET /api/user/results — masquage m2 (#130)", () => {
         totalPoints: 20,
       },
     });
+    db.statsRow = {
+      totalExams: 1,
+      correctedExams: 1,
+      passedExams: 0,
+      failedExams: 0,
+      pendingReview: 0,
+      averageScore: null,
+      bestScore: 0,
+    };
     const res = await callResults();
     const body = await res.json();
     const r = body.results[0];

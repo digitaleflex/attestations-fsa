@@ -5,6 +5,19 @@ const db = vi.hoisted(() => ({
   examFindMany: vi.fn(),
   enrollmentFindMany: vi.fn(),
   sessionFindMany: vi.fn(),
+  // Compteurs globaux SQL (#489) : ligne générique, les stats ne sont pas
+  // assertées ici ; le barème ciblé est vide dans ces scénarios.
+  queryRaw: vi.fn(async (sql: unknown) => {
+    const text = String(
+      (sql as { strings?: string[] })?.strings?.join(" ") ?? sql,
+    );
+    if (text.includes("available")) {
+      return [
+        { sessions: 1, completed: 1, inProgress: 0, passed: 1, available: 0 },
+      ];
+    }
+    return [];
+  }),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -13,6 +26,7 @@ vi.mock("@/lib/prisma", () => ({
     exam: { findMany: db.examFindMany },
     examEnrollment: { findMany: db.enrollmentFindMany },
     examSession: { findMany: db.sessionFindMany },
+    $queryRaw: db.queryRaw,
   },
 }));
 
