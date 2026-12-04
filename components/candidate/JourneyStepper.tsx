@@ -178,7 +178,7 @@ export function JourneyStepper({
   return (
     <section
       aria-labelledby="journey-title"
-      className="rounded-2xl border border-app-line bg-white min-w-0 w-full overflow-x-clip p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      className="rounded-2xl border border-app-line bg-white min-w-0 w-full p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2

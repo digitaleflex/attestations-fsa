@@ -97,7 +97,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="min-w-0 overflow-x-clip rounded-xl border border-app-line bg-app-surface">
+    <section aria-labelledby={id} className="min-w-0 rounded-xl border border-app-line bg-app-surface">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-line px-4 py-3 sm:px-5">
         <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-app-ink">
           <span aria-hidden="true" className="inline-block h-3.5 w-1.5 shrink-0 rounded-sm bg-brand" />
@@ -295,7 +295,7 @@ export default function UserDashboardPage() {
   });
 
   return (
-    <div className="min-h-dvh w-full min-w-0 overflow-x-clip bg-app-bg py-6 text-app-ink lg:py-8">
+    <div className="min-h-dvh w-full min-w-0 bg-app-bg py-6 text-app-ink lg:py-8">
       <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5">
       <ConsentBanner />
 
@@ -354,7 +354,7 @@ export default function UserDashboardPage() {
       />
 
       {profile.formation?.name && (
-        <div className="min-w-0 overflow-x-clip rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
+        <div className="min-w-0 rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
           <p className="text-xs font-bold text-app-muted">Formation visée</p>
           <p className="mt-1 break-words text-sm font-semibold text-app-ink">{profile.formation.name}</p>
           <div className="mt-3 flex flex-wrap gap-2">
