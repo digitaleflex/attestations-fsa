@@ -10,15 +10,13 @@ vi.mock("@/lib/prisma", () => ({
 
 const deps = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
+  get: vi.fn(),
   getSignedUrl: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ getCurrentUser: deps.getCurrentUser }));
 vi.mock("@/lib/storage", () => ({
-  getStorage: () => ({ getSignedUrl: deps.getSignedUrl }),
-  MAX_READ_URL_TTL_SECONDS: 300,
-  normalizeReadUrlTtl: (seconds?: number | null) =>
-    seconds == null || !Number.isFinite(seconds) || seconds <= 0 ? 60 : Math.min(Math.floor(seconds), 300),
+  getStorage: () => ({ get: deps.get, getSignedUrl: deps.getSignedUrl }),
 }));
 
 import { GET } from "../../app/api/user/avatar/image/route";
@@ -28,8 +26,8 @@ const request = new Request("http://localhost/api/user/avatar/image?v=1");
 beforeEach(() => {
   vi.clearAllMocks();
   deps.getCurrentUser.mockResolvedValue({ id: "user-1" } as never);
-  deps.getSignedUrl.mockResolvedValue("https://signed.test/avatars/x.jpg");
-  db.userFindUnique.mockResolvedValue({ avatarKey: "avatars/x.jpg" } as never);
+  deps.get.mockResolvedValue(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  db.userFindUnique.mockResolvedValue({ avatarKey: "avatars/x.png" } as never);
 });
 
 describe("GET /api/user/avatar/image", () => {
@@ -37,27 +35,42 @@ describe("GET /api/user/avatar/image", () => {
     deps.getCurrentUser.mockResolvedValue(null as never);
     const res = await GET(request);
     expect(res.status).toBe(401);
-    expect(deps.getSignedUrl).not.toHaveBeenCalled();
+    expect(deps.get).not.toHaveBeenCalled();
   });
 
   it("404 sans photo enregistrée", async () => {
     db.userFindUnique.mockResolvedValue({ avatarKey: null } as never);
     const res = await GET(request);
     expect(res.status).toBe(404);
-    expect(deps.getSignedUrl).not.toHaveBeenCalled();
+    expect(deps.get).not.toHaveBeenCalled();
   });
 
-  it("redirige vers une URL signée fraîche avec un TTL de 300 s", async () => {
+  it("sert les octets depuis l'application, sans URL signée ni redirection", async () => {
     const res = await GET(request);
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://signed.test/avatars/x.jpg");
-    expect(deps.getSignedUrl).toHaveBeenCalledWith("avatars/x.jpg", 300);
+    expect(res.status).toBe(200);
+    expect(deps.get).toHaveBeenCalledWith("avatars/x.png");
+    expect(deps.getSignedUrl).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toBe("private, no-store, max-age=0");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   });
 
-  it("500 si la signature échoue", async () => {
-    deps.getSignedUrl.mockRejectedValue(new Error("R2 indisponible"));
+  it("reconnaît jpg et webp d'après la clé", async () => {
+    for (const [key, expected] of [
+      ["avatars/x.jpg", "image/jpeg"],
+      ["avatars/x.webp", "image/webp"],
+    ] as const) {
+      db.userFindUnique.mockResolvedValueOnce({ avatarKey: key } as never);
+      const res = await GET(request);
+      expect(res.headers.get("content-type")).toBe(expected);
+    }
+  });
+
+  it("500 si la lecture échoue", async () => {
+    deps.get.mockRejectedValue(new Error("R2 indisponible"));
     const res = await GET(request);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Photo indisponible" });
