@@ -12,6 +12,7 @@ import {
   Play,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { examDisplayStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 import type { CandidateExam } from "@/lib/candidate/types";
 import { formatAppDateTime, type ScheduleView } from "@/lib/exams/schedule-ui";
 
@@ -25,22 +26,21 @@ const TONE_CLASS: Record<ExamTone, string> = {
   error: "border-app-error/30 bg-app-error/5 text-app-error",
 };
 
-const STATUS_META: Record<string, { label: string; tone: ExamTone }> = {
-  AVAILABLE: { label: "Disponible", tone: "brand" },
-  IN_PROGRESS: { label: "En cours", tone: "brand" },
-  SUBMITTED: { label: "En correction", tone: "warning" },
-  COMPLETED: { label: "Terminé", tone: "success" },
-  PENDING: { label: "À venir", tone: "neutral" },
-  EXPIRED: { label: "Indisponible", tone: "neutral" },
-  ARCHIVED: { label: "Indisponible", tone: "neutral" },
+/** Traduction des tons canoniques vers les jetons Minimal Academic. */
+const TONE_BY_STATUS: Record<StatusTone, ExamTone> = {
+  positive: "success",
+  info: "brand",
+  warning: "warning",
+  negative: "error",
+  neutral: "neutral",
 };
 
 export function statusLabel(status: string): string {
-  return STATUS_META[status]?.label ?? status;
+  return examDisplayStatusLabel(status).label;
 }
 
 export function statusTone(status: string): ExamTone {
-  return STATUS_META[status]?.tone ?? "neutral";
+  return TONE_BY_STATUS[examDisplayStatusLabel(status).tone];
 }
 
 export function StatusBadge({
@@ -123,14 +123,22 @@ export function ExamTabs({
 
 export interface StatItem {
   label: string;
-  value: number;
+  value: number | string;
+  /** Unité affichée après la valeur (ex. « % »), sans changer son type. */
+  suffix?: string;
   tone?: ExamTone;
 }
 
 /** Bandeau de chiffres compact : pas de cartes, pas de gros compteurs. */
-export function StatsStrip({ items }: { items: StatItem[] }) {
+export function StatsStrip({
+  items,
+  columns = "grid grid-cols-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6",
+}: {
+  items: StatItem[];
+  columns?: string;
+}) {
   return (
-    <dl className="grid grid-cols-2 gap-y-4 border-y border-app-line py-4 sm:grid-cols-3 lg:grid-cols-6">
+    <dl className={cn("border-y border-app-line py-4", columns)}>
       {items.map((item, index) => (
         <div
           key={item.label}
@@ -149,6 +157,7 @@ export function StatsStrip({ items }: { items: StatItem[] }) {
             )}
           >
             {item.value}
+            {item.suffix}
           </dd>
         </div>
       ))}
@@ -241,6 +250,10 @@ export function ExamRow({
             <p className="mt-3 flex items-center gap-2 text-sm text-app-muted">
               <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               Détails disponibles dès l&apos;ouverture
+            </p>
+          ) : exam.type === "MOCK" ? (
+            <p className="mt-3 text-sm leading-relaxed text-app-muted">
+              Énoncé et chiffres communiqués uniquement au démarrage de l&apos;épreuve.
             </p>
           ) : (
             <p className="mt-3 text-sm leading-relaxed text-app-muted">

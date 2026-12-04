@@ -4,7 +4,20 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, CheckCheck, Trash2, ExternalLink, Filter } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  ExternalLink,
+  Filter,
+  FileCheck2,
+  FileX2,
+  Trophy,
+  Briefcase,
+  PencilLine,
+  TriangleAlert,
+  MessageCircleReply,
+  Info,
+} from "lucide-react";
 import {
   CandidateEmptyState,
   CandidateErrorState,
@@ -67,18 +80,19 @@ export default function NotificationsPage() {
     },
   });
 
+  const TYPE_ICONS = {
+    ATTESTATION_VALIDATED: FileCheck2,
+    ATTESTATION_REJECTED: FileX2,
+    EXAM_RESULT_PUBLISHED: Trophy,
+    INTERNSHIP_ACCEPTED: Briefcase,
+    INTERNSHIP_REJECTED: Briefcase,
+    CORRECTION_APPROVED: PencilLine,
+    CORRECTION_REJECTED: TriangleAlert,
+    SUPPORT_REPLY: MessageCircleReply,
+  } as const;
+
   const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "ATTESTATION_VALIDATED": return "";
-      case "ATTESTATION_REJECTED": return "";
-      case "EXAM_RESULT_PUBLISHED": return "";
-      case "INTERNSHIP_ACCEPTED": return "";
-      case "INTERNSHIP_REJECTED": return "";
-      case "CORRECTION_APPROVED": return "✏";
-      case "CORRECTION_REJECTED": return "⚠";
-      case "SUPPORT_REPLY": return "";
-      default: return "";
-    }
+    return (TYPE_ICONS as Record<string, typeof Info>)[type] ?? Info;
   };
 
   const getTypeLabel = (type: string) => {
@@ -107,7 +121,7 @@ export default function NotificationsPage() {
     if (diffMin < 60) return `Il y a ${diffMin}min`;
     if (diffHours < 24) return `Il y a ${diffHours}h`;
     if (diffDays < 7) return `Il y a ${diffDays}j`;
-    return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+    return date.toLocaleDateString("fr-FR", { timeZone: "Africa/Porto-Novo", day: "2-digit", month: "long", year: "numeric" });
   };
 
   const handleNotificationClick = async (notif: any) => {
@@ -125,17 +139,17 @@ export default function NotificationsPage() {
   // En-tête réutilisé dans les états nominal, d'erreur et de chargement :
   // le titre de la page ne disparaît jamais.
   const headerCard = (
-    <Card className="p-8 text-white shadow-md relative overflow-hidden border-none bg-slate-900">
+    <Card className="p-6 sm:p-8 bg-app-surface border border-app-line shadow-none">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
         <div className="space-y-2">
-          <Badge className="bg-white/10 text-white border border-white/20 px-3 py-1 text-xs font-bold mb-2">
+          <Badge className="bg-brand/5 text-brand border border-brand/20 px-3 py-1 text-xs font-bold mb-2">
             Centre de notifications
           </Badge>
           <div className="flex items-center gap-3">
-            <Bell className="w-8 h-8 text-brand-light" aria-hidden="true" />
-            <h1 className="text-3xl font-bold tracking-tighter">Notifications</h1>
+            <Bell className="w-8 h-8 text-brand" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-app-ink">Notifications</h1>
           </div>
-          <p className="text-slate-200 font-medium">
+          <p className="text-app-muted font-medium">
             {unreadCount > 0
               ? `Vous avez ${unreadCount} notification${unreadCount > 1 ? "s" : ""} non lue${unreadCount > 1 ? "s" : ""}`
               : "Toutes vos notifications sont à jour"}
@@ -144,7 +158,8 @@ export default function NotificationsPage() {
         {unreadCount > 0 && (
           <Button
             onClick={() => markAllReadMutation.mutate()}
-            className="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border border-white/20 rounded-xl px-6 font-bold gap-2"
+            variant="outline"
+            className="rounded-xl px-6 font-bold gap-2 border-app-line"
           >
             <CheckCheck className="w-4 h-4" aria-hidden="true" />
             Tout marquer comme lu
@@ -199,17 +214,17 @@ export default function NotificationsPage() {
       {headerCard}
 
       {/* Filters */}
-      <Card className="p-4 bg-white shadow-sm">
+      <Card className="p-4 bg-app-surface shadow-none border-app-line">
         <div className="flex items-center gap-2 mb-3">
-          <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
-          <span className="text-sm font-semibold text-slate-700">Filtres</span>
+          <Filter className="w-4 h-4 text-app-muted" aria-hidden="true" />
+          <span className="text-sm font-semibold text-app-ink">Filtres</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
             variant={filter === "all" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilter("all")}
-            className={`min-h-11 ${filter === "all" ? "bg-slate-900" : ""}`}
+            className={`min-h-11 ${filter === "all" ? "bg-brand hover:bg-brand-dark" : ""}`}
           >
             Toutes ({data?.notifications?.length || 0})
           </Button>
@@ -246,39 +261,62 @@ export default function NotificationsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {notifications.map((notif: any) => (
-            <Card
-              key={notif.id}
-              className={`p-5 bg-white shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 ${
-                !notif.isRead
-                  ? "border-l-brand bg-brand/10"
-                  : "border-l-slate-200"
-              }`}
-              onClick={() => handleNotificationClick(notif)}
-            >
-              <div className="flex items-start gap-4">
-                <span className="text-2xl flex-shrink-0 mt-0.5">{getTypeIcon(notif.type)}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className={`text-sm ${!notif.isRead ? "font-bold text-slate-800" : "font-semibold text-slate-700"}`}>
+          {notifications.map((notif: any) => {
+            const TypeIcon = getTypeIcon(notif.type);
+            const cardClass = `w-full p-5 text-left bg-app-surface shadow-none hover:bg-app-bg transition-colors border border-app-line border-l-4 ${
+              !notif.isRead
+                ? "border-l-brand bg-brand/5"
+                : "border-l-app-line"
+            }`;
+            const inner = (
+              <span className="flex items-start gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/5 text-brand">
+                  <TypeIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className={`text-sm ${!notif.isRead ? "font-bold text-app-ink" : "font-semibold text-app-ink"}`}>
                       {notif.title}
-                    </h3>
+                    </span>
                     <Badge variant="outline" className="text-xs font-medium">
                       {getTypeLabel(notif.type)}
                     </Badge>
                     {!notif.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-brand flex-shrink-0" />
+                      <span className="h-2 w-2 rounded-full bg-brand flex-shrink-0" aria-label="Non lue" />
                     )}
-                  </div>
-                  <p className="text-sm text-slate-500 leading-relaxed">{notif.message}</p>
-                  <p className="text-xs text-slate-500 font-medium mt-2">{formatRelativeTime(notif.createdAt)}</p>
-                </div>
+                  </span>
+                  <span className="block text-sm text-app-muted leading-relaxed">{notif.message}</span>
+                  <span className="block text-xs text-app-muted font-medium mt-2">{formatRelativeTime(notif.createdAt)}</span>
+                </span>
                 {notif.link && (
-                  <ExternalLink className="w-4 h-4 text-slate-500 flex-shrink-0 mt-1" aria-hidden="true" />
+                  <ExternalLink className="w-4 h-4 text-app-muted flex-shrink-0 mt-1" aria-hidden="true" />
                 )}
-              </div>
-            </Card>
-          ))}
+              </span>
+            );
+            return notif.link ? (
+              <Card key={notif.id} className="p-0 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => void handleNotificationClick(notif)}
+                  aria-label={`${notif.title} — ${getTypeLabel(notif.type)}${notif.isRead ? "" : " — non lue"}`}
+                  className={cardClass}
+                >
+                  {inner}
+                </button>
+              </Card>
+            ) : (
+              <Card key={notif.id} className="p-0 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => void handleNotificationClick(notif)}
+                  aria-label={`${notif.title} — ${getTypeLabel(notif.type)}${notif.isRead ? "" : " — non lue"}`}
+                  className={cardClass}
+                >
+                  {inner}
+                </button>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

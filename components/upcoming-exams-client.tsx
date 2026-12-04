@@ -14,14 +14,21 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SecondCountdown } from "@/components/SecondCountdown";
+import {
+  formatAppDateTime,
+  getScheduleView,
+} from "@/lib/exams/schedule-ui";
 
 type ScheduledExam = {
   id: string;
   name: string;
   title: string;
-  description: string | null;
+  description?: string | null;
   scheduledAt: Date | string;
-  duration: number;
+  /** Jour d'ouverture (minuit Africa/Porto-Novo). Absent = repli sur scheduledAt. */
+  opensOn?: Date | string | null;
+  opensAt?: Date | string | null;
+  duration?: number | null;
   status: string;
 };
 
@@ -53,16 +60,24 @@ const statusPresentation: Record<
 };
 
 function getPublicExamState(
-  exam: Pick<ScheduledExam, "status" | "scheduledAt">,
+  exam: Pick<ScheduledExam, "status" | "scheduledAt" | "opensOn" | "opensAt">,
   now = new Date(),
 ): PublicExamState {
   if (exam.status !== "PUBLISHED" && exam.status !== "SCHEDULED") {
     return "CLOSED";
   }
 
-  return new Date(exam.scheduledAt).getTime() <= now.getTime()
-    ? "OPEN"
-    : "UPCOMING";
+  // Même règle que le serveur (lib/exams/time.ts:hasOpened) : jour J atteint
+  // (opensOn/opensAt, repli jour local de scheduledAt) ET heure prévue atteinte.
+  // Sans cela, une horloge navigateur en avance affiche "ouverte" trop tôt.
+  const view = getScheduleView(
+    {
+      scheduledAt: exam.scheduledAt,
+      opensOn: exam.opensOn ?? exam.opensAt ?? null,
+    },
+    now,
+  );
+  return view.canStart ? "OPEN" : view.phase === "LOCKED" ? "UPCOMING" : "UPCOMING";
 }
 
 export default function UpcomingExamsClient({ initialExams }: UpcomingExamsClientProps) {
@@ -157,15 +172,12 @@ function formatExamDuration(durationSeconds: number): string {
 function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
   const state = getPublicExamState(exam);
   const presentation = statusPresentation[state];
-  const scheduledDate = new Date(exam.scheduledAt);
-  const formattedDate = scheduledDate.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const formattedDuration = formatExamDuration(exam.duration);
+  // Affichage imposé en Africa/Porto-Novo (jamais le fuseau du navigateur),
+  // cohérent avec CountdownTimer. `formatAppDateTime` force APP_TIMEZONE.
+  const formattedDate = formatAppDateTime(exam.scheduledAt);
+  const hasDetails = exam.description != null || exam.duration != null;
+  const formattedDuration =
+    typeof exam.duration === "number" ? formatExamDuration(exam.duration) : null;
 
   return (
     <MotionArticle
@@ -183,19 +195,33 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
           >
             {presentation.label}
           </Badge>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-muted">
-            <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-            {formattedDuration}
-          </span>
+          {formattedDuration ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-muted">
+              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+              {formattedDuration}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Durée à l’ouverture
+            </span>
+          )}
         </div>
 
         <h2 className="text-xl font-bold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-2xl">
           {exam.name || exam.title}
         </h2>
-        {exam.description && (
+        {exam.description ? (
           <p className="mt-3 line-clamp-3 text-sm font-medium leading-relaxed text-brand-muted">
             {exam.description}
           </p>
+        ) : (
+          !hasDetails && (
+            <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-slate-600">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Détails révélés à l’ouverture
+            </p>
+          )
         )}
 
         <div className="mt-6 flex items-start gap-3 rounded-2xl bg-brand-line/40 p-3.5 text-sm font-bold leading-relaxed text-brand-muted">
@@ -205,7 +231,10 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
 
         <div className="mt-6 min-h-16">
           {state === "UPCOMING" ? (
-            <CountdownDisplay targetDate={String(exam.scheduledAt)} />
+            <CountdownDisplay
+              scheduledAt={String(exam.scheduledAt)}
+              opensOn={exam.opensOn ?? exam.opensAt ?? null}
+            />
           ) : (
             <div className="flex items-start gap-3 rounded-2xl border border-brand-line p-3.5 text-xs font-semibold leading-relaxed text-brand-muted">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
@@ -240,7 +269,20 @@ function ExamCard({ exam, index }: { exam: ScheduledExam; index: number }) {
   );
 }
 
-function CountdownDisplay({ targetDate }: { targetDate: string }) {
+function CountdownDisplay({
+  scheduledAt,
+  opensOn,
+}: {
+  scheduledAt: string;
+  opensOn: Date | string | null | undefined;
+}) {
+  // Cible unique partagée avec CountdownTimer : avant le jour J on compte
+  // vers l'ouverture, jour J ouvert on compte vers le démarrage.
+  const view = getScheduleView({ scheduledAt, opensOn });
+  const targetDate = view.countdownTarget
+    ? view.countdownTarget.toISOString()
+    : scheduledAt;
+  const label = view.phase === "ANNOUNCED" ? "Début dans" : "Ouverture dans";
   const [isPast, setIsPast] = useState(
     () => new Date(targetDate).getTime() - Date.now() <= 0,
   );
@@ -263,7 +305,5 @@ function CountdownDisplay({ targetDate }: { targetDate: string }) {
     );
   }
 
-  return (
-    <SecondCountdown target={targetDate} label="Ouverture dans" />
-  );
+  return <SecondCountdown target={targetDate} label={label} />;
 }

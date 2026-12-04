@@ -186,7 +186,7 @@ export default function UserExamsPage() {
             </div>
             <ul className="divide-y divide-app-line rounded-lg border border-app-line bg-app-surface px-4">
               {scheduled.map((exam, index) => (
-                <li key={exam.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <li key={exam.id} className="flex min-w-0 flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {index === 0 && (
@@ -203,7 +203,7 @@ export default function UserExamsPage() {
                     </p>
                   </div>
                   {index === 0 && (
-                    <div className="shrink-0 sm:ml-6">
+                    <div className="min-w-0 max-w-full shrink-0 lg:ml-6">
                       <CountdownTimer
                         scheduledAt={exam.scheduledAt}
                         opensOn={exam.opensOn ?? null}

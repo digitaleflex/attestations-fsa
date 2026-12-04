@@ -102,6 +102,7 @@ function formatDate(value: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("fr-FR", {
+    timeZone: "Africa/Porto-Novo",
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -120,11 +121,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const IDENTITY_TONE_STYLES: Record<StatusTone, string> = {
-  positive: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  neutral: "bg-slate-100 text-slate-600 border-slate-200",
-  info: "bg-blue-50 text-blue-700 border-blue-200",
-  warning: "bg-amber-50 text-amber-700 border-amber-200",
-  negative: "bg-rose-50 text-rose-700 border-rose-200",
+  positive: "bg-app-success/10 text-app-success border-app-line",
+  neutral: "bg-app-bg text-app-muted border-app-line",
+  info: "bg-brand/5 text-brand border-brand/20",
+  warning: "bg-app-warning/10 text-app-warning border-app-line",
+  negative: "bg-app-error/10 text-app-error border-app-line",
 };
 
 /**
@@ -377,8 +378,8 @@ export default function ResultDetailPage() {
                   className={cn(
                     "rounded-full p-0 px-3 text-xs font-bold",
                     isMock
-                      ? "bg-blue-50 text-blue-600 border-blue-100"
-                      : "bg-amber-50 text-amber-600 border-amber-100",
+                      ? "bg-brand/5 text-brand border-brand/20"
+                      : "bg-app-warning/10 text-app-warning border-app-line",
                   )}
                 >
                   {isMock ? "Blanc" : "Officiel"}
@@ -387,12 +388,12 @@ export default function ResultDetailPage() {
                   className={cn(
                     "rounded-full border-none text-xs font-bold",
                     !isCorrected
-                      ? "bg-slate-100 text-slate-600"
+                      ? "bg-app-bg text-app-muted"
                       : !gradesVisible
-                        ? "bg-slate-100 text-slate-600"
+                        ? "bg-app-bg text-app-muted"
                         : passed
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-rose-50 text-rose-700",
+                          ? "bg-app-success/10 text-app-success"
+                          : "bg-app-error/10 text-app-error",
                   )}
                 >
                   {!isCorrected

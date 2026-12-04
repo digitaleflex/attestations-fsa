@@ -168,6 +168,24 @@ describe("#256 m9 — /api/user/exams (liste candidat)", () => {
     expect(exam.questionCount).toBe(26);
     expect(exam.maxScore).toBe(100);
   });
+
+  // Les BLANC gardent leur énoncé (situation + chiffres) jusqu'au démarrage.
+  it("ne livre jamais l'énoncé d'un examen BLANC dans la liste", async () => {
+    db.examFindMany.mockResolvedValue([
+      { ...openedExam(), type: "MOCK", title: "Examen BLANC", name: "Examen BLANC" },
+    ] as never);
+    db.enrollmentFindMany.mockResolvedValue([] as never);
+
+    const res = await userExamsGET(
+      new Request("http://localhost/api/user/exams"),
+    );
+    const body = await res.json();
+    const exam = body.exams[0];
+
+    expect(exam.locked).toBe(false);
+    expect(exam.examDescription).toBeNull();
+    expect(JSON.stringify(body)).not.toContain("SECRET");
+  });
 });
 
 describe("#256 m9 — /api/exams/scheduled (annonces publiques)", () => {

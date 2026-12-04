@@ -989,7 +989,7 @@ function QuestionField({
         className="resize-none"
         style={{ fontSize: "16px" }}
       />
-      <p id={`answer-help-${question.id}`} className="text-xs text-slate-400 mt-2 text-right">
+      <p id={`answer-help-${question.id}`} className="text-xs text-app-muted mt-2 text-right">
         {value.length} caractères
       </p>
     </fieldset>
@@ -1039,7 +1039,7 @@ function CaseStudyPart({
             <BookOpen className="w-4 h-4 text-amber-600" />
             Énoncé du sujet
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" />
+          <ChevronRight className="w-4 h-4 text-app-muted transition-transform group-open:rotate-90" />
         </summary>
         <div className="p-3 sm:p-4 bg-white border-t border-slate-100 space-y-3">
           <p className="text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">{part.scenario || "Sujet non disponible"}</p>
@@ -1071,7 +1071,7 @@ function CaseStudyPart({
             className="resize-y leading-relaxed p-3 sm:p-4 min-h-[55dvh] sm:min-h-[50vh]"
             style={{ fontSize: "16px" }}
           />
-          <p className="text-xs text-slate-400 mt-2 text-right">{answerValue.length} caractères</p>
+          <p className="text-xs text-app-muted mt-2 text-right">{answerValue.length} caractères</p>
         </fieldset>
       ) : (
         <div className="space-y-6">

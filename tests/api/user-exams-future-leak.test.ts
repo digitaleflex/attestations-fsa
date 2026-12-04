@@ -378,6 +378,15 @@ describe("getPublicUpcomingExams — forme réduite avant ouverture", () => {
     expect(open.duration).toBe(3600);
   });
 
+  it("un BLANC ouvert garde son énoncé jusqu'au démarrage", async () => {
+    db.examFindMany.mockResolvedValue([
+      { ...OPEN_EXAM, id: "exam-mock", type: "MOCK" },
+    ] as never);
+    const [mock] = await getPublicUpcomingExams(3);
+    expect(mock.description).toBeNull();
+    expect(mock.duration).toBe(3600);
+  });
+
   it("la sélection SQL ne demande jamais les questions ni le barème", async () => {
     db.examFindMany.mockResolvedValue([] as never);
     await getPublicUpcomingExams(3);

@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -138,8 +139,15 @@ export default function UserLayout({
             className="flex items-center gap-3 overflow-hidden"
             title="Ferme Agro-piscicole St Andre"
           >
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-sm bg-brand">
-              FSA
+            <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl shadow-sm">
+              <Image
+                src="/logo-fsa.png"
+                alt="Logo Ferme Agro-piscicole Saint André"
+                fill
+                sizes="40px"
+                className="object-cover"
+                priority
+              />
             </div>
             {isSidebarOpen && (
               <div className="flex flex-col">
@@ -249,8 +257,14 @@ export default function UserLayout({
                 </SheetDescription>
                 <div className="flex h-20 flex-shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white shadow-md bg-brand">
-                      FSA
+                    <div className="relative h-10 w-10 overflow-hidden rounded-xl shadow-md">
+                      <Image
+                        src="/logo-fsa.png"
+                        alt="Logo Ferme Agro-piscicole Saint André"
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
                     </div>
                     <span className="font-bold tracking-tight text-slate-800">
                       Espace candidat

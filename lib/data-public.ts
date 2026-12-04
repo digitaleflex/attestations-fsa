@@ -56,6 +56,7 @@ function toPublicUpcomingExam(
     opensOn: Date | null;
     duration: number | null;
     status: string;
+    type: string;
   },
   now: Date,
 ): PublicUpcomingExam {
@@ -70,7 +71,8 @@ function toPublicUpcomingExam(
       scheduledAt: row.scheduledAt,
       opensOn: opensAtIso,
       opensAt: opensAtIso,
-      description: row.description,
+      // Un BLANC garde son énoncé jusqu'au démarrage, côté candidat.
+      description: row.type === "MOCK" ? null : row.description,
       duration: row.duration,
     };
   }
@@ -104,6 +106,7 @@ export const getPublicUpcomingExams = unstable_cache(
             opensOn: true,
             duration: true,
             status: true,
+            type: true,
         }
       });
       // #256 m9 — forme réduite pour un examen NON ouvert : les clés de
@@ -120,9 +123,10 @@ export const getPublicUpcomingExams = unstable_cache(
 );
 
 export const getPublicAllExams = unstable_cache(
-  async () => {
+  async (): Promise<PublicUpcomingExam[]> => {
     try {
-      return await prisma.exam.findMany({
+      const now = new Date();
+      const rows = await prisma.exam.findMany({
         where: {
           status: { in: [...VISIBLE_EXAM_STATUSES] },
         },
@@ -133,10 +137,16 @@ export const getPublicAllExams = unstable_cache(
           title: true,
           description: true,
           scheduledAt: true,
+          opensOn: true,
           duration: true,
           status: true,
+          type: true,
         }
       });
+      // #256 m9 — même forme réduite que getPublicUpcomingExams : aucun contenu
+      // (description, durée) avant l'ouverture. Seuls id/titre/dates sortent.
+      // Seul l'énoncé des BLANC reste retiré même après ouverture (démarrage seul).
+      return rows.map((row) => toPublicUpcomingExam(row, now));
     } catch (error) {
       console.error("⚠️ [ALL_EXAMS_CACHE_ERROR]", error);
       return [];

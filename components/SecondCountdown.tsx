@@ -95,7 +95,7 @@ export function SecondCountdown({
             >
               {padCountdown(value)}
             </span>
-            <span className="mt-1 block text-[11px] font-bold text-brand-muted">
+            <span className="mt-1 block text-xs font-bold text-slate-600">
               {unit}
             </span>
           </div>

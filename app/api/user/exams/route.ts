@@ -201,7 +201,9 @@ export async function GET(request: Request) {
         id: sub.examId,
         submissionId: sub.id,
         examName: exam.title || exam.name,
-        examDescription: opened ? exam.description : null,
+        // Les énoncés BLANC ne se dévoilent qu'au démarrage de l'épreuve :
+        // la liste candidat ne publie jamais leur situation/chiffres.
+        examDescription: opened && exam.type !== "MOCK" ? exam.description : null,
         status: displayStatus(sub.status),
         score: gradesVisible ? sub.totalScore : null,
         maxScore: opened ? maxScore : null,
@@ -241,7 +243,9 @@ export async function GET(request: Request) {
         return {
           id: exam.id,
           examName: exam.title || exam.name,
-          examDescription: opened ? exam.description : null,
+          // Les énoncés BLANC ne se dévoilent qu'au démarrage de l'épreuve :
+        // la liste candidat ne publie jamais leur situation/chiffres.
+        examDescription: opened && exam.type !== "MOCK" ? exam.description : null,
           status: "AVAILABLE",
           score: 0,
           maxScore: opened ? exam.totalPoints || 100 : null,
