@@ -82,7 +82,20 @@ test.describe("Espace candidat — zéro scroll horizontal (issue #485)", () => 
     test.describe(`page ${path}`, () => {
       test.beforeEach(async ({ page }) => {
         await loginAsCandidate(page);
-        await page.goto(path, { waitUntil: "domcontentloaded" });
+        // La navigation qui suit immédiatement la connexion peut être
+        // avortée par une redirection Better Auth (`ERR_ABORTED`) : on
+        // réessaie, l'opération est idempotente.
+        let lastError: unknown = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await page.goto(path, { waitUntil: "domcontentloaded" });
+            lastError = null;
+            break;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        if (lastError) throw lastError;
         // Laisse React Query résoudre : le contenu réel (listes, stepper)
         // est celui qui peut déborder, pas le squelette de chargement.
         await page.waitForTimeout(2500);
