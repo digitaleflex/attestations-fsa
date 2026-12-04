@@ -494,7 +494,7 @@ export default function CandidateAttestationsPage() {
                       {att.issuedAt && (
                         <p className="inline-flex items-center gap-1.5 text-sm text-app-muted">
                           <Clock className="h-4 w-4" aria-hidden="true" />
-                          Obtenue le {new Date(att.issuedAt).toLocaleDateString("fr-FR")}
+                          Obtenue le {new Date(att.issuedAt).toLocaleDateString("fr-FR", { timeZone: "Africa/Porto-Novo", day: "2-digit", month: "long", year: "numeric" })}
                         </p>
                       )}
                     </div>
@@ -507,11 +507,12 @@ export default function CandidateAttestationsPage() {
                       <Button
                         type="button"
                         disabled
-                        className="w-full min-h-11 rounded-xl bg-brand text-white"
+                        aria-describedby={`lock-msg-${att.id}`}
+                        className="w-full min-h-11 rounded-xl bg-brand text-white disabled:opacity-70"
                       >
                         Ouvrir l'attestation
                       </Button>
-                      <p className="text-sm font-medium leading-relaxed text-app-muted">
+                      <p id={`lock-msg-${att.id}`} className="text-sm font-medium leading-relaxed text-app-muted">
                         {documentLockMessage((att.lockReason ?? null) as DocumentLockReason) ||
                           "Cette attestation sera disponible après la délibération finale."}
                       </p>

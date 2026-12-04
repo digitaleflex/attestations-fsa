@@ -115,7 +115,7 @@ export function OpenQuestionField({
         describedBy={helpId}
         ariaLabel={`Votre réponse à la question ${question.number}`}
       />
-      <p id={helpId} className="text-xs text-slate-400 mt-2 flex flex-wrap justify-between gap-2">
+      <p id={helpId} className="text-xs text-app-muted mt-2 flex flex-wrap justify-between gap-2">
         <span>Réponse libre — plusieurs lignes possibles.</span>
         <span>{value.length} caractères</span>
       </p>

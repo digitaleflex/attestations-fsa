@@ -97,10 +97,10 @@ export default function UserInternshipsPage() {
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
-      case "ACCEPTED": return "bg-emerald-100 text-emerald-700 border-emerald-200";
-      case "REJECTED": return "bg-rose-100 text-rose-700 border-rose-200";
-      case "REVIEWING": return "bg-blue-100 text-blue-700 border-blue-200";
-      default: return "bg-amber-100 text-amber-700 border-amber-200";
+      case "ACCEPTED": return "bg-app-success/10 text-app-success border-app-line";
+      case "REJECTED": return "bg-app-error/10 text-app-error border-app-line";
+      case "REVIEWING": return "bg-brand/5 text-brand border-brand/20";
+      default: return "bg-app-warning/10 text-app-warning border-app-line";
     }
   };
 
@@ -117,10 +117,10 @@ export default function UserInternshipsPage() {
   // candidate garde toujours son repère, même quand la liste ne s'affiche pas.
   const pageTitle = (
     <header>
-      <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+      <h1 className="text-2xl lg:text-3xl font-bold text-app-ink tracking-tight">
         Stages & Projets
       </h1>
-      <p className="text-slate-600 text-sm font-medium mt-1">
+      <p className="text-app-muted text-sm font-medium mt-1">
         Suivez vos candidatures de stage et l&apos;avancement de leur traitement.
       </p>
     </header>
@@ -160,33 +160,33 @@ export default function UserInternshipsPage() {
     <div className="space-y-8">
         {pageTitle}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Card className="p-4 bg-white shadow-none border border-slate-200">
-            <p className="text-sm text-slate-600">Total</p>
-            <p className="text-2xl font-bold text-slate-800">{data?.stats?.total || 0}</p>
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line">
+            <p className="text-sm text-app-muted">Total</p>
+            <p className="text-2xl font-bold text-app-ink">{data?.stats?.total || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-amber-500">
-            <p className="text-sm text-slate-600">En attente</p>
-            <p className="text-2xl font-bold text-amber-600">{data?.stats?.pending || 0}</p>
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-warning">
+            <p className="text-sm text-app-muted">En attente</p>
+            <p className="text-2xl font-bold text-app-warning">{data?.stats?.pending || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-blue-500">
-            <p className="text-sm text-slate-600">En revue</p>
-            <p className="text-2xl font-bold text-blue-600">{data?.stats?.inReview || 0}</p>
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-brand">
+            <p className="text-sm text-app-muted">En revue</p>
+            <p className="text-2xl font-bold text-brand">{data?.stats?.inReview || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-emerald-500">
-            <p className="text-sm text-slate-600">Acceptés</p>
-            <p className="text-2xl font-bold text-emerald-600">{data?.stats?.accepted || 0}</p>
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-success">
+            <p className="text-sm text-app-muted">Acceptés</p>
+            <p className="text-2xl font-bold text-app-success">{data?.stats?.accepted || 0}</p>
           </Card>
-          <Card className="p-4 bg-white shadow-none border border-slate-200 border-l-4 border-l-rose-500">
-            <p className="text-sm text-slate-600">Refusés</p>
-            <p className="text-2xl font-bold text-rose-600">{data?.stats?.rejected || 0}</p>
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-error">
+            <p className="text-sm text-app-muted">Refusés</p>
+            <p className="text-2xl font-bold text-app-error">{data?.stats?.rejected || 0}</p>
           </Card>
         </div>
 
-        <Card className="p-4 bg-white shadow-none border border-slate-200">
+        <Card className="p-4 bg-app-surface shadow-none border border-app-line">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <span className="text-sm font-semibold text-slate-700">Filtrer par statut</span>
+              <Filter className="h-4 w-4 text-app-muted" aria-hidden="true" />
+              <span className="text-sm font-semibold text-app-ink">Filtrer par statut</span>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -211,7 +211,7 @@ export default function UserInternshipsPage() {
               </DialogTrigger>
               <DialogContent className="sm:max-w-[550px]">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-bold text-slate-800">Postuler pour un stage</DialogTitle>
+                  <DialogTitle className="text-2xl font-bold text-app-ink">Postuler pour un stage</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-5 py-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -235,7 +235,7 @@ export default function UserInternshipsPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pos">Poste souhaité <span className="text-rose-500">*</span></Label>
+                    <Label htmlFor="pos">Poste souhaité <span className="text-app-error" aria-hidden="true">*</span><span className="sr-only"> (obligatoire)</span></Label>
                     <Input
                       id="pos"
                       placeholder="Ex: Stagiaire Comptable, Assistant de Direction..."
@@ -309,16 +309,16 @@ export default function UserInternshipsPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {filteredApplications.map((app: any) => (
-              <Card key={app.id} className="p-6 bg-white shadow-none border border-slate-200 rounded-xl">
+              <Card key={app.id} className="p-6 bg-app-surface shadow-none border border-app-line rounded-xl">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-amber-500">
                       <Briefcase className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-800">{app.position}</h3>
-                      <p className="text-sm text-slate-500">
-                        Soumise le {new Date(app.createdAt).toLocaleDateString("fr-FR")}
+                      <h3 className="font-bold text-app-ink">{app.position}</h3>
+                      <p className="text-sm text-app-muted">
+                        Soumise le {new Date(app.createdAt).toLocaleDateString("fr-FR", { timeZone: "Africa/Porto-Novo", day: "2-digit", month: "long", year: "numeric" })}
                       </p>
                     </div>
                   </div>

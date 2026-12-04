@@ -71,7 +71,7 @@ export function ExamPart3({
                 <BookOpen className="w-4 h-4 text-amber-600" />
                 Énoncé du sujet
               </span>
-              <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" />
+              <ChevronRight className="w-4 h-4 text-app-muted transition-transform group-open:rotate-90" />
             </summary>
             <div className="p-3 sm:p-4 bg-white border-t border-slate-100 space-y-3">
               <p className="text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">
@@ -111,7 +111,7 @@ export function ExamPart3({
               <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
                 <Save className="w-3 h-3" /> Sauvegarde auto
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-app-muted">
                 {(answers.part3 || "").length} caractères
               </span>
             </div>

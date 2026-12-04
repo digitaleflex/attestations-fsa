@@ -73,8 +73,17 @@ const TYPE_LABEL: Record<string, string> = {
   STAGE: "Stage",
 };
 
-const dateFr = (value?: string | null) =>
-  value ? new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
+const dateFr = (value?: string | null) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("fr-FR", {
+    timeZone: "Africa/Porto-Novo",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
 
 function Section({
   id,

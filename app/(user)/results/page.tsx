@@ -80,6 +80,7 @@ function formatDate(value: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("fr-FR", {
+    timeZone: "Africa/Porto-Novo",
     day: "2-digit",
     month: "long",
     year: "numeric",

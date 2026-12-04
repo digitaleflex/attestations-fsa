@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
@@ -414,15 +415,21 @@ export function AdminSidebar({
             if (isMobile) setOpenMobile(false);
           }}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-xs font-bold text-white shadow-sm">
-            FSA
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-brand/10">
+            <Image
+              src="/logo-fsa.png"
+              alt="Logo Ferme Agro-piscicole Saint André"
+              fill
+              sizes="36px"
+              className="object-contain p-0.5"
+            />
           </span>
           {state === "expanded" && (
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
                 Administration
               </span>
-              <span className="mt-0.5 block truncate text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
+              <span className="mt-0.5 block truncate text-xs font-medium leading-tight text-slate-500 dark:text-slate-400">
                 Ferme Saint André
               </span>
             </span>

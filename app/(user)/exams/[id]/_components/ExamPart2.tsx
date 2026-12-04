@@ -66,7 +66,7 @@ export function ExamPart2({
               className="resize-none"
               style={{ fontSize: "16px" }}
             />
-            <p id={`answer-help-${question.id}`} className="text-xs text-slate-400 mt-2 text-right">
+            <p id={`answer-help-${question.id}`} className="text-xs text-app-muted mt-2 text-right">
               {(answers[question.id] || "").length} caractères
             </p>
           </fieldset>

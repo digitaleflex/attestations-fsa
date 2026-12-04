@@ -2,15 +2,23 @@
 
 import { useEffect, useState } from "react";
 
-// Helper pour formater la date en français (jj/mm/aaaa)
+// Helper pour formater la date en français (jj/mm/aaaa) en heure de référence.
+// Les dates seules `yyyy-mm-dd` sont découpées sans passer par `Date` (minuit
+// UTC décalerait le jour selon le fuseau du navigateur).
 function formatDateFr(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   try {
+    const iso = dateStr.slice(0, 10);
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
     const date = new Date(dateStr);
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
+    if (Number.isNaN(date.getTime())) return "-";
+    return date.toLocaleDateString("fr-FR", {
+      timeZone: "Africa/Porto-Novo",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
   } catch {
     return "-";
   }
