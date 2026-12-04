@@ -171,17 +171,18 @@ export default function NotificationsPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         {headerCard}
         <CandidateLoading label="Chargement de vos notifications…">
           <div className="mt-6 space-y-3" aria-hidden="true">
             {[1, 2, 3, 4].map((i) => (
               <Card key={i} className="p-6 animate-pulse">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100" />
+                  <div className="w-12 h-12 rounded-xl bg-app-bg" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-slate-100 rounded w-3/4" />
-                    <div className="h-3 bg-slate-100 rounded w-1/2" />
+                    <div className="h-4 bg-app-bg rounded w-3/4" />
+                    <div className="h-3 bg-app-bg rounded w-1/2" />
                   </div>
                 </div>
               </Card>
@@ -189,13 +190,15 @@ export default function NotificationsPage() {
           </div>
         </CandidateLoading>
       </div>
+      </div>
     );
   }
 
   // Panne réseau / serveur : message dédié + relance, distinct de l'état vide.
   if (isError) {
     return (
-      <div className="space-y-6">
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         {headerCard}
         <CandidateErrorState
           onRetry={() => {
@@ -206,11 +209,13 @@ export default function NotificationsPage() {
           description="Le serveur n'a pas répondu. Vérifiez votre connexion internet puis relancez le chargement. Vos notifications vous attendront ici."
         />
       </div>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
       {headerCard}
 
       {/* Filters */}
@@ -242,7 +247,7 @@ export default function NotificationsPage() {
       {/* Notifications List */}
       {!notifications.length ? (
         <CandidateEmptyState
-          icon={<Bell className="h-8 w-8 text-slate-500" aria-hidden="true" />}
+          icon={<Bell className="h-8 w-8 text-app-muted" aria-hidden="true" />}
           title={
             filter === "unread"
               ? "Aucune notification non lue"
@@ -319,6 +324,7 @@ export default function NotificationsPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
