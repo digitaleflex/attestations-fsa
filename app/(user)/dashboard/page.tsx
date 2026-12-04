@@ -500,8 +500,8 @@ export default function UserDashboardPage() {
                         ? "Réussi"
                         : "Non admis"
                       : null;
-                  return (
-                    <div className="flex min-h-14 items-center gap-3">
+                  const row = (
+                    <>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-app-ink">{exam.examName || "Examen"}</span>
                         <span className="block text-sm text-app-muted">{dateFr(exam.completedAt)}</span>
@@ -522,7 +522,14 @@ export default function UserDashboardPage() {
                           <span className="text-xs text-app-muted">Notes masquées</span>
                         )}
                       </span>
-                    </div>
+                    </>
+                  );
+                  return exam.submissionId && exam.status === "COMPLETED" ? (
+                    <Link href={`/results/${exam.submissionId}`} className="flex min-h-14 items-center gap-3 hover:bg-app-bg">
+                      {row}
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-14 items-center gap-3">{row}</div>
                   );
                 })()
               )}
@@ -547,8 +554,12 @@ export default function UserDashboardPage() {
                 (() => {
                   const att = attestations[0];
                   const state = attestationStatusLabel(att.status, { locked: att.isLocked });
-                  return (
-                    <div className="flex min-h-14 items-center gap-3">
+                  // Un document verrouillé est en délibération : aucun lien
+                  // d'ouverture, contrairement au document déverrouillé.
+                  const canOpen =
+                    !att.isLocked && (att.status === "VALIDATED" || att.status === "CLAIMED");
+                  const row = (
+                    <>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-app-ink">
                           {att.formation?.name || TYPE_LABEL[att.type] || "Attestation"}
@@ -558,7 +569,14 @@ export default function UserDashboardPage() {
                         </span>
                       </span>
                       <Pill tone={state.tone}>{state.label}</Pill>
-                    </div>
+                    </>
+                  );
+                  return canOpen ? (
+                    <Link href={`/attestations/${att.id}`} className="flex min-h-14 items-center gap-3 hover:bg-app-bg">
+                      {row}
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-14 items-center gap-3">{row}</div>
                   );
                 })()
               )}
