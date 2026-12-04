@@ -20,7 +20,14 @@ const db = vi.hoisted(() => ({
   notificationFindMany: vi.fn(),
   notificationCount: vi.fn(),
   internshipFindMany: vi.fn(),
+  queryRaw: vi.fn(),
 }));
+
+/** #475 : les agrégations du dashboard passent par $queryRaw. */
+function sqlText(sql: unknown): string {
+  const parts = (sql as { strings?: readonly string[] } | null)?.strings;
+  return parts ? parts.join(" ") : String(sql);
+}
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -43,6 +50,7 @@ vi.mock("@/lib/prisma", () => ({
       count: db.notificationCount,
     },
     internshipRequest: { findMany: db.internshipFindMany },
+    $queryRaw: db.queryRaw,
   },
 }));
 
@@ -154,6 +162,19 @@ beforeEach(() => {
   db.notificationFindMany.mockResolvedValue([] as never);
   db.notificationCount.mockResolvedValue(0 as never);
   db.internshipFindMany.mockResolvedValue([] as never);
+  db.queryRaw.mockImplementation(async (sql: unknown) => {
+    const text = sqlText(sql);
+    if (text.includes('"totalExams"')) {
+      return [{
+        totalExams: 0,
+        totalMockExams: 0,
+        examsPassed: 0,
+        mockExamsPassed: 0,
+        averageRaw: 0,
+      }] as never;
+    }
+    return [] as never;
+  });
 });
 
 describe("PENDING_REVIEW + showResults=true → aucune note (vague 2 — 2.4)", () => {
@@ -353,11 +374,27 @@ function stubDashboard({
     reclamations: [],
   } as never);
   db.attestationFindMany.mockResolvedValue(attestations as never);
-  // 1) stats, 2) soumissions détaillées, 3) sessions des formations.
-  db.sessionFindMany.mockImplementation(async (args: { select?: Record<string, unknown>; include?: Record<string, unknown> }) => {
-    if (args.include) return attSessions as never;
-    if (args.select && "examId" in args.select) return sessions as never;
-    return sessions as never;
+  // #475 : une seule lecture d'historique, sans `answers` ; le
+  // verrouillage des attestations passe par une agrégation SQL.
+  db.sessionFindMany.mockResolvedValue(sessions as never);
+  db.queryRaw.mockImplementation(async (sql: unknown) => {
+    const text = sqlText(sql);
+    if (text.includes('"totalExams"')) {
+      return [{
+        totalExams: 0,
+        totalMockExams: 0,
+        examsPassed: 0,
+        mockExamsPassed: 0,
+        averageRaw: 0,
+      }] as never;
+    }
+    if (text.includes("DISTINCT ON")) {
+      return attSessions.map(s => ({
+        formationId: (s.exam as { formationId?: string } | undefined)?.formationId,
+        showResults: (s.exam as { showResults?: boolean } | undefined)?.showResults,
+      })) as never;
+    }
+    return [] as never;
   });
   db.examFindMany.mockResolvedValue([] as never);
   db.enrollmentFindMany.mockResolvedValue([] as never);
