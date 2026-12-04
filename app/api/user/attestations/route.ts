@@ -4,6 +4,7 @@ import { AttestationType, AttestationStatus } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveDocumentAccess } from "@/lib/documents/access";
+import { privateNoStoreHeaders } from "@/lib/http-cache";
 
 // Schéma de validation des paramètres
 const QuerySchema = z.object({
@@ -55,7 +56,10 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser(request);
     if (!user) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Non autorisé" },
+        { status: 401, headers: privateNoStoreHeaders() },
+      );
     }
 
     const userId = user.id;
@@ -71,11 +75,16 @@ export async function GET(request: Request) {
     if (!params.success) {
       return NextResponse.json(
         { error: "Paramètres invalides", details: params.error.format() },
-        { status: 400 },
+        { status: 400, headers: privateNoStoreHeaders() },
       );
     }
 
     const { status: statusParam, type: typeParam, limit } = params.data;
+    // Page bornée côté serveur (#489) : 100 par défaut comme au maximum.
+    // Les statistiques validé/en attente/refusé dépendent du verrouillage
+    // calculé par document : la page couvre donc l'ensemble réaliste pour
+    // garder des compteurs exacts, et borne les cas pathologiques.
+    const take = limit ?? 100;
 
     // Mapping des Enums
     const status =
@@ -87,66 +96,95 @@ export async function GET(request: Request) {
         ? (typeParam as AttestationType)
         : undefined;
 
-    // Récupérer les attestations directement par userId (Optimisé par Index)
-    const attestations = await prisma.attestation.findMany({
-      where: {
-        userId: userId,
-        ...(status ? { status } : {}),
-        ...(type ? { type } : {}),
-      },
-      include: {
-        formation: {
-          select: {
-            id: true,
-            name: true,
-            category: true,
+    // Trois lectures indépendantes en parallèle (#489) : documents bornés
+    // avec sélection explicite (pas de ligne complète), statut d'identité,
+    // sessions officielles bornées avec sélection explicite.
+    const [attestations, owner, sessions] = await Promise.all([
+      prisma.attestation.findMany({
+        where: {
+          userId: userId,
+          ...(status ? { status } : {}),
+          ...(type ? { type } : {}),
+        },
+        select: {
+          id: true,
+          sessionId: true,
+          formationId: true,
+          status: true,
+          type: true,
+          code: true,
+          fullName: true,
+          birthDate: true,
+          issuedAt: true,
+          startDate: true,
+          endDate: true,
+          certificationScore: true,
+          certificationMention: true,
+          certificationObservations: true,
+          stageScore: true,
+          stageHours: true,
+          stageObservations: true,
+          formation: {
+            select: {
+              id: true,
+              name: true,
+              category: true,
+            },
           },
         },
-      },
-      orderBy: { issuedAt: "desc" },
-      ...(limit ? { take: limit } : {}),
-    });
+        orderBy: { issuedAt: "desc" },
+        take,
+      }),
+      // #documents — l'identité vérifiée conditionne le déverrouillage de TOUS
+      // les documents du candidat, y compris ceux sans session d'examen.
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { identityStatus: true },
+      }),
+      prisma.examSession.findMany({
+        where: {
+          userId: userId,
+          exam: { type: "OFFICIAL" },
+        },
+        select: {
+          id: true,
+          status: true,
+          exam: {
+            select: {
+              formationId: true,
+              showResults: true,
+            },
+          },
+        },
+        orderBy: { startedAt: "desc" },
+        take: 100,
+      }),
+    ]);
 
-    // #documents — l'identité vérifiée conditionne le déverrouillage de TOUS
-    // les documents du candidat, y compris ceux sans session d'examen.
-    const owner = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { identityStatus: true },
-    });
-
-    // Optimisation : Récupérer toutes les sessions d'examen officielles de l'utilisateur en une seule requête
-    const sessions = await prisma.examSession.findMany({
-      where: {
-        userId: userId,
-        exam: {
-          formationId: {
-            in: attestations.map((a: { formationId: string | null }) => a.formationId).filter((id: string | null): id is string => !!id),
-          },
-          type: "OFFICIAL",
-        },
-      },
-      include: {
-        exam: {
-          select: {
-            formationId: true,
-            showResults: true,
-          },
-        },
-      },
-      orderBy: { startedAt: "desc" },
-    });
+    // Index des sessions : explicite d'abord, puis repli par formation
+    // (session OFFICIAL la plus récente, `startedAt` décroissant).
+    const sessionIndex = (() => {
+      const byId = new Map<string, SessionWithExam>();
+      const byFormation = new Map<string, SessionWithExam>();
+      for (const session of sessions as unknown as SessionWithExam[]) {
+        byId.set(session.id, session);
+        const formationId = session.exam.formationId;
+        if (formationId && !byFormation.has(formationId)) {
+          byFormation.set(formationId, session);
+        }
+      }
+      return { byId, byFormation };
+    })();
 
     // Mapper les attestations avec l'état de verrouillage calculé en mémoire
     const enhancedAttestations = (attestations as unknown as AttestationWithFormation[]).map((att) => {
-      // La session de l'attestation fait foi ; le repli par formation ne
-      // concerne que les documents historiques sans `sessionId`.
+      // Index O(1) au lieu d'un double `.find` O(A×S) par document (#489).
+      const sessionById = sessionIndex.byId.get(att.sessionId ?? "");
       const session =
-        (sessions as unknown as SessionWithExam[]).find((s) => s.id === att.sessionId) ??
+        sessionById ??
         (att.sessionId
           ? null
-          : (sessions as unknown as SessionWithExam[]).find(
-              (s) => s.exam.formationId === att.formationId,
-            ));
+          : (sessionIndex.byFormation.get(att.formationId ?? "") ?? null));
 
       const access = resolveDocumentAccess({
         attestation: att,
@@ -201,17 +239,21 @@ export async function GET(request: Request) {
         .length,
     };
 
-    return NextResponse.json({
-      attestations: enhancedAttestations,
-      stats,
-    });
+    return NextResponse.json(
+      {
+        attestations: enhancedAttestations,
+        stats,
+        nextCursor: null,
+      },
+      { headers: privateNoStoreHeaders() },
+    );
   } catch (error: unknown) {
     console.error("Erreur attestations user:", error);
     return NextResponse.json(
       {
         error: "Erreur lors de la récupération des attestations",
       },
-      { status: 500 },
+      { status: 500, headers: privateNoStoreHeaders() },
     );
   }
 }
