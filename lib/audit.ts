@@ -51,6 +51,9 @@ export type AuditAction =
   | "IDENTITY_VERIFY"
   | "IDENTITY_REJECT"
   | "IDENTITY_INVALIDATED"
+  // Révélation du Code FSA personnel par le candidat lui-même : la valeur
+  // n'est jamais journalisée, seulement le fait de l'avoir révélée.
+  | "FSA_CODE_REVEALED"
   | "AVATAR_UPDATED"
   | "AVATAR_DELETED";
 

@@ -12,6 +12,7 @@ import {
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
+import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
 
 type DisplayStatus =
   | 'COMPLETED'
@@ -447,8 +448,16 @@ export async function GET(request: Request) {
     if (mockExamsPassedCount >= 1) badges.push({ id: 'first_mock', name: 'Entraînement Actif', icon: '🧠' });
     if (averageScore >= 90) badges.push({ id: 'excellence', name: 'Excellence', icon: '⭐' });
 
+    // Le code FSA personnel ne quitte jamais le serveur : seul son masque et
+    // sa présence sont exposés. La révélation passe par /api/user/fsa-code/reveal.
+    const { fsaCode, ...safeProfile } = profile;
+
     return NextResponse.json({
-      profile,
+      profile: {
+        ...safeProfile,
+        hasFsaCode: Boolean(fsaCode),
+        fsaCodeMasked: maskUserFsaCode(fsaCode),
+      },
       attestations: {
         // Liste courte pour l'affichage ; les statistiques portent sur toutes
         // les attestations (plus de `take: 5` qui les tronquait).

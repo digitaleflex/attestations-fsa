@@ -1,42 +1,72 @@
 "use client";
 
-import { CheckCircle2, Lock } from "lucide-react";
+import { Award, BookOpenCheck, Check, ClipboardCheck, KeyRound, Lock, Route, UserRound } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { div as MotionDiv, span as MotionSpan } from "framer-motion/client";
+import { useReducedMotion } from "@/lib/framer-motion-client";
 import { cn } from "@/lib/utils";
-import type { JourneyState, JourneyStep } from "@/lib/candidate/dashboard";
+import { journeyProgress, type JourneyState, type JourneyStep } from "@/lib/candidate/dashboard";
 import {
   attestationStatusLabel,
   examSessionStatusLabel,
 } from "@/lib/candidate/status-labels";
 
-const STATE_STYLE: Record<JourneyState, { circle: string; label: string }> = {
+const STATE_STYLE: Record<
+  JourneyState,
+  { circle: string; icon: string; label: string; detail: string; dot: string }
+> = {
   done: {
-    circle: "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-    label: "text-emerald-700 dark:text-emerald-300",
+    circle: "border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200",
+    icon: "text-emerald-700 dark:text-emerald-300",
+    label: "text-emerald-800 dark:text-emerald-200",
+    detail: "text-emerald-700 dark:text-emerald-300",
+    dot: "bg-emerald-600",
   },
   current: {
     circle: "border-brand bg-brand text-white",
+    icon: "text-brand",
     label: "text-brand",
+    detail: "text-brand-dark dark:text-brand-light",
+    dot: "bg-brand",
   },
   available: {
     circle: "border-brand bg-white text-brand dark:bg-slate-900",
-    label: "text-brand-dark",
+    icon: "text-brand-accent-ink dark:text-slate-300",
+    label: "text-brand-ink dark:text-brand-light",
+    detail: "text-brand-muted dark:text-slate-300",
+    dot: "bg-brand",
   },
   blocked: {
-    circle: "border-amber-600 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-    label: "text-amber-800 dark:text-amber-300",
+    circle: "border-amber-600 bg-amber-50 text-amber-900 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100",
+    icon: "text-amber-800 dark:text-amber-200",
+    label: "text-amber-900 dark:text-amber-100",
+    detail: "text-amber-800 dark:text-amber-200",
+    dot: "bg-amber-600",
   },
   pending: {
-    circle: "border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-400",
-    label: "text-slate-600 dark:text-slate-400",
+    circle: "border-slate-300 bg-white text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300",
+    icon: "text-brand-accent-ink dark:text-slate-400",
+    label: "text-brand-ink dark:text-slate-200",
+    detail: "text-brand-muted dark:text-slate-400",
+    dot: "bg-slate-400",
   },
 };
 
 const STATE_NAME: Record<JourneyState, string> = {
-  done: "terminée",
-  current: "en cours",
-  available: "disponible",
-  blocked: "bloquée",
-  pending: "en attente",
+  done: "Terminée",
+  current: "En cours",
+  available: "Disponible",
+  blocked: "Bloquée",
+  pending: "En attente",
+};
+
+/** Chaque étape a son dessin ; le numéro reste affiché dans le disque. */
+const STEP_ICON: Record<JourneyStep["id"], LucideIcon> = {
+  signup: UserRound,
+  code: KeyRound,
+  exam: BookOpenCheck,
+  result: ClipboardCheck,
+  attestation: Award,
 };
 
 /** Libellés du glossaire candidat pour les étapes portant un nom métier. */
@@ -62,64 +92,148 @@ function statusHint(step: JourneyStep): string | undefined {
 }
 
 /**
- * Parcours candidat : cinq étapes visibles en entier, y compris à 390 px.
- * Chaque état est fourni par les données métier (`buildJourney`) : le
- * composant ne décide rien et ne marque jamais une étape terminée seul.
+ * Sur mobile, une seule ligne de détail est affichée : on choisit l'étape qui
+ * demande une action (bloquée, puis en cours, puis disponible), sinon la
+ * dernière. Les cinq étapes restent visibles dans la rangée au-dessus.
+ */
+function focusStep(steps: readonly JourneyStep[]): JourneyStep | undefined {
+  return (
+    steps.find((s) => s.state === "blocked") ??
+    steps.find((s) => s.state === "current") ??
+    steps.find((s) => s.state === "available") ??
+    steps.at(-1)
+  );
+}
+
+/**
+ * Parcours candidat compact : cinq étapes toujours présentes et numérotées,
+ * y compris l'étape 2 « Code FSA ». Une seule rangée sur toutes les largeurs :
+ * pas de carrousel, aucune étape cachée, et environ la moitié de la hauteur
+ * d'une timeline verticale sur mobile. Le fil et les pastilles illustrent les
+ * données de `buildJourney` ; le composant ne décide aucun état.
  */
 export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
+  const reduceMotion = useReducedMotion();
   const doneCount = steps.filter((s) => s.state === "done").length;
+  const progress = journeyProgress(steps);
+  const progressLabel = `${doneCount} étape${doneCount > 1 ? "s" : ""} sur ${steps.length} terminée${doneCount > 1 ? "s" : ""}`;
+  const lineTransition = { duration: reduceMotion ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] as const };
+  const focus = focusStep(steps);
+  const focusStyle = focus ? STATE_STYLE[focus.state] : null;
+  const focusLabel = focus ? (GLOSSARY_LABEL[focus.id] ?? focus.label) : "";
+  const focusHint = focus ? (statusHint(focus) ?? STATE_NAME[focus.state]) : "";
 
   return (
-    <nav
-      aria-label="Parcours candidat"
-      className="rounded-xl border border-slate-200 bg-white p-3 shadow-none dark:border-slate-800 dark:bg-slate-900 sm:p-4"
+    <section
+      aria-labelledby="journey-title"
+      className="rounded-2xl border border-brand-line bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
     >
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Votre parcours</p>
-        <p className="text-xs text-slate-600 dark:text-slate-400">
-          {doneCount} étape{doneCount > 1 ? "s" : ""} sur {steps.length} terminée{doneCount > 1 ? "s" : ""}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2
+          id="journey-title"
+          className="flex items-center gap-2 text-sm font-semibold text-brand-ink dark:text-slate-100 sm:text-base"
+        >
+          <Route className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+          Votre parcours
+        </h2>
+        <p
+          role="progressbar"
+          aria-label={progressLabel}
+          aria-valuenow={doneCount}
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          className="text-xs font-medium text-brand-muted dark:text-slate-300"
+        >
+          {progressLabel}
         </p>
       </div>
-      {/* En dessous de 360 px, cinq colonnes écrasent les libellés : on passe
-          à trois colonnes (deux lignes) sans réduire la taille du texte. */}
-      <ol className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-5 min-[360px]:gap-1 sm:gap-2">
-        {steps.map((step, i) => {
-          const style = STATE_STYLE[step.state];
-          const label = GLOSSARY_LABEL[step.id] ?? step.label;
-          const hint = statusHint(step);
-          return (
-            <li
-              key={step.id}
-              className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-              aria-label={`${label} : ${STATE_NAME[step.state]}`}
-            >
-              <span
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold",
-                  style.circle,
-                )}
+
+      <div className="relative mt-3 sm:mt-4">
+        {/* Fil horizontal derrière les disques : décoratif, le compteur porte
+            l'information. Rempli jusqu'aux étapes terminées consécutives. */}
+        <div
+          className="pointer-events-none absolute -translate-y-1/2 rounded-full bg-brand-line dark:bg-slate-700"
+          style={{ left: "10%", right: "10%", top: 18, height: 3 }}
+          aria-hidden="true"
+        >
+          <MotionDiv
+            className="h-full w-full origin-left rounded-full bg-emerald-500"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: progress }}
+            transition={lineTransition}
+          />
+        </div>
+
+        <ol className="relative z-10 grid grid-cols-5 gap-1 sm:gap-2">
+          {steps.map((step, i) => {
+            const style = STATE_STYLE[step.state];
+            const label = GLOSSARY_LABEL[step.id] ?? step.label;
+            const hint = statusHint(step) ?? STATE_NAME[step.state];
+            const Icon = STEP_ICON[step.id];
+            return (
+              <li
+                key={step.id}
+                aria-label={`Étape ${i + 1} : ${label} — ${STATE_NAME[step.state]}${hint !== STATE_NAME[step.state] ? ` — ${hint}` : ""}`}
                 aria-current={step.state === "current" ? "step" : undefined}
+                className="relative flex min-w-0 flex-col items-center gap-1.5 text-center"
               >
-                {step.state === "done" ? (
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                ) : step.state === "blocked" ? (
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
+                <span
+                  className={cn(
+                    "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums",
+                    style.circle,
+                  )}
+                >
+                  {/* Le numéro est toujours rendu : l'étape 2 reste visible
+                      même quand son état change (coche ou cadenas). */}
                   <span aria-hidden="true">{i + 1}</span>
-                )}
-              </span>
-              <span className={cn("text-xs font-semibold leading-tight", style.label)}>
-                {label}
-              </span>
-              {hint && (
-                <span className="text-xs leading-tight text-slate-600 dark:text-slate-400">
-                  {hint}
+                  {step.state === "done" && (
+                    <MotionSpan
+                      className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white ring-2 ring-white dark:ring-slate-900"
+                      initial={{ opacity: reduceMotion ? 1 : 0, scale: reduceMotion ? 1 : 0.5 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.22,
+                        delay: reduceMotion ? 0 : Math.min(i * 0.05, 0.2),
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                    >
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                    </MotionSpan>
+                  )}
+                  {step.state === "blocked" && (
+                    <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-600 text-white ring-2 ring-white dark:ring-slate-900" aria-hidden="true">
+                      <Lock className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
+                  {step.state === "current" && (
+                    <span className="journey-current-ring pointer-events-none absolute -inset-1 rounded-full border-2 border-brand" aria-hidden="true" />
+                  )}
                 </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+                <span className="flex min-w-0 flex-col items-center">
+                  <Icon className={cn("h-4 w-4 shrink-0", style.icon)} aria-hidden="true" />
+                  <span className={cn("mt-1 block text-xs font-semibold leading-tight hyphens-auto sm:text-sm", style.label)}>
+                    {label}
+                  </span>
+                  <span className={cn("mt-0.5 hidden text-xs leading-tight sm:block", style.detail)}>
+                    {hint}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {/* Mobile : un seul détail, celui de l'étape qui demande une action.
+          « Identité à vérifier » reste donc visible sans déplier quoi que ce soit. */}
+      {focus && focusStyle && (
+        <p className="mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800 sm:hidden">
+          <span className={cn("h-2 w-2 shrink-0 rounded-full", focusStyle.dot)} aria-hidden="true" />
+          <span className="min-w-0 text-xs font-semibold text-brand-ink dark:text-slate-100">
+            {focusLabel} · {focusHint}
+          </span>
+        </p>
+      )}
+    </section>
   );
 }

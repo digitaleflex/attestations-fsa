@@ -211,6 +211,17 @@ describe("PENDING_REVIEW + showResults=true → aucune note (vague 2 — 2.4)", 
     expect(exam.opensAt).not.toBeNull();
   });
 
+  it("sur /dashboard-data : le code FSA n'est renvoyé que masqué", async () => {
+    stubDashboard({});
+
+    const res = await getDashboard(new Request("http://localhost/api/user/dashboard-data"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.profile.fsaCode).toBeUndefined();
+    expect(body.profile.hasFsaCode).toBe(true);
+    expect(body.profile.fsaCodeMasked).toBe("•••••-TEST");
+  });
+
   it("sur /dashboard-data : aucune note ni réussite, et stats exclues", async () => {
     stubDashboard({ sessions: [pendingSession()] });
 
