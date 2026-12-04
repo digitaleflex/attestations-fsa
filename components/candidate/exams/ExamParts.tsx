@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CandidateExam } from "@/lib/candidate/types";
-import type { ScheduleView } from "@/lib/exams/schedule-ui";
+import { formatAppDateTime, type ScheduleView } from "@/lib/exams/schedule-ui";
 
 export type ExamTone = "neutral" | "brand" | "success" | "warning" | "error";
 
@@ -269,12 +269,7 @@ export function ExamRow({
             {exam.scheduledAt && (
               <span className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" aria-hidden="true" />
-                {new Date(exam.scheduledAt).toLocaleString("fr-FR", {
-                  day: "numeric",
-                  month: "long",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {formatAppDateTime(exam.scheduledAt)}
               </span>
             )}
           </div>
