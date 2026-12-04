@@ -213,7 +213,7 @@ export default function FormationsClient({ initialFormations }: FormationsClient
                   <div className="mt-auto">
                     <Button asChild className="min-h-11 w-full rounded-2xl bg-brand py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
                       <Link href={`/formations/${f.id}`}>
-                        Découvrir la formation
+                        Voir la fiche de formation
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </Link>
                     </Button>
