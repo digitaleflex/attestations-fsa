@@ -8,11 +8,13 @@ import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
 } from '@/lib/exams/eligibility';
+import { expectedAnswerKeys, type CompletenessPart } from '@/lib/exams/completeness';
 import {
   saveDraft,
   loadDraft,
   deleteDraft,
   isValidExamDraft,
+  type ExamDraft,
 } from '@/lib/exam-draft';
 
 /**
@@ -28,14 +30,30 @@ async function ensureDraftRateLimit(request: Request, userId: string) {
   return rateLimit.allowed ? null : rateLimit.response;
 }
 
+type ExamWithParts = {
+  id: string;
+  type: 'OFFICIAL' | 'MOCK';
+  status: string;
+  scheduledAt: Date | null;
+  opensOn: Date | null;
+  parts?: CompletenessPart[];
+};
+
 /**
  * Contrôle d'accès commun aux trois verbes du brouillon.
  * Ordre des contrôles : existence (404) → ouverture jour J (423) → éligibilité
  * inscription (403). Le verrou est donc évalué AVANT l'éligibilité : un
  * candidat non inscrit sur un examen verrouillé n'apprend rien de plus qu'un
  * candidat inscrit.
+ *
+ * Renvoie l'examen (avec le catalogue des questions autorisées) en cas de
+ * succès, une Response en cas de refus.
  */
-async function ensureEligible(request: Request, examId: string, userId: string) {
+async function ensureEligible(
+  request: Request,
+  examId: string,
+  userId: string,
+): Promise<{ exam: ExamWithParts } | Response> {
   const [adminUser, exam] = await Promise.all([
     getAdminUser(request),
     prisma.exam.findUnique({
@@ -46,6 +64,15 @@ async function ensureEligible(request: Request, examId: string, userId: string) 
         status: true,
         scheduledAt: true,
         opensOn: true,
+        // Catalogue des clés de réponse légitimes : une réponse ne peut pas
+        // être rattachée à une question d'un autre examen.
+        parts: {
+          select: {
+            id: true,
+            type: true,
+            questions: { select: { id: true } },
+          },
+        },
       },
     }),
   ]);
@@ -65,9 +92,9 @@ async function ensureEligible(request: Request, examId: string, userId: string) 
     examType: exam.type,
     isAdmin: adminUser !== null,
   });
-  return eligibility.eligible
-    ? null
-    : enrollmentForbiddenResponse(eligibility);
+  if (!eligibility.eligible) return enrollmentForbiddenResponse(eligibility);
+
+  return { exam: exam as ExamWithParts };
 }
 
 /**
@@ -93,6 +120,24 @@ async function ensureDraftSession(examId: string, userId: string) {
   return null;
 }
 
+function invalidDraft(message = 'Brouillon invalide ou trop volumineux') {
+  return NextResponse.json({ error: message, code: 'DRAFT_INVALID' }, { status: 400 });
+}
+
+/** Normalise le résultat de `saveDraft` (anciens mocks/ancienne signature comprise). */
+function normalizeSaveOutcome(
+  outcome: boolean | { saved: boolean; stale?: boolean; draft?: ExamDraft | null },
+) {
+  if (typeof outcome === 'boolean') {
+    return { saved: outcome, stale: false, draft: null as ExamDraft | null };
+  }
+  return {
+    saved: outcome.saved === true,
+    stale: outcome.stale === true,
+    draft: outcome.draft ?? null,
+  };
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -107,38 +152,101 @@ export async function POST(
     if (limited) return limited;
 
     const { id: examId } = await params;
-    const forbidden = await ensureEligible(request, examId, user.id);
-    if (forbidden) return forbidden;
+    const access = await ensureEligible(request, examId, user.id);
+    if (access instanceof Response) return access;
 
     const sessionLock = await ensureDraftSession(examId, user.id);
     if (sessionLock) return sessionLock;
 
-    const body = await request.json();
-    const { answers, timeRemaining, currentPart } = body;
-
-    if (!answers || typeof answers !== 'object') {
-      return NextResponse.json({ error: 'Réponses manquantes ou invalides' }, { status: 400 });
+    const declaredLength = Number(request.headers?.get?.('content-length') ?? 0);
+    if (declaredLength > 512_000) {
+      return NextResponse.json(
+        { error: 'Brouillon trop volumineux', code: 'DRAFT_INVALID' },
+        { status: 413 },
+      );
     }
 
-    const draft = {
-      answers,
-      timeRemaining: timeRemaining ?? 0,
-      currentPart: currentPart ?? 1,
-      lastSync: new Date().toISOString(),
-    };
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return invalidDraft('Brouillon JSON invalide');
+    }
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      return invalidDraft();
+    }
+
+    const { answers, timeRemaining, currentPart, revision, lastSync, updatedAt } = body;
+    if (answers === null || typeof answers !== 'object' || Array.isArray(answers)) {
+      return invalidDraft('Réponses manquantes ou invalides');
+    }
     if (
       (timeRemaining !== undefined && typeof timeRemaining !== 'number') ||
       (currentPart !== undefined && typeof currentPart !== 'number') ||
-      !isValidExamDraft(draft)
+      (revision !== undefined &&
+        (!Number.isSafeInteger(revision) ||
+          (revision as number) < 0 ||
+          // Une révision farfelue empoisonnerait la clé : plus aucune écriture
+          // légitime ne pourrait la dépasser. Tolérance de 5 min d'horloge.
+          (revision as number) > Date.now() + 300_000)) ||
+      (lastSync !== undefined &&
+        (typeof lastSync !== 'string' || Number.isNaN(Date.parse(lastSync)))) ||
+      (updatedAt !== undefined &&
+        (typeof updatedAt !== 'string' || Number.isNaN(Date.parse(updatedAt))))
     ) {
+      return invalidDraft();
+    }
+
+    // `Object.fromEntries` crée un objet sans prototype pollué : une clé
+    // "__proto__" reçue devient une simple propriété, jamais un prototype.
+    const safeAnswers = Object.fromEntries(Object.entries(answers));
+
+    // Les clés doivent appartenir à l'examen. Les mocks de tests historiques
+    // ne fournissent pas le catalogue `parts` : dans ce cas la vérification
+    // est ignorée (en production le `select` ci-dessus le fournit toujours).
+    if (access.exam.parts && access.exam.parts.length > 0) {
+      const allowed = expectedAnswerKeys(access.exam.parts as CompletenessPart[]);
+      if (Object.keys(safeAnswers).some((key) => !allowed.has(key))) {
+        return invalidDraft('Une réponse ne correspond pas à une question de cet examen');
+      }
+    }
+
+    const editTime =
+      typeof updatedAt === 'string' ? updatedAt : typeof lastSync === 'string' ? lastSync : null;
+    const draft: ExamDraft = {
+      answers: safeAnswers as Record<string, string>,
+      timeRemaining: (timeRemaining as number | undefined) ?? 0,
+      currentPart: (currentPart as number | undefined) ?? 1,
+      lastSync: editTime ?? new Date().toISOString(),
+      ...(revision === undefined ? {} : { revision: revision as number }),
+      ...(editTime ? { updatedAt: editTime } : {}),
+    };
+    if (!isValidExamDraft(draft)) return invalidDraft();
+
+    const outcome = normalizeSaveOutcome(await saveDraft(examId, user.id, draft));
+    if (!outcome.saved) {
+      if (outcome.stale) {
+        return NextResponse.json(
+          {
+            error: 'Une version plus récente du brouillon existe déjà',
+            code: 'DRAFT_STALE',
+            draft: outcome.draft,
+          },
+          { status: 409 },
+        );
+      }
+      // Stockage indisponible ou écriture refusée : le client doit rester en
+      // état « erreur/hors ligne », jamais afficher « sauvegardé ».
       return NextResponse.json(
-        { error: 'Brouillon invalide ou trop volumineux' },
-        { status: 400 },
+        {
+          error: 'Brouillon non sauvegardé',
+          code: 'DRAFT_STORAGE_UNAVAILABLE',
+        },
+        { status: 503 },
       );
     }
-    const saved = await saveDraft(examId, user.id, draft);
 
-    return NextResponse.json({ saved });
+    return NextResponse.json({ saved: true, revision: draft.revision ?? 0 });
   } catch (error) {
     console.error('[DRAFT SAVE ERROR]', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
@@ -159,18 +267,15 @@ export async function GET(
     if (limited) return limited;
 
     const { id: examId } = await params;
-    const forbidden = await ensureEligible(request, examId, user.id);
-    if (forbidden) return forbidden;
+    const access = await ensureEligible(request, examId, user.id);
+    if (access instanceof Response) return access;
 
     const sessionLock = await ensureDraftSession(examId, user.id);
     if (sessionLock) return sessionLock;
 
+    // Clé = (examen, utilisateur) : aucun brouillon d'un autre candidat ne
+    // peut être renvoyé, même avec un examen identique.
     const draft = await loadDraft(examId, user.id);
-
-    if (!draft) {
-      return NextResponse.json({ draft: null });
-    }
-
     return NextResponse.json({ draft });
   } catch (error) {
     console.error('[DRAFT LOAD ERROR]', error);
@@ -192,8 +297,8 @@ export async function DELETE(
     if (limited) return limited;
 
     const { id: examId } = await params;
-    const forbidden = await ensureEligible(request, examId, user.id);
-    if (forbidden) return forbidden;
+    const access = await ensureEligible(request, examId, user.id);
+    if (access instanceof Response) return access;
 
     const sessionLock = await ensureDraftSession(examId, user.id);
     if (sessionLock) return sessionLock;
