@@ -23,6 +23,15 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    // #474 — callback de transaction rejouée sur les mocks partagés.
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        examSession: {
+          updateMany: (...args: unknown[]) => db.sessionUpdateMany(...args),
+          findFirst: (...args: unknown[]) => db.sessionFindFirst(...args),
+        },
+        auditLog: { create: vi.fn() },
+      }),
     exam: { findUnique: db.examFindUnique },
     examPart: {
       findFirst: db.examPartFindFirst,
@@ -311,19 +320,30 @@ describe("POST /api/exams/[id]/submit — une seule source d'échéance (vague 2
 
 describe("POST /api/exams/[id]/submit — garde de statut partagée (vague 2 — 2.2)", () => {
   it.each(["PENDING_REVIEW", "GRADED", "COMPLETED", "ARCHIVED", "EXPIRED"] as const)(
-    "refuse une session %s sans écriture",
+    "ne réécrit pas une session %s",
     async (status) => {
+      const submitted =
+        status === "PENDING_REVIEW" || status === "GRADED" || status === "COMPLETED";
       db.sessionFindFirst.mockResolvedValue({
         id: "session-1",
         startedAt: new Date(Date.now() - 60_000),
         status,
-        submittedAt: status === "PENDING_REVIEW" || status === "GRADED" || status === "COMPLETED" ? new Date() : null,
+        submittedAt: submitted ? new Date() : null,
         expiresAt: new Date(Date.now() + 1_800_000),
       } as never);
 
       const res = await callSubmit();
 
-      expect(res.status).toBe(409);
+      if (status === "PENDING_REVIEW" || status === "GRADED") {
+        // #474 : une soumission déjà commitée est RÉCUPÉRABLE, pas un 409.
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { replayed: boolean; submissionId: string };
+        expect(body.replayed).toBe(true);
+        expect(body.submissionId).toBe("session-1");
+        expect(res.headers.get("x-submission-replayed")).toBe("true");
+      } else {
+        expect(res.status).toBe(409);
+      }
       expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       expect(deps.issueExamAttestation).not.toHaveBeenCalled();
     },

@@ -5,7 +5,7 @@ import { getPublicAllExams } from "@/lib/data-public";
 export const metadata: Metadata = {
   title: "Examens et sessions d’examen",
   description:
-    "Consultez les dates, durées et statuts des sessions d’examen publiques de la Ferme Cité St André.",
+    "Consultez les dates d’ouverture et les statuts des sessions d’examen de la Ferme Agro-Piscicole Saint André à Abomey-Calavi.",
 };
 
 export default async function ExamensPage() {

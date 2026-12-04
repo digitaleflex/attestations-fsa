@@ -2,6 +2,19 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, getAdminUser } from '@/lib/auth';
 
+/**
+ * Défense en profondeur : le code FSA d'une attestation verrouillée ne doit
+ * jamais être divulgué via une notification, même historique. La source des
+ * notifications est corrigée séparément ; ce filtre protège aussi les anciennes
+ * lignes déjà en base (délibération en cours, identité non vérifiée).
+ */
+function withoutDocumentCode(metadata: unknown): unknown {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return metadata;
+  const copy = { ...(metadata as Record<string, unknown>) };
+  for (const key of ["code", "attestationCode", "fsaCode"]) delete copy[key];
+  return copy;
+}
+
 // GET /api/user/notifications - Récupérer les notifications de l'utilisateur
 export async function GET(request: Request) {
   try {
@@ -30,7 +43,10 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      notifications,
+      notifications: notifications.map((notification) => ({
+        ...notification,
+        metadata: withoutDocumentCode(notification.metadata),
+      })),
       unreadCount,
     });
   } catch (error: unknown) {

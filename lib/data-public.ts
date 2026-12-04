@@ -145,26 +145,3 @@ export const getPublicAllExams = unstable_cache(
   ["public-all-exams"],
   { revalidate: 900, tags: ["exams"] }
 );
-
-export const getPublicStats = unstable_cache(
-    async () => {
-        try {
-            const validated = await prisma.attestation.count({ where: { status: 'VALIDATED' } });
-            const pending = await prisma.attestation.count({ where: { status: 'PENDING' } });
-
-            return {
-                validated: (validated || 0) + 540, // Base history + dynamic count
-                pending: (pending || 0) + 12
-            };
-        } catch (error) {
-            console.error("⚠️ [STATS_CACHE_ERROR] Plan limit reached or DB error:", error);
-            // Fallback values to keep UI alive
-            return {
-                validated: 540,
-                pending: 12
-            };
-        }
-    },
-    ["public-impact-stats"],
-    { revalidate: 86400, tags: ["stats"] } // 24 hours
-);

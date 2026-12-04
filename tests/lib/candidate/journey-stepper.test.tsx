@@ -7,7 +7,10 @@ import { buildJourney, type JourneyStep } from "@/lib/candidate/dashboard";
 const journey = buildJourney({
   hasAccount: true,
   fsaCode: true,
-  exams: [{ status: "COMPLETED" }, { status: "COMPLETED" }],
+  // Copies en cours (non corrigées) : l'étape Examen est franchie via la
+  // copie soumise, mais le Résultat reste en correction (contrat #472 : une
+  // session COMPLETED sans `resultsHidden` explicite compterait comme publiée).
+  exams: [{ status: "IN_PROGRESS" }, { status: "IN_PROGRESS" }],
   past: [{ status: "SUBMITTED" }],
   attestations: [],
   identityVerified: false,

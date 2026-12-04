@@ -333,15 +333,30 @@ jobs:
               echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github}" --password-stdin >/dev/null
             fi
 
-            # Récupérer le tag précédent (l'avant-dernière image)
+            # Récupérer le PRÉCÉDENT TAG D'APPLICATION : les tags `latest` et
+            # `migrator` sont aussi présents dans le dépôt GHCR ; les exclure
+            # explicitement évite de redéployer l'image migrateur (sans
+            # serveur) ou la même image en échec.
+            CURRENT_TAG='${{ needs.build-and-push.outputs.image_tag }}'
             PREVIOUS_TAG=$(docker images --format '{{.Tag}}' \
-              ghcr.io/digitaleflex/attestations-fsa | grep -v '${{ needs.build-and-push.outputs.image_tag }}' | head -1)
+              ghcr.io/digitaleflex/attestations-fsa \
+              | grep -E '^[0-9a-f]{7}$' \
+              | grep -v "^${CURRENT_TAG}$" | head -1)
 
             if [ -z "$PREVIOUS_TAG" ]; then
               echo "==> ⚠️  Aucune image précédente locale pour le rollback."
               echo "    Le déploiement prod a déjà échoué ; on ne masque pas"
               echo "    cette erreur par un second échec de rollback."
               exit 0
+            fi
+
+            # Vérification que l'image candidate contient bien le serveur
+            # (garde supplémentaire contre une image outil/migrateur).
+            if ! docker run --rm --entrypoint sh \
+              "ghcr.io/digitaleflex/attestations-fsa:$PREVIOUS_TAG" \
+              -c 'test -f /app/server.js' >/dev/null 2>&1; then
+              echo "==> ⚠️  Image $PREVIOUS_TAG sans /app/server.js — rollback annulé."
+              exit 1
             fi
 
             echo "==> Rolling back to image tag: $PREVIOUS_TAG"

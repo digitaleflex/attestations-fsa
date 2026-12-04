@@ -12,7 +12,14 @@ import {
   Hourglass,
   CalendarDays,
   FileQuestion,
+  Download,
+  Lock,
+  FileText,
 } from "lucide-react";
+import {
+  documentLockMessage,
+  type DocumentAccess,
+} from "@/lib/documents/unlock";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,6 +82,7 @@ interface ExamSessionDetail {
   type: string;
   identityStatus: string | null;
   attestation: { id: string; status: string } | null;
+  documents: DocumentAccess;
   answers: Record<string, unknown> | null;
   exam: {
     id: string;
@@ -293,6 +301,41 @@ export default function ResultDetailPage() {
   return (
     <div className="space-y-6">
       {backButton}
+
+      {/* #documents — relevé de notes et attestation ne sont téléchargeables
+          qu'après vérification de l'identité ET publication des notes. */}
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
+              Mes documents
+            </p>
+            <p className="mt-1 text-sm font-medium leading-relaxed text-slate-600">
+              {data.documents?.transcript?.unlocked
+                ? `Votre relevé de notes est disponible.${
+                    data.documents?.attestation?.unlocked
+                      ? " Votre attestation est consultable dans « Mes attestations »."
+                      : ` ${documentLockMessage(data.documents?.attestation?.reason ?? null)}`
+                  }`
+                : documentLockMessage(data.documents?.transcript?.reason ?? null)}
+            </p>
+          </div>
+          {data.documents?.transcript?.unlocked ? (
+            <Button asChild className="min-h-11 shrink-0 gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark">
+              <a href={`/api/user/results/${data.id}/transcript`} download>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Télécharger le relevé (PDF)
+              </a>
+            </Button>
+          ) : (
+            <Button disabled className="min-h-11 shrink-0 gap-2 rounded-xl px-4 text-sm font-bold">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Relevé verrouillé
+            </Button>
+          )}
+        </CardContent>
+      </Card>
 
       {awaitingAttestation && (
         <div role="status" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">

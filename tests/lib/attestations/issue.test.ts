@@ -218,7 +218,11 @@ describe("issueExamAttestation (#133)", () => {
       certificationMention: "TRES_BIEN",
     } as never);
     const res = await issueExamAttestation("session-1");
-    expect(res).toEqual({ created: false, code: "FSA-2026-M09-00001-abcde" });
+    expect(res).toEqual({
+      created: false,
+      code: "FSA-2026-M09-00001-abcde",
+      reason: "ALREADY_VALID",
+    });
     expect(db.attestationCreate).not.toHaveBeenCalled();
     expect(db.attestationUpdate).not.toHaveBeenCalled();
     expect(db.createNotification).not.toHaveBeenCalled();
@@ -382,7 +386,9 @@ describe("issueExamAttestation (#133)", () => {
         title: "Attestation disponible",
         message: "Votre attestation est disponible dans votre espace candidat.",
         link: "/attestations/att-1",
-        metadata: { code: res.code },
+        // Le code FSA ne transite PAS par une notification : celle-ci reste
+        // lisible avant la publication des résultats.
+        metadata: { attestationId: "att-1" },
       });
     });
 

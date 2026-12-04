@@ -17,10 +17,21 @@ const UNKNOWN: StatusLabel = { label: "Statut inconnu", tone: "neutral" };
 /** Statut d'une attestation. Un document verrouillé reste en délibération. */
 export function attestationStatusLabel(
   status: string | null | undefined,
-  options?: { locked?: boolean },
+  options?: { locked?: boolean; lockReason?: string | null },
 ): StatusLabel {
   if (options?.locked) {
-    return { label: "Délibération en cours", tone: "warning" };
+    // Un document verrouillé n'est pas toujours « en délibération » : le
+    // motif doit être lisible, sinon le candidat ne sait pas où agir.
+    switch (options.lockReason) {
+      case "IDENTITY_NOT_VERIFIED":
+        return { label: "Identité à vérifier", tone: "warning" };
+      case "RESULTS_NOT_PUBLISHED":
+        return { label: "Résultats en attente de publication", tone: "warning" };
+      case "ATTESTATION_NOT_READY":
+        return { label: "Attestation en cours d'émission", tone: "warning" };
+      default:
+        return { label: "Délibération en cours", tone: "warning" };
+    }
   }
 
   switch (status) {

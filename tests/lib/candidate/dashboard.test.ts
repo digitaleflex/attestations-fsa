@@ -1,15 +1,20 @@
 import { describe, it, expect } from "vitest";
 import {
   CANDIDATE_TABS,
+  attestationAvailable,
   attestationState,
   buildJourney,
   buildTodo,
+  examAwaitingCorrection,
+  examSubmitted,
   isTabActive,
   journeyProgress,
   noteOn20,
   pastExams,
   pickNextExam,
   pickNextScheduled,
+  refusedAttestation,
+  resultPublished,
   resultState,
   type ExamEntry,
 } from "@/lib/candidate/dashboard";
@@ -195,7 +200,7 @@ describe("buildJourney — parcours alimenté par les données", () => {
 
   it("seule une attestation VALIDATED/CLAIMED prouve l'étape terminée", () => {
     expect(buildJourney({ ...base, attestations: [{ status: "PENDING" }] }).find((s) => s.id === "attestation")).toMatchObject({ state: "current", hint: "En validation" });
-    expect(buildJourney({ ...base, attestations: [{ status: "REJECTED" }] }).find((s) => s.id === "attestation")?.state).toBe("pending");
+    expect(buildJourney({ ...base, attestations: [{ status: "REJECTED" }] }).find((s) => s.id === "attestation")?.state).toBe("rejected");
     expect(buildJourney({ ...base, attestations: [{ status: "VALIDATED" }] }).find((s) => s.id === "attestation")?.state).toBe("done");
   });
 
@@ -204,6 +209,148 @@ describe("buildJourney — parcours alimenté par les données", () => {
       state: "blocked",
       hint: "Identité à vérifier",
     });
+  });
+});
+
+describe("transitions métier Examen → Résultat → Attestation", () => {
+  const base = {
+    hasAccount: true,
+    fsaCode: true,
+    exams: [] as { status: string }[],
+    past: [] as { status: string }[],
+    attestations: [] as { status: string }[],
+    identityVerified: true,
+    nextExamAction: null as "start" | "resume" | null,
+    hasScheduled: false,
+  };
+  const step = (id: string, steps: ReturnType<typeof buildJourney>) => {
+    const found = steps.find((s) => s.id === id);
+    if (!found) throw new Error(`Étape ${id} absente`);
+    return found;
+  };
+
+  it("PENDING_REVIEW : Examen franchi, Résultat en correction, jamais terminé", () => {
+    const steps = buildJourney({
+      ...base,
+      exams: [{ status: "PENDING_REVIEW" }],
+      past: [{ status: "SUBMITTED" }],
+    });
+    expect(step("exam", steps).state).toBe("done");
+    expect(step("result", steps)).toMatchObject({
+      state: "current",
+      hint: "En correction",
+      status: "PENDING_REVIEW",
+    });
+    expect(examSubmitted([{ status: "PENDING_REVIEW" }])).toBe(true);
+    expect(examAwaitingCorrection([{ status: "SUBMITTED" }])).toBe(true);
+    expect(resultPublished([{ status: "PENDING_REVIEW" }])).toBe(false);
+    expect(resultPublished([{ status: "SUBMITTED" }])).toBe(false);
+  });
+
+  it("GRADED : Résultat terminé seulement si la note est publiée (alias COMPLETED accepté)", () => {
+    for (const status of ["GRADED", "COMPLETED"]) {
+      const steps = buildJourney({ ...base, past: [{ status }] });
+      expect(step("result", steps).state, status).toBe("done");
+      expect(resultPublished([{ status }]), status).toBe(true);
+    }
+    const hidden = buildJourney({
+      ...base,
+      past: [{ status: "GRADED", resultsHidden: true }],
+    });
+    expect(step("result", hidden)).toMatchObject({
+      state: "pending",
+      hint: "En délibération",
+    });
+    expect(resultPublished([{ status: "GRADED", resultsHidden: true }])).toBe(false);
+    expect(resultPublished([{ status: "COMPLETED", resultsHidden: true }])).toBe(false);
+  });
+
+  it("VALIDATED / CLAIMED non verrouillées : Attestation terminée", () => {
+    for (const status of ["VALIDATED", "CLAIMED"]) {
+      expect(step("attestation", buildJourney({ ...base, attestations: [{ status }] })).state, status).toBe("done");
+      expect(attestationAvailable([{ status }]), status).toBe(true);
+    }
+  });
+
+  it("VALIDATED / CLAIMED verrouillées : délibération, ni terminée ni disponible", () => {
+    for (const status of ["VALIDATED", "CLAIMED"]) {
+      expect(step("attestation", buildJourney({ ...base, attestations: [{ status, isLocked: true }] })), status).toMatchObject({
+        state: "current",
+        hint: "Délibération en cours",
+        locked: true,
+      });
+      expect(attestationAvailable([{ status, isLocked: true }]), status).toBe(false);
+    }
+  });
+
+  it("PENDING : Attestation en cours, pas terminée", () => {
+    expect(step("attestation", buildJourney({ ...base, attestations: [{ status: "PENDING" }] }))).toMatchObject({
+      state: "current",
+      hint: "En validation",
+      status: "PENDING",
+    });
+    expect(attestationAvailable([{ status: "PENDING" }])).toBe(false);
+  });
+
+  it("REJECTED / REVOKED : Attestation refusée, distincte de « en attente »", () => {
+    for (const [status, label] of [["REJECTED", "Refusée"], ["REVOKED", "Révoquée"]] as const) {
+      const steps = buildJourney({ ...base, attestations: [{ status }] });
+      expect(step("attestation", steps), status).toMatchObject({ state: "rejected", hint: label, status });
+      expect(refusedAttestation([{ status }])?.status).toBe(status);
+    }
+  });
+
+  it("un refus reste visible même si l'identité n'est pas vérifiée", () => {
+    const steps = buildJourney({
+      ...base,
+      identityVerified: false,
+      attestations: [{ status: "REVOKED" }],
+    });
+    expect(step("attestation", steps).state).toBe("rejected");
+  });
+
+  it("une attestation disponible prime sur un refus antérieur", () => {
+    const steps = buildJourney({
+      ...base,
+      attestations: [{ status: "REVOKED" }, { status: "VALIDATED" }],
+    });
+    expect(step("attestation", steps).state).toBe("done");
+  });
+
+  it("les sept statuts de l'issue sont couverts explicitement", () => {
+    const resultCases = [
+      ["PENDING_REVIEW", "current"],
+      ["GRADED", "done"],
+    ] as const;
+    for (const [status, expected] of resultCases) {
+      expect(step("result", buildJourney({ ...base, past: [{ status }] })).state, status).toBe(expected);
+    }
+    const attestationCases = [
+      ["VALIDATED", "done"],
+      ["CLAIMED", "done"],
+      ["PENDING", "current"],
+      ["REJECTED", "rejected"],
+      ["REVOKED", "rejected"],
+    ] as const;
+    for (const [status, expected] of attestationCases) {
+      expect(step("attestation", buildJourney({ ...base, attestations: [{ status }] })).state, status).toBe(expected);
+    }
+  });
+
+  it("ni past.length ni attestations.length ne marquent Résultat/Attestation terminés", () => {
+    const steps = buildJourney({
+      ...base,
+      past: [{ status: "SUBMITTED" }],
+      attestations: [{ status: "PENDING" }, { status: "REJECTED" }],
+    });
+    // La copie soumise prouve l'étape Examen, mais ni le résultat ni le document.
+    expect(step("result", steps).state).toBe("current");
+    expect(step("attestation", steps).state).toBe("rejected");
+    expect(steps.filter((s) => s.state === "done").map((s) => s.id)).toEqual([
+      "signup",
+      "code",
+      "exam",
+    ]);
   });
 });
 

@@ -20,6 +20,15 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    // #474 — callback de transaction rejouée sur les mocks partagés.
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        examSession: {
+          updateMany: (...args: unknown[]) => db.sessionUpdateMany(...args),
+          findFirst: (...args: unknown[]) => db.sessionFindFirst(...args),
+        },
+        auditLog: { create: vi.fn() },
+      }),
     exam: { findUnique: db.examFindUnique },
     examPart: {
       findFirst: db.examPartFindFirst,
@@ -155,6 +164,19 @@ describe("POST /submit — échec technique d'émission (vague 2 — 2.5)", () =
 
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBe(true);
+    expect(body.attestationState).toBe("PENDING_RETRY");
+    expect(deps.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "ATTESTATION_ISSUE_STATE",
+        resource: "ATTESTATION",
+        resourceId: "session-1",
+        newValue: expect.objectContaining({
+          state: "PENDING_RETRY",
+          reason: "PDF_GENERATION_FAILED",
+          retryable: true,
+        }),
+      }),
+    );
     expect(JSON.stringify(body)).not.toContain("key.pem");
     expect(JSON.stringify(body)).not.toContain("PDF_GENERATION");
     expect(deps.createNotification).toHaveBeenCalledWith(
@@ -197,7 +219,6 @@ describe("POST /submit — échec technique d'émission (vague 2 — 2.5)", () =
     ["PDF", "PDF_GENERATION"],
     ["scellement", "SEAL"],
     ["Aucune formation", "FORMATION"],
-    ["Identité incomplète", "IDENTITY_INCOMPLETE"],
   ] as const)("le motif %s est transmis aux admins sous un code générique", async (error, reason) => {
     deps.issueExamAttestation.mockResolvedValue({ created: false, error } as never);
 
@@ -229,6 +250,33 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
   });
 
+  it("identité incomplète : refus métier journalisé, pas de reprise technique", async () => {
+    deps.issueExamAttestation.mockResolvedValue({
+      created: false,
+      reason: "IDENTITY_INCOMPLETE",
+      error: "Identité incomplète : nom, date et lieu de naissance sont requis.",
+    } as never);
+
+    const res = await callSubmit();
+    const body = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(body.attestationPending).toBeUndefined();
+    expect(body.attestationState).toBe("WAITING_IDENTITY");
+    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
+    expect(deps.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "ATTESTATION_ISSUE_STATE",
+        newValue: expect.objectContaining({
+          state: "WAITING_IDENTITY",
+          reason: "IDENTITY_INCOMPLETE",
+          retryable: false,
+        }),
+      }),
+    );
+  });
+
   it("attestation récupérée/révoquée (skipped) : ni notification ni remontée", async () => {
     deps.issueExamAttestation.mockResolvedValue({
       created: false,
@@ -245,12 +293,24 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
   });
 
-  it("émission réussie : aucune notification « en attente »", async () => {
+  it("émission réussie : état ISSUED journalisé, aucune notification « en attente »", async () => {
     const res = await callSubmit();
+    const body = await res.json();
 
     expect(res.status).toBe(201);
-    expect((await res.json()).attestationPending).toBeUndefined();
+    expect(body.attestationPending).toBeUndefined();
+    expect(body.attestationState).toBe("ISSUED");
     expect(deps.createNotification).not.toHaveBeenCalled();
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
+    expect(deps.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "ATTESTATION_ISSUE_STATE",
+        newValue: expect.objectContaining({
+          state: "ISSUED",
+          reason: "ISSUED",
+          retryable: false,
+        }),
+      }),
+    );
   });
 });

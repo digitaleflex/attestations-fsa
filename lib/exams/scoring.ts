@@ -35,6 +35,83 @@ export function isCorrectableStatus(
   return canGrade(status);
 }
 
+/**
+ * #480 — Points d'intégration pour les issues voisines (helpers purs, sans
+ * accès base et sans effet de bord) :
+ *
+ * - `canSubmit` / `isSubmittableStatus` : garde de transition de la copie, à
+ *   réutiliser par la transaction atomique #474 (updateMany conditionné) ;
+ * - `resolvePartGradingMode` / `requiresManualGrading` / `autoGradableParts` :
+ *   mode de correction AUTHORITATIF, dérivé de la configuration serveur.
+ *   Aucun indicateur du navigateur ne doit alimenter ces fonctions (#476) ;
+ * - `createScoringSnapshot` / `withScoringSnapshot` /
+ *   `readSubmissionScoringSnapshot` : barème figé, sans corrigé ni note ;
+ * - `isGradesVisible` (lib/exams/grades-visibility.ts) : garde obligatoire
+ *   avant toute exposition de note au candidat (#476).
+ */
+export type PartGradingMode = "AUTO" | "MANUAL";
+
+export interface GradingPartConfig {
+  /** Identifiant optionnel : utile aux appels qui raisonnent par partie. */
+  id?: string;
+  type?: string | null;
+}
+
+export interface GradingExamConfig {
+  /** `false` = désactivation EXPLICITE de l'auto-correction de la Partie 1. */
+  part1AutoGrade?: boolean | null;
+}
+
+/**
+ * Mode de correction d'une partie, dérivé UNIQUEMENT de la configuration
+ * serveur (type `ExamPart` + `Exam.part1AutoGrade`).
+ *
+ * - `OPEN` et `CASE_STUDY` : TOUJOURS manuels. Le mode manuel est déclaré par
+ *   le TYPE de la partie, pas par un défaut implicite : `part1AutoGrade` ne
+ *   peut jamais transformer une partie ouverte en correction automatique.
+ * - `QCM` : automatique SAUF désactivation explicite (`part1AutoGrade === false`).
+ *   Le défaut historique (champ absent) reste auto pour les examens QCM legacy,
+ *   mais il ne s'applique qu'à une partie QCM réellement configurée.
+ * - Type inconnu : manuel par précaution (jamais de note automatique).
+ *
+ * Cette fonction ne lit AUCUNE valeur envoyée par le client.
+ */
+export function resolvePartGradingMode(
+  part: GradingPartConfig | null | undefined,
+  exam?: GradingExamConfig | null,
+): PartGradingMode {
+  const type = part?.type;
+  if (type === "OPEN" || type === "CASE_STUDY") return "MANUAL";
+  if (type === "QCM") {
+    return exam?.part1AutoGrade === false ? "MANUAL" : "AUTO";
+  }
+  return "MANUAL";
+}
+
+/** Parties explicitement éligibles à une notation automatique (QCM uniquement). */
+export function autoGradableParts<T extends GradingPartConfig>(
+  parts: ReadonlyArray<T> | null | undefined,
+  exam?: GradingExamConfig | null,
+): T[] {
+  return (parts ?? []).filter(
+    (part) => resolvePartGradingMode(part, exam) === "AUTO" && part.type === "QCM",
+  );
+}
+
+/**
+ * Vrai dès qu'une partie attend une correction humaine. Une copie contenant
+ * une partie OPEN passe donc toujours en `PENDING_REVIEW`, indépendamment de
+ * `part1AutoGrade` ou de tout indicateur envoyé par le navigateur.
+ */
+export function requiresManualGrading(
+  parts: ReadonlyArray<GradingPartConfig> | null | undefined,
+  exam?: GradingExamConfig | null,
+): boolean {
+  return (parts ?? []).some(
+    (part) => resolvePartGradingMode(part, exam) === "MANUAL",
+  );
+}
+
 /** Structure figée d'une partie au moment de la soumission (vague 2 — F15). */
 export interface FrozenPart {
   order: number;
@@ -250,6 +327,7 @@ export interface ExamPartForScores {
   order?: number | null;
   type?: string | null;
   points?: number | null;
+  title?: string;
   questions?: Array<{ id?: string | null }> | null;
 }
 
@@ -388,10 +466,35 @@ export function validatePartScores(
     }
     const part = reference.find((p) => p.order === order);
     if (!part) return `Partie ${order} inconnue pour cet examen`;
+    // Défense en profondeur : même si le schéma HTTP est contourné, une note
+    // doit être un nombre fini, positif ou nul et bornée par le barème figé.
+    if (!Number.isFinite(score)) {
+      return `La note de la partie ${order} doit être un nombre fini`;
+    }
+    if (score < 0) return `La note de la partie ${order} ne peut pas être négative`;
     const max = part.points ?? 0;
     if (score > max) return `La note de la partie ${order} ne peut pas dépasser ${max} pts`;
   }
   return null;
+}
+
+/**
+ * Parties qui doivent encore être notées avant validation d'une copie.
+ * Seules les parties portant des points sont obligatoires : une note 0 est
+ * une note fournie (elle ne doit jamais être confondue avec une note absente).
+ */
+export function findUnscoredRequiredParts(
+  parts: ExamPartForScores[] | null | undefined,
+  scores: Record<string, number> | null | undefined,
+): ExamPartForScores[] {
+  const scoredOrders = new Set(
+    Object.entries(scores ?? {}).map(([key]) => String(Number(key))),
+  );
+  return (parts ?? []).filter((part) => {
+    if (!(part.points && part.points > 0)) return false;
+    if (part.order == null || !Number.isFinite(part.order)) return false;
+    return !scoredOrders.has(String(part.order));
+  });
 }
 
 /** Agrège les notes par type dans les colonnes legacy scorePart1/2/3. */

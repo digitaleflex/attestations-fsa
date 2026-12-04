@@ -4,20 +4,32 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getAdminUser, getCurrentUser } from '@/lib/auth';
 import { applyRateLimitByUser } from '@/lib/rate-limit';
-import { createAuditLog } from '@/lib/audit';
 import {
+  autoGradableParts,
   calculateCanonicalScore,
   computePart1Score,
   createScoringSnapshot,
   isPassed,
+  resolvePartGradingMode,
+  requiresManualGrading,
   round2,
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
 import { canSubmit } from '@/lib/exams/session-status';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
-import { createNotification, notifyAllAdmins } from '@/lib/notifications';
-import { issueExamAttestation } from '@/lib/attestations/issue';
 import {
+  commitSubmission,
+  deleteDraftAfterCommit,
+  isReplayableSubmittedStatus,
+  loadSubmittedSubmission,
+  type PersistedSubmission,
+} from '@/lib/exams/submission-atomic';
+import {
+  handleSubmissionIssue,
+  type AttestationIssueState,
+} from '@/lib/attestations/issue-state';
+import {
+  expectedKeys,
   findMissingRequired,
   type CompletenessPart,
 } from '@/lib/exams/completeness';
@@ -25,44 +37,84 @@ import {
   checkExamEligibility,
   enrollmentForbiddenResponse,
 } from '@/lib/exams/eligibility';
-import { deleteDraft } from '@/lib/exam-draft';
 import { hasOpened, lockedPayload, SUBMIT_GRACE_MS } from '@/lib/exams/time';
 import { handleApiError } from '@/lib/error-handler';
 
 const MAX_ANSWERS_BYTES = 1_000_000;
 const MAX_ANSWER_ENTRIES = 1_000;
+const MAX_ANSWER_KEY_LENGTH = 128;
 const MAX_TEXT_LENGTH = 20_000;
+const MAX_SHORT_TEXT_LENGTH = 200;
 const MAX_SELECTED_OPTIONS = 100;
 
 /**
- * Refus d'émission lié à l'identité : le rattrapage post-vérification
- * informera le candidat, aucune notification immédiate ici.
+ * #480 — toutes les erreurs de validation sont explicites : aucune réponse
+ * n'est jamais tronquée silencieusement, et le candidat sait quelle limite a
+ * été dépassée. Les codes sont stables pour les tests et les clients.
  */
-function isIdentityBlock(error: string | undefined): boolean {
-  return (
-    error === 'IDENTITY_NOT_VERIFIED' ||
-    error?.startsWith('IDENTITY_NOT_VERIFIED') === true
-  );
+type AnswersValidationError = {
+  status: number;
+  code: string;
+  error: string;
+  message: string;
+};
+
+type AnswersValidationResult =
+  | { ok: true; answers: AnswerMap }
+  | { ok: false; error: AnswersValidationError };
+
+function answersError(
+  code: string,
+  error: string,
+  message: string,
+  status = 400,
+): AnswersValidationResult {
+  return { ok: false, error: { status, code, error, message } };
 }
 
 /**
- * Code de raison transmis aux admins — jamais le message technique brut :
- * celui-ci peut contenir des chemins, des identifiants ou des données civiles.
+ * Corps de réponse unique entre première soumission et rejeu. Les notes sont
+ * masquées par la même garde (`isGradesVisible`) dans les deux cas : une
+ * réponse récupérée ne doit jamais révéler plus que la réponse d'origine.
  */
-function attestationFailureReason(error: string | undefined): string {
-  if (!error) return 'UNKNOWN';
-  const value = error.toLowerCase();
-  if (value.includes('identity_not_verified')) return 'IDENTITY_NOT_VERIFIED';
-  if (value.includes('pdf')) return 'PDF_GENERATION';
-  if (value.includes('scellement') || value.includes('seal')) return 'SEAL';
-  if (value.includes('formation')) return 'FORMATION';
-  if (
-    value.includes('identité incomplète') ||
-    value.includes('identite incomplete')
-  ) {
-    return 'IDENTITY_INCOMPLETE';
-  }
-  return 'TECHNICAL';
+function submissionBody(
+  session: PersistedSubmission,
+  maxScore: number,
+  showResults: boolean | null | undefined,
+  fallbackFinalScore: number,
+  replayed: boolean,
+) {
+  const gradesVisible = isGradesVisible(session.status, showResults);
+  return {
+    message: replayed
+      ? 'Soumission déjà enregistrée'
+      : 'Examen soumis avec succès',
+    submissionId: session.id,
+    scorePart1: gradesVisible ? session.scorePart1 : null,
+    totalScore: gradesVisible ? session.totalScore : null,
+    finalScore: gradesVisible
+      ? session.finalScore ?? fallbackFinalScore
+      : null,
+    maxScore,
+    status: session.status,
+    ...(replayed ? { replayed: true } : {}),
+  };
+}
+
+/**
+ * Réponse idempotente après perte du réseau : le candidat retrouve le résultat
+ * persisté sans seconde soumission. `replayed: true` + l'en-tête dédié
+ * permettent au client de ne pas rejouer d'effet de bord.
+ */
+function replayedSubmissionResponse(
+  session: PersistedSubmission,
+  maxScore: number,
+  showResults: boolean | null | undefined,
+) {
+  return NextResponse.json(submissionBody(session, maxScore, showResults, 0, true), {
+    status: 200,
+    headers: { 'X-Submission-Replayed': 'true' },
+  });
 }
 
 type AnswerValue = string | string[];
@@ -70,6 +122,7 @@ type AnswerMap = Record<string, AnswerValue>;
 
 type ScoredPart = {
   id: string;
+  order?: number | null;
   type: string;
   points: number;
   questions: Array<{
@@ -80,56 +133,131 @@ type ScoredPart = {
   }>;
 };
 
+/**
+ * Validation servir-only : clés autorisées (appartenance à l'examen), types,
+ * appartenance des options et limites de taille. Aucune troncature : dès qu'une
+ * limite est dépassée la copie est refusée avec un message explicite.
+ *
+ * Les clés autorisées viennent de `expectedKeys` (contrat partagé avec le
+ * résumé client) : une question d'une autre partie ou d'un autre examen, une
+ * clé interne (`_customBareme`, `_partScores`) ou une clé legacy `part2`/`part3`
+ * alors que la partie a de vraies questions sont toutes refusées.
+ */
 function validateAnswers(
   value: unknown,
   parts: ScoredPart[],
-): AnswerMap | null {
+): AnswersValidationResult {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
+    return answersError(
+      'INVALID_ANSWERS',
+      'Réponses manquantes ou invalides',
+      'Les réponses doivent être fournies sous la forme d’un objet.',
+    );
   }
 
   let serialized: string;
   try {
     serialized = JSON.stringify(value);
   } catch {
-    return null;
+    return answersError(
+      'INVALID_ANSWERS',
+      'Réponses manquantes ou invalides',
+      'Les réponses ne peuvent pas être sérialisées.',
+    );
   }
-  if (
-    Buffer.byteLength(serialized, 'utf8') > MAX_ANSWERS_BYTES ||
-    Object.keys(value).length > MAX_ANSWER_ENTRIES
-  ) {
-    return null;
+  if (Buffer.byteLength(serialized, 'utf8') > MAX_ANSWERS_BYTES) {
+    return answersError(
+      'ANSWERS_TOO_LARGE',
+      'Réponses trop volumineuses',
+      `Le volume total des réponses dépasse la limite autorisée (1 Mo). Aucune réponse n’a été tronquée : réduisez la taille de vos réponses.`,
+    );
   }
 
+  const entries = Object.entries(value);
+  if (entries.length > MAX_ANSWER_ENTRIES) {
+    return answersError(
+      'TOO_MANY_ANSWERS',
+      'Trop de réponses',
+      `Le nombre de réponses dépasse la limite autorisée (${MAX_ANSWER_ENTRIES}).`,
+    );
+  }
+
+  const expected = new Map(
+    expectedKeys(parts).map((key) => [key.key, key] as const),
+  );
   const questions = new Map(
     parts.flatMap((part) =>
-      part.questions.map((question) => [question.id, { part, question }] as const),
+      (part.questions ?? []).map(
+        (question) => [question.id, { part, question }] as const,
+      ),
     ),
   );
-  const hasOpenPart = parts.some((part) => part.type === 'OPEN');
-  const hasCaseStudy = parts.some((part) => part.type === 'CASE_STUDY');
   const answers: AnswerMap = {};
 
-  for (const [key, answer] of Object.entries(value)) {
-    if (key === 'part2' && hasOpenPart) {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
-      answers[key] = answer;
-      continue;
+  for (const [key, answer] of entries) {
+    if (
+      key.length === 0 ||
+      key.length > MAX_ANSWER_KEY_LENGTH ||
+      key.startsWith('_')
+    ) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse invalide',
+        'Cette clé de réponse n’est pas autorisée pour cet examen.',
+      );
     }
-    if (key === 'part3' && hasCaseStudy) {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
+    const expectedKey = expected.get(key);
+    if (!expectedKey) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse inconnue ou hors examen',
+        'Une réponse ne correspond à aucune question de cet examen.',
+      );
+    }
+
+    // Clés legacy `part2`/`part3` : uniquement si la partie n'a pas de
+    // questions réelles (la composition ou le texte ouvert est alors la
+    // réponse elle-même). `expectedKeys` garantit cette règle.
+    if (expectedKey.questionId === null) {
+      if (typeof answer !== 'string') {
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Cette réponse doit être un texte.',
+        );
+      }
+      if (answer.length > MAX_TEXT_LENGTH) return tooLong(MAX_TEXT_LENGTH);
       answers[key] = answer;
       continue;
     }
 
     const found = questions.get(key);
-    if (!found) return null;
+    if (!found) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse inconnue ou hors examen',
+        'Une réponse ne correspond à aucune question de cet examen.',
+      );
+    }
     const { part, question } = found;
-    if (part.type === 'OPEN') {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
+
+    // Questions ouvertes (partie OPEN ou question de type OPEN) : texte long,
+    // conservé intégralement dans la limite documentée. La chaîne vide est
+    // tolérée ici ; `findMissingRequired` la refuse ensuite si la question est
+    // obligatoire.
+    if (part.type === 'OPEN' || question.type === 'OPEN') {
+      if (typeof answer !== 'string') {
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Cette question attend une réponse textuelle.',
+        );
+      }
+      if (answer.length > MAX_TEXT_LENGTH) return tooLong(MAX_TEXT_LENGTH);
       answers[key] = answer;
       continue;
     }
+
     if (question.type === 'MULTIPLE_CHOICE') {
       if (
         !Array.isArray(answer) ||
@@ -137,20 +265,54 @@ function validateAnswers(
         answer.some((id) => typeof id !== 'string') ||
         new Set(answer).size !== answer.length
       ) {
-        return null;
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Choix multiples attendus : une liste d’identifiants uniques.',
+        );
       }
     } else if (typeof answer !== 'string') {
-      return null;
+      return answersError(
+        'INVALID_ANSWER',
+        'Réponse invalide',
+        'Cette question attend un identifiant de réponse.',
+      );
     }
-    if (typeof answer === 'string' && answer.length > 200) return null;
+    if (typeof answer === 'string' && answer.length > MAX_SHORT_TEXT_LENGTH) {
+      return tooLong(MAX_SHORT_TEXT_LENGTH);
+    }
+
+    // Chaîne vide / liste vide : question non renseignée. Autorisée ici pour
+    // les facultatives ; la complétude refuse ensuite les obligatoires.
+    if (
+      (typeof answer === 'string' && answer.trim() === '') ||
+      (Array.isArray(answer) && answer.length === 0)
+    ) {
+      answers[key] = answer;
+      continue;
+    }
 
     const optionIds = new Set(question.options.map((option) => option.id));
     const selected = Array.isArray(answer) ? answer : [answer];
-    if (selected.some((id) => !optionIds.has(id))) return null;
+    if (selected.some((id) => !optionIds.has(id))) {
+      return answersError(
+        'UNKNOWN_OPTION',
+        'Réponse invalide',
+        'Une réponse sélectionnée n’appartient pas à cette question.',
+      );
+    }
     answers[key] = answer as AnswerValue;
   }
 
-  return answers;
+  return { ok: true, answers };
+}
+
+function tooLong(limit: number): AnswersValidationResult {
+  return answersError(
+    'ANSWER_TOO_LONG',
+    'Réponse trop longue',
+    `Une réponse dépasse la longueur maximale autorisée (${limit} caractères). Aucune troncature n’est effectuée.`,
+  );
 }
 
 function autoGradeQcm(parts: ScoredPart[], answers: AnswerMap): number {
@@ -198,6 +360,10 @@ export async function POST(
 
     const { id: examId } = await params;
     const body = await request.json();
+    // #480 — SEUL `answers` est lu. Tout indicateur de mode de correction
+    // envoyé par le navigateur (`part1AutoGrade`, `gradingMode`, `autoGrade`,
+    // `manualGrading`, ...) est ignoré : le mode est résolu plus bas depuis la
+    // configuration réelle de l'examen et de ses parties.
     const rawAnswers = body?.answers;
     if (
       rawAnswers === null ||
@@ -205,7 +371,10 @@ export async function POST(
       Array.isArray(rawAnswers)
     ) {
       return NextResponse.json(
-        { error: 'Réponses manquantes ou invalides' },
+        {
+          error: 'Réponses manquantes ou invalides',
+          code: 'INVALID_ANSWERS',
+        },
         { status: 400 },
       );
     }
@@ -276,10 +445,17 @@ export async function POST(
         { status: 409 },
       );
     }
-    // Matrice de statuts partagée : `PENDING_REVIEW`/`GRADED`/`COMPLETED` et
-    // les statuts terminaux (`ARCHIVED`, `EXPIRED`) refusent la soumission.
-    if (!canSubmit(existingSession.status) || existingSession.submittedAt !== null) {
-      return NextResponse.json({ error: 'Session déjà soumise' }, { status: 409 });
+    // Matrice de statuts partagée. `COMPLETED` et les statuts terminaux
+    // (`ARCHIVED`, `EXPIRED`) restent refusés en 409. Seuls `PENDING_REVIEW`
+    // et `GRADED` avec `submittedAt` sont des soumissions que NOUS avons
+    // commitées : elles sont récupérables (rejeu), pas des erreurs.
+    const submitAllowed =
+      canSubmit(existingSession.status) && existingSession.submittedAt === null;
+    if (!submitAllowed && !isReplayableSubmittedStatus(existingSession.status)) {
+      return NextResponse.json(
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
+      );
     }
 
     const [qcmPart, allExamParts] = await Promise.all([
@@ -314,13 +490,66 @@ export async function POST(
         questions: qcmPart.questions ?? [],
       };
     });
-    const answers = validateAnswers(rawAnswers, typedParts);
-    if (!answers) {
+    // Barème figé SANS corrigé : calculé avant la validation pour qu'un rejeu
+    // après perte de réponse puisse reconstruire la réponse d'origine même si
+    // le client renvoie un payload différent (ou invalide).
+    const snapshot = createScoringSnapshot(
+      typedParts.map((part) => ({
+        order: part.order ?? null,
+        type: part.type,
+        points: part.points,
+        questions: (part.questions ?? []).map((question) => ({ id: question.id })),
+      })),
+      exam,
+    );
+
+    // #474 — Une session déjà soumise par CET appel n'est PAS une erreur :
+    // on renvoie la soumission persistée (sans nouvelle écriture, ni nouvel
+    // audit, ni nouvelle attestation). C'est le mécanisme de récupération
+    // après perte de la réponse réseau.
+    if (!submitAllowed) {
+      const saved = await loadSubmittedSubmission(examId, user.id);
+      if (saved) {
+        return replayedSubmissionResponse(
+          saved,
+          snapshot.totalMax,
+          exam.showResults,
+        );
+      }
       return NextResponse.json(
-        { error: 'Réponses manquantes, invalides ou hors examen' },
-        { status: 400 },
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
       );
     }
+
+    // Validation des clés : on part des questions RÉELLES. Le repli
+    // `examPartFindFirst` (examens legacy dont les ExamPart n'ont pas de
+    // questions) n'est autorisé QUE sur une partie QCM : une partie OPEN ne
+    // peut pas hériter des questions du QCM pour accepter des clés étrangères.
+    const qcmQuestions = (qcmPart?.questions ?? []) as ScoredPart['questions'];
+    const validationParts: ScoredPart[] = (allExamParts as unknown as ScoredPart[]).map(
+      (part) => {
+        const questions = part.questions ?? [];
+        if (
+          questions.length > 0 ||
+          part.type !== 'QCM' ||
+          qcmQuestions.length === 0
+        ) {
+          return { ...part, questions };
+        }
+        return { ...part, questions: qcmQuestions };
+      },
+    );
+
+    const validation = validateAnswers(rawAnswers, validationParts);
+    if (!validation.ok) {
+      const { error } = validation;
+      return NextResponse.json(
+        { error: error.error, code: error.code, message: error.message },
+        { status: error.status },
+      );
+    }
+    const answers = validation.answers;
 
     // Questions obligatoires : le serveur applique les mêmes règles que le
     // résumé client — un appel direct à l'API ne peut pas les contourner.
@@ -362,21 +591,38 @@ export async function POST(
       );
     }
 
-    // Partie 1 : correction automatique SAUF dispense explicite par examen
-    // (`part1AutoGrade: false` — l'admin attribue alors la note lui-même).
-    const qcmPresent = typedParts.some((part) => part.type === 'QCM');
-    const autoGradePart1 = exam.part1AutoGrade !== false;
-    const scorePart1 = qcmPresent && autoGradePart1 ? autoGradeQcm(typedParts, answers) : 0;
+    // #480 — MODE DE CORRECTION 100 % SERVEUR.
+    // L'ancien `part1AutoGrade !== false` n'est PLUS utilisé : il faisait d'un
+    // champ absent un défaut automatique. Le mode est désormais déduit du type
+    // réel de chaque partie : OPEN / CASE_STUDY = manuel (déclaré, pas implicite),
+    // QCM = auto sauf `part1AutoGrade === false` explicite. Aucun flag navigateur
+    // n'intervient ; une partie ouverte ne reçoit jamais de note automatique.
+    const graderExam = { part1AutoGrade: exam.part1AutoGrade };
+    const realParts = allExamParts as unknown as ScoredPart[];
+    const targetPart = [...realParts].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    )[0] ?? null;
+    const targetPartMode = targetPart
+      ? resolvePartGradingMode(targetPart, graderExam)
+      : null;
+    // Partie 1 ciblée : si elle est OPEN, la copie part en correction manuelle
+    // QUELLE QUE SOIT la valeur (ou l'absence) de `part1AutoGrade`.
+    const targetRequiresManualReview =
+      targetPartMode !== null && targetPartMode === 'MANUAL';
+
+    const autoParts = autoGradableParts(typedParts, graderExam);
+    const scorePart1 =
+      autoParts.length > 0 ? autoGradeQcm(autoParts, answers) : 0;
     const hasManualGrading =
-      typedParts.some((part) => part.type !== 'QCM') ||
-      (qcmPresent && !autoGradePart1);
+      targetRequiresManualReview || requiresManualGrading(realParts, graderExam);
     // Une session QCM-only est corrigée immédiatement. `GRADED` est l'état
     // canonique exigé par le hub d'attestation ; `COMPLETED` autorise encore
     // une nouvelle soumission et ne doit donc pas être assimilé à une
     // correction validée. Les sessions avec correction manuelle restent en
     // PENDING_REVIEW jusqu'au passage par l'endpoint admin.
     const finalStatus = hasManualGrading ? 'PENDING_REVIEW' : 'GRADED';
-    const snapshot = createScoringSnapshot(typedParts, exam);
+    // Le barème figé (sans corrigé) a déjà été calculé plus haut, avant la
+    // validation, afin de permettre le rejeu idempotent (#474).
     const score = calculateCanonicalScore(
       snapshot,
       { part1: scorePart1, part2: null, part3: null },
@@ -384,46 +630,66 @@ export async function POST(
     );
     const persistedAnswers = withScoringSnapshot(answers, snapshot);
 
-    const result = await prisma.examSession.updateMany({
-      where: {
-        id: existingSession.id,
-        status: { in: ['IN_PROGRESS', 'PENDING'] },
-        submittedAt: null,
-      },
-      data: {
-        status: finalStatus,
-        submittedAt: new Date(),
-        gradedAt: hasManualGrading ? null : new Date(),
-        answers: persistedAnswers as unknown as Prisma.InputJsonValue,
+    // #474 — bascule conditionnelle + journal DB dans UNE transaction. Le
+    // garde-fou reste dans le `where` de l'updateMany (concurrence sûre), et
+    // l'audit est STRICT : sa panne faitrollback au lieu de masquer l'échec.
+    const submittedAt = new Date();
+    const outcome = await commitSubmission({
+      sessionId: existingSession.id,
+      examId,
+      userId: user.id,
+      status: finalStatus,
+      submittedAt,
+      gradedAt: hasManualGrading ? null : submittedAt,
+      answers: persistedAnswers as unknown as Prisma.InputJsonValue,
+      scores: {
         scorePart1: score.scorePart1,
         score: score.scorePart1,
-        scorePart2: null,
-        scorePart3: null,
         totalScore: score.totalScore,
         finalScore: score.finalScore,
       },
+      audit: {
+        newValue: {
+          status: finalStatus,
+          scorePart1: score.scorePart1,
+          finalScore: score.finalScore,
+          scoringVersion: snapshot.version,
+          // Traçabilité du mode : la décision est serveur, jamais navigateur.
+          gradingMode: targetPartMode,
+          manualReview: hasManualGrading,
+        },
+        ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+      },
     });
 
-    if (result.count === 0) {
-      return NextResponse.json({ error: 'Session déjà soumise' }, { status: 409 });
+    if (!outcome.committed) {
+      // Une requête concurrente a gagné : retrouver la soumission persistée
+      // plutôt que laisser le candidat dans l'ambiguité.
+      const saved = await loadSubmittedSubmission(examId, user.id);
+      if (saved) {
+        return replayedSubmissionResponse(
+          saved,
+          snapshot.totalMax,
+          exam.showResults,
+        );
+      }
+      return NextResponse.json(
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
+      );
+    }
+    if (outcome.auditDeliveryFailed) {
+      console.error('[SUBMISSION_AUDIT_DELIVERY_PENDING]', {
+        sessionId: existingSession.id,
+      });
     }
 
-    await deleteDraft(examId, user.id);
-    await createAuditLog({
-      userId: user.id,
-      action: 'EXAM_SUBMITTED',
-      resource: 'EXAM',
-      resourceId: examId,
-      newValue: {
-        status: finalStatus,
-        scorePart1: score.scorePart1,
-        finalScore: score.finalScore,
-        scoringVersion: snapshot.version,
-      },
-      ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
-    });
+    // Effet de bord post-commit : retry borné, jamais fatal. Le brouillon
+    // résiduel reste inerte car la route /draft refuse les sessions soumises.
+    // L'audit EXAM_SUBMITTED est écrit DANS la transaction (cf. ci-dessus).
+    await deleteDraftAfterCommit(examId, user.id);
 
-    const updatedSession = await prisma.examSession.findFirst({
+    const readBackSession = await prisma.examSession.findFirst({
       where: { id: existingSession.id },
       select: {
         id: true,
@@ -431,67 +697,62 @@ export async function POST(
         scorePart1: true,
         totalScore: true,
         finalScore: true,
+        submittedAt: true,
       },
     });
+    // Après commit, la session NE PEUT PLUS être dans un état ouvert. Une
+    // relecture sur un réplica en retard ne doit jamais faire répondre
+    // « IN_PROGRESS » : on retombe alors sur l'état produit par la transaction.
+    const updatedSession =
+      readBackSession && isReplayableSubmittedStatus(readBackSession.status)
+        ? readBackSession
+        : outcome.session;
 
-    // 2.5 — l'échec d'émission n'est plus avalé dans un console.error. Une
-    // attestation non émise reste visible comme « en attente » pour le
-    // candidat et remontée aux admins, SAUF quand le refus est intentionnel
-    // (identité non vérifiée, attestation récupérée/révoquée).
+    // #476 — toute session éligible reçoit un état d'émission explicite dans
+    // le journal d'audit. Le hub encapsule ses erreurs dans un résultat :
+    // `handleSubmissionIssue` l'inspecte, distingue refus métier / panne
+    // technique, journalise une raison stable et notifie sans exposer le détail.
+    // #474 — tout ce qui suit le commit est NON FATAL : une panne de notification
+    // ne doit pas répondre 500 pour une soumission déjà enregistrée.
+    let attestationState: AttestationIssueState | undefined;
     let attestationPending = false;
-    if (
-      finalStatus === 'GRADED' &&
-      isPassed(score.finalScore, exam.passingScore) &&
-      exam.type === 'OFFICIAL' &&
-      exam.formationId &&
-      updatedSession?.id
-    ) {
-      let issueResult: Awaited<ReturnType<typeof issueExamAttestation>> | undefined;
-      try {
-        issueResult = await issueExamAttestation(updatedSession.id);
-      } catch {
-        // Une panne d'émission ne doit jamais transformer une soumission
-        // acceptée en erreur : le rattrapage administratif reprendra la main.
-        issueResult = { created: false, error: 'TECHNICAL' };
-      }
-      const issueError = issueResult?.error;
-      if (issueError && !isIdentityBlock(issueError) && !issueResult?.skipped) {
-        attestationPending = true;
-        await createNotification({
+    try {
+      if (
+        finalStatus === 'GRADED' &&
+        isPassed(score.finalScore, exam.passingScore) &&
+        exam.type === 'OFFICIAL' &&
+        // Aucune attestation ne doit être émise — et encore moins notifiée —
+        // tant que la délibération n'a pas été publiée au candidat.
+        exam.showResults !== false &&
+        exam.formationId &&
+        updatedSession?.id
+      ) {
+        const issue = await handleSubmissionIssue({
+          sessionId: updatedSession.id,
           userId: user.id,
-          type: 'GENERAL',
-          title: 'Attestation en attente',
-          message:
-            'Votre réussite est enregistrée. Votre attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.',
-          link: '/attestations',
+          examId: exam.id,
+          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
         });
-        await notifyAllAdmins({
-          type: 'GENERAL',
-          title: "Émission d'attestation en échec",
-          message: `L'émission de l'attestation a échoué pour une session réussie (${updatedSession.id}).`,
-          link: '/admin/attestations',
-          metadata: {
-            sessionId: updatedSession.id,
-            reason: attestationFailureReason(issueError),
-          },
-        });
+        attestationState = issue.state;
+        attestationPending = issue.pending;
       }
+    } catch (error: unknown) {
+      console.error('[SUBMISSION_POST_COMMIT_ERROR]', error);
     }
 
     // `showResults=false` : même une soumission immédiatement corrigée
     // (QCM seul) ne révèle ni note ni pourcentage au candidat.
-    const gradesVisible = isGradesVisible(finalStatus, exam.showResults);
     return NextResponse.json({
-      message: 'Examen soumis avec succès',
-      submissionId: updatedSession?.id,
-      scorePart1: gradesVisible ? updatedSession?.scorePart1 : null,
-      totalScore: gradesVisible ? updatedSession?.totalScore : null,
-      finalScore: gradesVisible
-        ? updatedSession?.finalScore ?? score.finalScore
-        : null,
-      maxScore: snapshot.totalMax,
-      status: finalStatus,
-      // Aucun message technique brut côté candidat : seulement ce drapeau.
+      ...submissionBody(
+        updatedSession ?? outcome.session,
+        snapshot.totalMax,
+        exam.showResults,
+        score.finalScore,
+        false,
+      ),
+      // Aucun message technique brut côté candidat : seulement un état stable
+      // et le drapeau de reprise. Le détail reste dans le journal serveur.
+      ...(attestationState ? { attestationState } : {}),
       ...(attestationPending ? { attestationPending: true } : {}),
     }, { status: 201 });
   } catch (error: unknown) {

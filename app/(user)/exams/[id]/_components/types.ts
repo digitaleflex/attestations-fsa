@@ -6,6 +6,10 @@ export interface QuestionOption {
 export interface Question {
   id: string;
   text: string;
+  /** Type persisté (OPEN / SINGLE_CHOICE / …). Une question `OPEN` ne rend jamais d'option. */
+  type?: string | null;
+  /** Ordre configuré ; l'API trie déjà, le client retrie pour garantir l'ordre. */
+  order?: number | null;
   options?: QuestionOption[];
   /** Question facultative si false ; obligatoire par défaut. */
   isRequired?: boolean | null;

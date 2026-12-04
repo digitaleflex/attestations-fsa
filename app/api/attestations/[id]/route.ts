@@ -24,6 +24,8 @@ import {
   isFormationReferenceError,
   resolveFormation,
 } from '@/lib/attestations/emit';
+import { resolveDocumentAccess } from '@/lib/documents/access';
+import { documentLockMessage } from '@/lib/documents/unlock';
 
 // Schéma de validation pour la mise à jour d'une attestation
 const AttestationUpdateSchema = z.object({
@@ -84,39 +86,93 @@ export async function GET(
       return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
     }
 
-    // Sécurité supplémentaire: Vérifier si l'attestation est verrouillée par la délibération
+    // Candidat : UN seul résolveur, identique à la liste, au dashboard et au
+    // relevé. L'ancien code ne testait ni l'identité, ni `isCorrected`, et
+    // renvoyait `...attestation` (sceau, clé PDF, notes) avec le vrai code.
     if (!adminUser) {
-      const session = await prisma.examSession.findFirst({
-        where: {
-          userId: user!.id,
-          exam: {
-            formationId: attestation.formationId,
-            type: 'OFFICIAL'
-          }
-        },
-        include: {
-          exam: {
-            select: { showResults: true }
-          }
-        },
-        orderBy: { startedAt: 'desc' }
-      });
+      const [owner, session] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: user!.id },
+          select: { identityStatus: true },
+        }),
+        attestation.sessionId
+          ? prisma.examSession.findUnique({
+              where: { id: attestation.sessionId },
+              select: {
+                id: true,
+                status: true,
+                exam: { select: { showResults: true, type: true, formationId: true } },
+              },
+            })
+          : prisma.examSession.findFirst({
+              where: {
+                userId: user!.id,
+                exam: { formationId: attestation.formationId, type: 'OFFICIAL' },
+              },
+              select: {
+                id: true,
+                status: true,
+                exam: { select: { showResults: true, type: true, formationId: true } },
+              },
+              orderBy: { startedAt: 'desc' },
+            }),
+      ]);
 
-      // Si deliberé/showResults est false, on bloque l'accès
-      if (session && !session.exam.showResults) {
+      const access = resolveDocumentAccess({
+        attestation,
+        session,
+        identityStatus: owner?.identityStatus,
+      });
+      if (!access.attestation.unlocked) {
         return NextResponse.json(
-          { error: 'Cette attestation sera disponible après la délibération finale.' }, 
-          { status: 403 }
+          {
+            error: documentLockMessage(access.attestation.reason),
+            code: access.attestation.reason,
+          },
+          { status: 403 },
         );
       }
-    }
 
-    // Sécurité supplémentaire: Masquer le code officiel si l'attestation n'est pas encore validée (hors admin)
-    if (!adminUser && attestation.status !== 'VALIDATED' && attestation.status !== 'CLAIMED') {
-       return NextResponse.json({
-         ...attestation,
-         code: "••••-••••-••••"
-       });
+      // Traçabilité best-effort : une panne d'audit ne prive pas le candidat
+      // d'un document auquel il a légalement accès.
+      try {
+        await createAuditLog({
+          userId: user!.id,
+          action: 'ATTESTATION_VIEWED',
+          resource: 'ATTESTATION',
+          resourceId: attestation.id,
+          newValue: { sessionId: access.sessionId },
+          ipAddress: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+        });
+      } catch (error) {
+        console.error('[ATTESTATION_VIEW_AUDIT_PENDING]', attestation.id, error);
+      }
+
+      // Whitelist explicite : aucun champ probant ne sort « par héritage ».
+      return NextResponse.json({
+        id: attestation.id,
+        code: attestation.code,
+        status: attestation.status,
+        type: attestation.type,
+        fullName: attestation.fullName,
+        birthDate: attestation.birthDate,
+        birthPlace: attestation.birthPlace,
+        issuedAt: attestation.issuedAt,
+        startDate: attestation.startDate,
+        endDate: attestation.endDate,
+        location: attestation.location,
+        instructor: attestation.instructor,
+        issuingCompany: attestation.issuingCompany,
+        gender: attestation.gender,
+        certificationHours: attestation.certificationHours,
+        certificationMention: attestation.certificationMention,
+        certificationObservations: attestation.certificationObservations,
+        certificationScore: attestation.certificationScore,
+        stageHours: attestation.stageHours,
+        stageObservations: attestation.stageObservations,
+        stageScore: attestation.stageScore,
+        formation: attestation.formation,
+      });
     }
 
     return NextResponse.json(attestation);
@@ -345,7 +401,7 @@ export async function PATCH(
           userId: oldAttestation.userId,
           type: 'ATTESTATION_VALIDATED',
           title: 'Attestation validée ! 🎉',
-          message: `Votre attestation "${oldAttestation.fullName}" (${oldAttestation.code}) a été validée avec succès.`,
+          message: `Votre attestation "${oldAttestation.fullName}" a été validée avec succès.`,
           link: `/attestations/${id}`,
         });
       } else if (data.status === 'REJECTED') {
@@ -353,7 +409,7 @@ export async function PATCH(
           userId: oldAttestation.userId,
           type: 'ATTESTATION_REJECTED',
           title: 'Attestation rejetée',
-          message: `Votre attestation "${oldAttestation.fullName}" (${oldAttestation.code}) a été rejetée.`,
+          message: `Votre attestation "${oldAttestation.fullName}" a été rejetée.`,
           link: `/attestations/${id}`,
         });
       }

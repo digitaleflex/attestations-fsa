@@ -89,6 +89,8 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+# Police Unicode du relevé de notes (noms béninois : ɛ, ɔ, ẹ …).
+COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma-runtime/client ./node_modules/@prisma/client
 COPY --from=builder /app/prisma-runtime/engine ./node_modules/.prisma

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { AttestationStatus, AttestationType } from '@prisma/client';
 import {
   round2,
   isCorrected,
@@ -10,9 +9,29 @@ import {
   isPassed,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
+import { resolveDocumentAccess } from '@/lib/documents/access';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
+import {
+  getDashboardSessionStats,
+  getCustomBaremeMaxScores,
+  getAttestationShowResults,
+} from '@/lib/exams/dashboard-queries';
 import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
+
+/**
+ * #475 — bornes explicites. L'historique et les examens publiés sont lus en
+ * page (les plus récents d'abord) ; les compteurs, eux, viennent d'agrégations
+ * SQL qui portent sur TOUT l'historique afin que les statistiques restent
+ * exactes même au-delà de la page affichée.
+ *
+ * Contract de réponse : mêmes clés et mêmes types. Seul le nombre d'entrées
+ * de `exams.exams` peut être plafonné pour un historique > 100 sessions (les
+ * 100 plus récentes sont affichées) ; `statistics.overview` reste calculé sur
+ * l'historique complet via SQL.
+ */
+const DASHBOARD_HISTORY_LIMIT = 100;
+const AVAILABLE_EXAMS_LIMIT = 100;
 
 type DisplayStatus =
   | 'COMPLETED'
@@ -38,39 +57,6 @@ function displayStatus(status: string): DisplayStatus {
   return status as DisplayStatus;
 }
 
-interface ScoringExam {
-  totalPoints: number;
-  part1Points?: number | null;
-  part2Points?: number | null;
-  part3Points?: number | null;
-  part1Enabled?: boolean | null;
-  part2Enabled?: boolean | null;
-  part3Enabled?: boolean | null;
-  passingScore: number | null;
-}
-
-interface ScoringSession {
-  totalScore: number;
-  finalScore: number;
-  status: string;
-  exam: ScoringExam | null;
-}
-
-/** Pourcentage canonique d'une session corrigée (via finalScore, fallback points bruts). */
-function resolveSessionFinalScore(session: ScoringSession): number | null {
-  if (!isCorrected(session.status)) return null;
-  if (typeof session.finalScore === 'number' && session.finalScore > 0) {
-    return round2(session.finalScore);
-  }
-  const maxScore = resolveExamMax(session.exam ?? {});
-  return computeFinalScore(session.totalScore, maxScore);
-}
-
-function isSessionPassed(session: ScoringSession): boolean {
-  const finalScore = resolveSessionFinalScore(session);
-  return finalScore !== null && isPassed(finalScore, session.exam?.passingScore);
-}
-
 export async function GET(request: Request) {
   try {
     const userSession = await getCurrentUser(request);
@@ -80,16 +66,20 @@ export async function GET(request: Request) {
 
     const userId = userSession.id;
 
-    // Lancer toutes les requêtes en parallèle (une seule requête d'auth, parallélisation Prisma complète)
+    // Lancer toutes les requêtes indépendantes en parallèle (une seule
+    // requête d'auth, parallélisation Prisma complète). #475 : une seule
+    // lecture de sessions, bornée et sans `answers`, remplace les deux
+    // `findMany` historiques ; les compteurs viennent d'une agrégation SQL
+    // (une ligne transférée, quelle que soit la taille de l'historique).
     const [
       profile,
       attestations,
-      examSessions,
+      historySessions,
       availableExams,
-      detailedSubmissions,
       notifications,
       unreadNotificationsCount,
-      enrollments
+      enrollments,
+      dashboardStats
     ] = await Promise.all([
       // 1. Profil
       prisma.user.findUnique({
@@ -134,10 +124,20 @@ export async function GET(request: Request) {
         },
         orderBy: { issuedAt: 'desc' }
       }),
-      // 3. Sessions d'examen pour les statistiques d'aperçu
+      // 3. Historique des sessions — lecture UNIQUE, BORNÉE et SANS `answers`.
+      // Champs consommés :
+      //   - bloc B (historique affiché) : id, examId, totalScore, finalScore,
+      //     status, submittedAt + exam (titre/description/durée/questions/type/
+      //     barème/passingScore/showResults) ;
+      //   - extractions SQL #475 : les ids servent à lire le seul
+      //     `_customBareme.totalMax`, les compteurs sont calculés à part.
+      // `answers` (toutes les réponses) n'est VOLONTAIREMENT pas sélectionné :
+      // il n'est chargé que par /api/user/results/[id], page de détail.
       prisma.examSession.findMany({
         where: { userId },
         select: {
+          id: true,
+          examId: true,
           totalScore: true,
           finalScore: true,
           status: true,
@@ -145,7 +145,9 @@ export async function GET(request: Request) {
           submittedAt: true,
           exam: {
             select: {
-              passingScore: true,
+              title: true,
+              name: true,
+              description: true,
               totalPoints: true,
               part1Points: true,
               part2Points: true,
@@ -153,11 +155,17 @@ export async function GET(request: Request) {
               part1Enabled: true,
               part2Enabled: true,
               part3Enabled: true,
+              passingScore: true,
               showResults: true,
+              duration: true,
+              part1Questions: true,
+              part2Questions: true,
               type: true,
             },
           },
         },
+        orderBy: { submittedAt: 'desc' },
+        take: DASHBOARD_HISTORY_LIMIT,
       }),
       // 4. Examens disponibles
       prisma.exam.findMany({
@@ -180,42 +188,16 @@ export async function GET(request: Request) {
           scheduledAt: true,
           opensOn: true,
         },
+        // #475 : les examens annoncés/publiés sont lus en page, avec une
+        // sélection explicite (aucun `include` qui ramènerait questions,
+        // parties ou sessions).
+        orderBy: [{ scheduledAt: 'desc' }, { id: 'asc' }],
+        take: AVAILABLE_EXAMS_LIMIT,
       }),
-      // 5. Soumissions détaillées
-      prisma.examSession.findMany({
-        where: { userId },
-        select: {
-          id: true,
-          examId: true,
-          totalScore: true,
-          finalScore: true,
-          submittedAt: true,
-          status: true,
-          resultsPublishedAt: true,
-          answers: true,
-          exam: {
-            select: {
-              title: true,
-              name: true,
-              description: true,
-              totalPoints: true,
-              part1Points: true,
-              part2Points: true,
-              part3Points: true,
-              part1Enabled: true,
-              part2Enabled: true,
-              part3Enabled: true,
-              passingScore: true,
-              showResults: true,
-              duration: true,
-              part1Questions: true,
-              part2Questions: true,
-              type: true,
-            },
-          },
-        },
-      }),
-      // 6. Notifications
+      // 5. Notifications
+      // #475 — la seconde lecture complète des sessions (avec `answers`) a
+      // été supprimée : `historySessions` porte déjà `resultsPublishedAt`
+      // et les champs nécessaires à la publication par copie.
       // Seules les notifications non lues alimentent la section « importantes ».
       prisma.notification.findMany({
         where: { userId, isRead: false },
@@ -225,16 +207,32 @@ export async function GET(request: Request) {
       prisma.notification.count({
         where: { userId, isRead: false },
       }),
-      // 8. Inscriptions actives : mêmes critères que la page Mes examens.
+      // 7. Inscriptions actives : mêmes critères que la page Mes examens.
       prisma.examEnrollment.findMany({
         where: { userId, status: 'ACTIVE' },
         select: { examId: true }
-      })
+      }),
+      // 8. Compteurs d'aperçu : agrégation SQL, UNE ligne transférée pour tout
+      // l'historique (pas de `findMany` supplémentaire, pas de `answers`).
+      getDashboardSessionStats(prisma, userId)
     ]);
 
     if (!profile) {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
     }
+
+    // #475 : le barème figé n'est extrait que pour la page affichée, et sous
+    // forme de scalaire — jamais le `answers` complet (réservé à la page de
+    // détail autorisée). Les deux extractions SQL sont indépendantes et
+    // parallèles : elles ne relisent pas les sessions en entier.
+    const [customBaremes, attShowResults] = await Promise.all([
+      getCustomBaremeMaxScores(prisma, historySessions.map(s => s.id)),
+      getAttestationShowResults(
+        prisma,
+        userId,
+        attestations.map(a => a.formationId).filter(Boolean) as string[],
+      ),
+    ]);
 
     // Les stages sont rattachés au compte, pas à une adresse e-mail mutable.
     const internshipApplications: Array<{ status: string }> =
@@ -246,29 +244,23 @@ export async function GET(request: Request) {
     // --- FORMATEURS EN MÉMOIRE ---
 
     // A. Formater les attestations (gestion verrouillage et masquage du code)
-    const attFormationIds = attestations.map(a => a.formationId).filter(Boolean);
-    const attSessions = await prisma.examSession.findMany({
-      where: {
-        userId,
-        exam: {
-          formationId: { in: attFormationIds as string[] },
-          type: 'OFFICIAL',
-        },
-      },
-      include: {
-        exam: {
-          select: {
-            formationId: true,
-            showResults: true,
-          },
-        },
-      },
-      orderBy: { startedAt: 'desc' },
-    });
-
+    // Règle inchangée : la session OFFICIAL la plus récente de la formation
+    // décide du verrouillage ; #475 la calcule via un DISTINCT ON SQL qui ne
+    // transfère qu'une ligne par formation (aucune lecture de session).
     const enhancedAttestations = attestations.map((att: any) => {
-      const session = attSessions.find(s => s.exam.formationId === att.formationId);
-      const isLocked = session ? !session.exam.showResults : false;
+      const showResults = attShowResults.get(att.formationId);
+      const access = resolveDocumentAccess({
+        attestation: att,
+        session: showResults
+          ? {
+              id: att.sessionId ?? 'dashboard-formation',
+              status: showResults.status,
+              exam: { showResults: showResults.showResults, type: 'OFFICIAL' },
+            }
+          : null,
+        identityStatus: profile.identityStatus,
+      });
+      const isLocked = !access.attestation.unlocked;
       const isPublic = (att.status === 'VALIDATED' || att.status === 'CLAIMED') && !isLocked;
       // Whitelist explicite : une attestation verrouillée ne laisse filtrer
       // aucun champ probant (scores, mentions, sceau, PDF, code réel).
@@ -284,6 +276,7 @@ export async function GET(request: Request) {
         startDate: att.startDate,
         endDate: att.endDate,
         isLocked,
+        lockReason: isLocked ? access.attestation.reason : null,
         ...(isLocked
           ? {}
           : {
@@ -307,14 +300,16 @@ export async function GET(request: Request) {
 
     // B. Formater les examens (disponibles et complétés)
     const now = new Date();
-    const submittedExamIds = new Set(detailedSubmissions.map(s => s.examId));
+    const submittedExamIds = new Set(historySessions.map(s => s.examId));
     const enrolledExamIds = new Set(enrollments.map((e: { examId: string }) => e.examId));
 
-    const completedExamsFormatted = detailedSubmissions.map((sub) => {
+    const completedExamsFormatted = historySessions.map((sub) => {
       const exam = sub.exam;
       const qCount = exam.part1Questions + exam.part2Questions + (exam.part3Enabled ? 1 : 0);
-      const customBareme = sub.answers && typeof sub.answers === 'object' ? (sub.answers as any)._customBareme : null;
-      const maxScore = customBareme?.totalMax ?? resolveExamMax(exam);
+      // Même sémantique que l'ancien `(answers as any)._customBareme?.totalMax
+      // ?? resolveExamMax(exam)`, mais le scalaire vient de l'extraction
+      // JSONB ciblée : aucune réponse n'a été transférée pour ce calcul.
+      const maxScore = customBaremes.get(sub.id) ?? resolveExamMax(exam);
 
       const isDone = isCorrected(sub.status);
       const hasFinalScore = typeof sub.finalScore === 'number' && sub.finalScore > 0;
@@ -397,33 +392,20 @@ export async function GET(request: Request) {
     );
     const attestationsCount = validAttestations.length;
 
-    const officialExams = examSessions.filter(s => s.exam?.type === 'OFFICIAL');
-    const mockExams = examSessions.filter(s => s.exam?.type === 'MOCK');
-
     // Seules les sessions corrigées comptent comme réussies/échouées.
     // Un examen `showResults=false` ne révèle ni note ni réussite : ses
     // sessions sont exclues des statistiques affichées au candidat.
-    const officialCorrected = officialExams.filter((s) =>
-      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
-    );
-    const mockCorrected = mockExams.filter((s) =>
-      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
-    );
-
-    const examsCompletedCount = officialCorrected.length;
-    const examsPassedCount = officialCorrected.filter(isSessionPassed).length;
-
-    const mockExamsCompletedCount = mockCorrected.length;
-    const mockExamsPassedCount = mockCorrected.filter(isSessionPassed).length;
-
-    const averageScore = examsCompletedCount > 0
-      ? Math.round(
-          officialCorrected.reduce(
-            (sum, sub) => sum + (resolveSessionFinalScore(sub) ?? 0),
-            0,
-          ) / examsCompletedCount,
-        )
-      : 0;
+    // #475 : ces compteurs sont calculés PAR LA BASE (une ligne transférée),
+    // sur TOUT l'historique — l'historique affiché est borné à 100 sessions.
+    // La règle SQL inclut désormais la publication par copie
+    // (`resultsPublishedAt`), conformément à `isGradesVisible`.
+    const {
+      totalExams: examsCompletedCount,
+      examsPassed: examsPassedCount,
+      totalMockExams: mockExamsCompletedCount,
+      mockExamsPassed: mockExamsPassedCount,
+      averageScore,
+    } = dashboardStats;
 
     const internshipsApplied = internshipApplications.length;
     const internshipsAccepted = internshipApplications.filter(i => i.status === 'ACCEPTED').length;

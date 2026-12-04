@@ -73,6 +73,17 @@ export function expectedKeysForPart(
   return [];
 }
 
+/**
+ * Toutes les clés de réponse autorisées pour une copie, dans l'ordre des
+ * parties. Partagé par le résumé client et par la validation serveur : une clé
+ * absente de cette liste n'appartient pas à l'examen soumis.
+ */
+export function expectedKeys(
+  parts: readonly CompletenessPart[],
+): ExpectedKey[] {
+  return parts.flatMap(expectedKeysForPart);
+}
+
 export interface MissingAnswer extends ExpectedKey {
   partIndex: number;
 }
@@ -96,4 +107,19 @@ export function findMissingRequired(
 /** Points en jeu sur les questions obligatoires manquantes. */
 export function missingRequiredPoints(missing: readonly ExpectedKey[]): number {
   return missing.reduce((sum, m) => sum + (m.points || 0), 0);
+}
+
+/**
+ * Toutes les clés de réponse autorisées pour un examen (serveur).
+ * Une clé inconnue dans un brouillon est refusée avant écriture : elle ne
+ * peut pas provenir d'une question d'un autre examen.
+ */
+export function expectedAnswerKeys(
+  parts: readonly CompletenessPart[],
+): Set<string> {
+  const keys = new Set<string>();
+  for (const part of parts) {
+    for (const expected of expectedKeysForPart(part)) keys.add(expected.key);
+  }
+  return keys;
 }

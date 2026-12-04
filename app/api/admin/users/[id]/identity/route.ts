@@ -5,6 +5,10 @@ import { createAuditLog } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
 import { IdentityReviewSchema } from "@/lib/identity";
 import { issueExamAttestation } from "@/lib/attestations/issue";
+import {
+  classifyIssueResult,
+  recordIssueState,
+} from "@/lib/attestations/issue-state";
 
 // PATCH /api/admin/users/[id]/identity — Vérifier / Rejeter une identité
 export async function PATCH(
@@ -39,8 +43,8 @@ export async function PATCH(
         userId: id,
         type: "GENERAL",
         title: "Identité vérifiée",
-        message: "Votre identité a été vérifiée. Vos attestations en attente sont en cours d'émission.",
-        link: "/attestations",
+        message: "Votre identité est vérifiée. Vos attestations et relevés se déverrouillent après publication des notes.",
+        link: "/results",
       });
       // Rattrapage 2.6 : sessions GRADED OFFICIAL sans attestation. Le schéma
       // porte `Attestation.sessionId` (unique) mais AUCUNE relation Prisma côté
@@ -77,6 +81,15 @@ export async function PATCH(
           for (const session of batch) {
             try {
               const done = await issueExamAttestation(session.id);
+              // #476 — le rattrapage post-vérification REMPLACE l'état
+              // « identité à vérifier » par l'état réel, sans message brut.
+              await recordIssueState({
+                sessionId: session.id,
+                candidateUserId: id,
+                origin: "ADMIN",
+                classification: classifyIssueResult(done),
+                actorId: admin.id,
+              });
               if (done.created || done.updated) {
                 report.issued++;
               } else if (

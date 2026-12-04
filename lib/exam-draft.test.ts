@@ -27,7 +27,7 @@ describe("saveDraft", () => {
   it("ne sauvegarde pas si Redis n'est pas prêt", async () => {
     mockIsReady.mockReturnValue(false);
     const result = await saveDraft("exam-1", "user-1", mockDraft);
-    expect(result).toBe(false);
+    expect(result.saved).toBe(false);
     expect(mockRedis.set).not.toHaveBeenCalled();
   });
 
@@ -35,19 +35,25 @@ describe("saveDraft", () => {
     mockIsReady.mockReturnValue(true);
     mockRedis.set.mockResolvedValue("OK");
     const result = await saveDraft("exam-1", "user-1", mockDraft);
-    expect(result).toBe(true);
-    expect(mockRedis.set).toHaveBeenCalledWith(
-      "exam:draft:exam-1:user-1",
-      JSON.stringify(mockDraft),
-      { ex: 86_400 }
-    );
+    expect(result.saved).toBe(true);
+    // #479 — le brouillon persisté porte désormais `revision` et `syncedAt`
+    // pour arbitrer les sauvegardes concurrentes et la restauration.
+    expect(mockRedis.set).toHaveBeenCalledTimes(1);
+    const [key, serialized, options] = mockRedis.set.mock.calls[0];
+    expect(key).toBe("exam:draft:exam-1:user-1");
+    expect(options).toEqual({ ex: 86_400 });
+    expect(JSON.parse(serialized as string)).toMatchObject({
+      ...mockDraft,
+      revision: 0,
+      syncedAt: expect.any(String),
+    });
   });
 
   it("retourne false en cas d'erreur", async () => {
     mockIsReady.mockReturnValue(true);
     mockRedis.set.mockRejectedValue(new Error("Redis down"));
     const result = await saveDraft("exam-1", "user-1", mockDraft);
-    expect(result).toBe(false);
+    expect(result.saved).toBe(false);
   });
 });
 

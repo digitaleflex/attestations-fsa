@@ -34,6 +34,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveDocumentAccess } from "@/lib/documents/access";
 
 /** Version du format d'export : permet d'évoluer sans casser les clients. */
 const EXPORT_FORMAT_VERSION = 1;
@@ -168,6 +169,9 @@ export async function GET(request: Request) {
           gradedBy: true,
           observations: true,
           answers: true,
+          exam: {
+            select: { showResults: true, type: true, formationId: true },
+          },
           archivedAt: true,
           archiveReason: true,
         },
@@ -321,12 +325,60 @@ export async function GET(request: Request) {
       ...profileWithoutStorageKeys
     } = profile;
 
+    // #documents — l'export RGPD respecte le même verrouillage que l'UI :
+    // une attestation ou une copie non publiée ne révèle ni code probant,
+    // ni notes, ni observations du correcteur.
+    const examSessionsForExport = examSessions.map((row) => {
+      const access = resolveDocumentAccess({
+        attestation: null,
+        session: row as never,
+        identityStatus: profile?.identityStatus,
+      });
+      if (access.resultsPublished) return { ...row, documentsUnlocked: access.identityVerified };
+      return {
+        ...row,
+        documentsUnlocked: false,
+        scorePart1: null,
+        scorePart2: null,
+        scorePart3: null,
+        totalScore: null,
+        finalScore: null,
+        observations: null,
+        answers: null,
+      };
+    });
+
     // La preuve officielle est référencée, jamais divulguée.
-    const attestationsWithProofPresence = attestations.map((attestation) => ({
-      ...attestation,
-      hasDocument: Boolean(attestation.pdfVersion !== null),
-      isSealed: attestation.sealVersion !== null,
-    }));
+    const attestationsWithProofPresence = attestations.map((attestation) => {
+      const linkedSession =
+        examSessions.find((row) => row.id === attestation.sessionId) ??
+        examSessions.find(
+          (row) => row.exam?.formationId === attestation.formationId && row.exam?.type === "OFFICIAL",
+        ) ??
+        null;
+      const access = resolveDocumentAccess({
+        attestation,
+        session: linkedSession as never,
+        identityStatus: profile?.identityStatus,
+      });
+      const base = {
+        ...attestation,
+        hasDocument: Boolean(attestation.pdfVersion !== null),
+        isSealed: attestation.sealVersion !== null,
+        locked: !access.attestation.unlocked,
+        lockReason: access.attestation.reason,
+      };
+      if (access.attestation.unlocked) return base;
+      return {
+        ...base,
+        code: "••••-••••-••••",
+        certificationScore: null,
+        certificationMention: null,
+        certificationObservations: null,
+        stageScore: null,
+        stageObservations: null,
+      };
+    });
 
     return NextResponse.json(
       {
@@ -346,7 +398,7 @@ export async function GET(request: Request) {
           hasAvatar: Boolean(avatarKey),
         },
         attestations: attestationsWithProofPresence,
-        examSessions,
+        examSessions: examSessionsForExport,
         examEnrollments,
         internshipRequests,
         correctionRequests,

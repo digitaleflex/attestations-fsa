@@ -12,6 +12,16 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    // #474 — la soumission est atomique : le faux client rejoue la callback
+    // de transaction sur les mocks partagés (audit est mocké à part).
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        examSession: {
+          updateMany: (...args: unknown[]) => db.sessionUpdateMany(...args),
+          findFirst: (...args: unknown[]) => db.sessionFindFirst(...args),
+        },
+        auditLog: { create: vi.fn() },
+      }),
     examSession: {
       findFirst: db.sessionFindFirst,
       updateMany: db.sessionUpdateMany,
@@ -328,7 +338,11 @@ describe("POST /api/exams/[id]/submit", () => {
         }),
       }),
     );
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
     expect(deps.issueExamAttestation).toHaveBeenCalledWith("session-1");
   });
 
@@ -663,7 +677,11 @@ describe("POST /api/exams/[id]/submit", () => {
     const statuses = [first.status, second.status].sort();
     expect(statuses).toEqual([201, 409]);
     expect(deps.issueExamAttestation).toHaveBeenCalledTimes(1);
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
   });
 
   it("écrit le snapshot de barème sous une garde conditionnelle (statut + submittedAt)", async () => {

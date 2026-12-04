@@ -3,17 +3,22 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 const db = vi.hoisted(() => ({
   findUnique: vi.fn(),
   updateMany: vi.fn(),
+  userFindUnique: vi.fn(),
 }));
 const deps = vi.hoisted(() => ({
   getAdminUser: vi.fn(),
   createNotification: vi.fn(),
   createAuditLog: vi.fn(),
   sendExamResults: vi.fn(),
+  issueExamAttestation: vi.fn(),
+  classifyIssueResult: vi.fn(),
+  recordIssueState: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     examSession: { findUnique: db.findUnique, updateMany: db.updateMany },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 vi.mock("@/lib/auth", () => ({ getAdminUser: deps.getAdminUser }));
@@ -21,6 +26,13 @@ vi.mock("@/lib/notifications", () => ({ createNotification: deps.createNotificat
 vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
 vi.mock("@/lib/email", () => ({
   emailService: { sendExamResults: deps.sendExamResults },
+}));
+vi.mock("@/lib/attestations/issue", () => ({
+  issueExamAttestation: deps.issueExamAttestation,
+}));
+vi.mock("@/lib/attestations/issue-state", () => ({
+  classifyIssueResult: deps.classifyIssueResult,
+  recordIssueState: deps.recordIssueState,
 }));
 
 import { POST } from "../../app/api/admin/submissions/[id]/publish-notes/route";
@@ -49,6 +61,10 @@ beforeEach(() => {
   deps.createAuditLog.mockResolvedValue(undefined);
   db.findUnique.mockResolvedValue(correctedSubmission);
   db.updateMany.mockResolvedValue({ count: 1 });
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" });
+  deps.issueExamAttestation.mockResolvedValue({ created: true });
+  deps.classifyIssueResult.mockReturnValue({ state: "ISSUED", retryable: false });
+  deps.recordIssueState.mockResolvedValue(undefined);
 });
 
 describe("POST /api/admin/submissions/[id]/publish-notes", () => {
@@ -94,5 +110,53 @@ describe("POST /api/admin/submissions/[id]/publish-notes", () => {
     expect(res.status).toBe(409);
     expect(db.updateMany).not.toHaveBeenCalled();
     expect(deps.createNotification).not.toHaveBeenCalled();
+  });
+
+  it("émet l'attestation à la publication quand l'examen est officiel, réussi et l'identité vérifiée", async () => {
+    db.findUnique.mockResolvedValue({
+      ...correctedSubmission,
+      exam: { title: "Épreuve officielle", name: "Épreuve officielle", type: "OFFICIAL", passingScore: 65 },
+    });
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(deps.issueExamAttestation).toHaveBeenCalledWith("s1");
+    expect(deps.recordIssueState).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "s1", candidateUserId: "u1", origin: "ADMIN" }),
+    );
+    expect((await res.json()).attestationGenerated).toBe(true);
+    expect(deps.sendExamResults).toHaveBeenCalledWith(
+      "candidat@example.test",
+      "Candidat",
+      "Épreuve officielle",
+      85,
+      true,
+      "OFFICIAL",
+      true,
+    );
+  });
+
+  it("journalise l'attente d'identité sans émettre quand l'identité n'est pas vérifiée", async () => {
+    db.findUnique.mockResolvedValue({
+      ...correctedSubmission,
+      exam: { title: "Épreuve officielle", name: "Épreuve officielle", type: "OFFICIAL", passingScore: 65 },
+    });
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" });
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(deps.issueExamAttestation).not.toHaveBeenCalled();
+    expect(deps.recordIssueState).toHaveBeenCalled();
+    expect((await res.json()).attestationGenerated).toBe(false);
+  });
+
+  it("n'émet rien quand la copie est en échec", async () => {
+    db.findUnique.mockResolvedValue({
+      ...correctedSubmission,
+      finalScore: 40,
+      exam: { title: "Épreuve officielle", name: "Épreuve officielle", type: "OFFICIAL", passingScore: 65 },
+    });
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(deps.issueExamAttestation).not.toHaveBeenCalled();
+    expect((await res.json()).attestationGenerated).toBe(false);
   });
 });

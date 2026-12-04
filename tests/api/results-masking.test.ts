@@ -111,6 +111,6 @@ describe("GET /api/user/results — masquage m2 (#130)", () => {
     expect(r.finalScore).toBeNull();
     expect(r.scorePart1).toBeNull();
     // Les stats ne révèlent pas la réussite masquée plus haut.
-    expect(body.stats).toMatchObject({ correctedExams: 1, passedExams: 0, failedExams: 0, averageScore: 0, bestScore: 0 });
+    expect(body.stats).toMatchObject({ correctedExams: 1, passedExams: 0, failedExams: 0, averageScore: null, bestScore: 0 });
   });
 });

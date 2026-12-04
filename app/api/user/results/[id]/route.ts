@@ -10,6 +10,7 @@ import {
   readPartScores,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
+import { resolveDocumentAccess } from '@/lib/documents/access';
 import { buildCorrection } from '@/lib/exams/correction';
 
 interface CustomBareme {
@@ -117,11 +118,19 @@ export async function GET(
       submission.resultsPublishedAt,
     );
 
+    // Le corrigé type n'est communicable qu'après publication explicite de
+    // CETTE copie, jamais sur le seul réglage global `showResults`.
+    const resultsPublishedForSession =
+      isCorrected(submission.status) && submission.resultsPublishedAt != null;
+
     // L'attestation n'est émise qu'après vérification d'identité : le
     // candidat voit ici ce qui bloque sa réception (et non plus l'épreuve).
     const [owner, attestation] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId }, select: { identityStatus: true } }),
-      prisma.attestation.findFirst({ where: { sessionId: submission.id }, select: { id: true, status: true } }),
+      prisma.attestation.findFirst({
+        where: { sessionId: submission.id },
+        select: { id: true, sessionId: true, status: true },
+      }),
     ]);
 
     // Whitelist explicite : le spread `...submission` exposait userId,
@@ -151,6 +160,13 @@ export async function GET(
       },
       identityStatus: owner?.identityStatus ?? null,
       attestation: attestation ?? null,
+      // #documents — état de déverrouillage dérivé de l'identité vérifiée et
+      // de la publication effective des notes (pas seulement du statut brut).
+      documents: resolveDocumentAccess({
+        attestation,
+        session: submission as never,
+        identityStatus: owner?.identityStatus,
+      }),
       // Vrai si l'examen publie ses résultats OU si cette copie a été publiée
       // par le bouton admin. Source de vérité pour l'interface.
       gradesVisible,
@@ -183,12 +199,14 @@ export async function GET(
             score: storedPartScores?.[String(part.order)] ?? null,
           }))
         : [],
-      // Corrigé détaillé : uniquement après publication explicite.
-      // `observations` reste null en toutes circonstances.
+      // Corrigé détaillé : uniquement après publication explicite DE CETTE
+      // COPIE (`resultsPublishedAt`). Le réglage global `showResults=true`
+      // seul ne suffit pas : tant que la délibération n'est pas publiée pour
+      // cette copie, aucun corrigé type ni consigne ne sort (anti-fuite #482).
       correction: buildCorrection(
         exam?.parts ?? [],
-        gradesVisible ? (submission.answers as Record<string, unknown> | null) : null,
-        gradesVisible,
+        resultsPublishedForSession ? (submission.answers as Record<string, unknown> | null) : null,
+        resultsPublishedForSession,
       ),
       maxScore,
       passingScore,

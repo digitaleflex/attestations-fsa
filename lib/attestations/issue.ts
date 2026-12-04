@@ -10,10 +10,16 @@ import {
   sealCertificate,
   type CertificateSealPayload,
 } from "@/lib/crypto/seal";
-import { generateOfficialPdf } from "@/lib/attestations/pdf";
+import {
+  generateOfficialPdf,
+  type CanonicalPdfGenerator,
+} from "@/lib/attestations/pdf";
 import type { AttestationStatus } from "@prisma/client";
 import type { StorageDriver } from "@/lib/storage";
-import type { CanonicalPdfGenerator } from "@/lib/attestations/pdf";
+import {
+  reasonFromIssueMessage,
+  type AttestationIssueResult,
+} from "@/lib/attestations/issue-codes";
 
 export interface IssueAttestationOptions {
   generator?: CanonicalPdfGenerator;
@@ -102,23 +108,18 @@ function snapshot(
 export async function issueExamAttestation(
   sessionId: string,
   options: IssueAttestationOptions = {},
-): Promise<{
-  created: boolean;
-  updated?: boolean;
-  revoked?: boolean;
-  skipped?: boolean;
-  code?: string;
-  error?: string;
-  /** Notification « Attestation disponible » effectivement créée. */
-  notified?: boolean;
-}> {
+): Promise<AttestationIssueResult> {
   try {
     // #258 : une CERTIFICATION est toujours liée à la session qui l'a émise.
     // La contrainte SQL (`Attestation_certification_session_required`, NOT VALID
     // pour les ~40 lignes historiques) reste la défense finale ; ce garde-fou
     // évite d'atteindre la base avec une session vide.
     if (!sessionId?.trim()) {
-      return { created: false, error: "Émission bloquée : session d'examen obligatoire." };
+      return {
+        created: false,
+        error: "Émission bloquée : session d'examen obligatoire.",
+        reason: "NOT_ELIGIBLE",
+      };
     }
     const session = (await prisma.examSession.findUnique({
       where: { id: sessionId },
@@ -128,12 +129,22 @@ export async function issueExamAttestation(
       },
     })) as unknown as SessionForIssue | null;
 
-    if (!session) return { created: false, error: "Session non trouvée" };
+    if (!session) {
+      return { created: false, error: "Session non trouvée", reason: "NOT_ELIGIBLE" };
+    }
     if (session.exam.type === "MOCK" || session.type === "MOCK") {
-      return { created: false, error: "Émission interdite pour une session MOCK." };
+      return {
+        created: false,
+        error: "Émission interdite pour une session MOCK.",
+        reason: "NOT_ELIGIBLE",
+      };
     }
     if (!session.submittedAt || session.status !== "GRADED") {
-      return { created: false, error: "Émission interdite : la session doit être soumise et GRADED." };
+      return {
+        created: false,
+        error: "Émission interdite : la session doit être soumise et GRADED.",
+        reason: "NOT_ELIGIBLE",
+      };
     }
     // Décision produit : l'identité vérifiée n'est plus exigée pour PASSER
     // les épreuves, mais pour RECEVOIR l'attestation. Le candidat passe
@@ -143,6 +154,7 @@ export async function issueExamAttestation(
       return {
         created: false,
         error: "IDENTITY_NOT_VERIFIED : vérifiez votre identité (profil) pour recevoir votre attestation.",
+        reason: "IDENTITY_NOT_VERIFIED",
       };
     }
 
@@ -159,11 +171,19 @@ export async function issueExamAttestation(
       formationName = defaultFormation?.name ?? null;
     }
     if (!formationId || !formationName) {
-      return { created: false, error: "Émission impossible : Aucune formation n'est définie." };
+      return {
+        created: false,
+        error: "Émission impossible : Aucune formation n'est définie.",
+        reason: "FORMATION_MISSING",
+      };
     }
     if (!getSealSecret()) {
       reportSealDisabledIfProduction();
-      return { created: false, error: "Émission bloquée : clé de scellement indisponible." };
+      return {
+        created: false,
+        error: "Émission bloquée : clé de scellement indisponible.",
+        reason: "SEAL_KEY_MISSING",
+      };
     }
 
     // #302 — Refuser d'émettre si l'identité est incomplète.
@@ -175,6 +195,7 @@ export async function issueExamAttestation(
       return {
         created: false,
         error: "Identité incomplète : nom, date et lieu de naissance sont requis pour émettre un document officiel.",
+        reason: "IDENTITY_INCOMPLETE",
       };
     }
 
@@ -190,7 +211,11 @@ export async function issueExamAttestation(
         select: { id: true },
       });
       if (deleted) {
-        return { created: false, error: "Réémission refusée : attestation supprimée." };
+        return {
+          created: false,
+          error: "Réémission refusée : attestation supprimée.",
+          reason: "REISSUE_REFUSED",
+        };
       }
     }
     const endDate = session.submittedAt;
@@ -205,6 +230,7 @@ export async function issueExamAttestation(
           code: existing.code,
           skipped: true,
           error: "Réémission refusée : attestation récupérée ou révoquée.",
+          reason: "REISSUE_REFUSED",
         };
       }
       const unchanged =
@@ -212,7 +238,9 @@ export async function issueExamAttestation(
         existing.stageScore === internshipScore &&
         existing.certificationMention === mention &&
         existing.status === (passed ? "VALIDATED" : "REJECTED");
-      if (unchanged) return { created: false, code: existing.code };
+      if (unchanged) {
+        return { created: false, code: existing.code, reason: "ALREADY_VALID" };
+      }
       // Un simple changement de score sur une ligne déjà VALIDATED n'est pas
       // une nouvelle mise à disposition : aucun nouvel e-mail de disponibilité.
       const wasValidated = existing.status === "VALIDATED";
@@ -252,7 +280,13 @@ export async function issueExamAttestation(
         ...proof,
       });
       const seal = sealCertificate(payload, undefined, options.now);
-      if (!seal) return { created: false, error: "Émission bloquée : clé de scellement indisponible." };
+      if (!seal) {
+        return {
+          created: false,
+          error: "Émission bloquée : clé de scellement indisponible.",
+          reason: "SEAL_KEY_MISSING",
+        };
+      }
 
       await prisma.attestation.update({
         where: { id: existing.id },
@@ -285,11 +319,11 @@ export async function issueExamAttestation(
         notified = notification !== null;
       }
       return passed
-        ? { created: false, updated: true, code: existing.code, notified }
-        : { created: false, revoked: true, code: existing.code };
+        ? { created: false, updated: true, code: existing.code, notified, reason: "UPDATED" }
+        : { created: false, revoked: true, code: existing.code, reason: "REVOKED" };
     }
 
-    if (!passed) return { created: false };
+    if (!passed) return { created: false, reason: "NOT_PASSED" };
 
     const now = options.now ?? new Date();
     // Code : compteur unique + garde anti-collision (voie d'émission unique,
@@ -361,12 +395,25 @@ export async function issueExamAttestation(
       title: "Attestation disponible",
       message: "Votre attestation est disponible dans votre espace candidat.",
       link: `/attestations/${created.id}`,
-      metadata: { code },
+      // Le code FSA ne doit jamais transiter par une notification : celle-ci
+      // reste lisible même quand la délibération n'est pas encore publiée.
+      metadata: { attestationId: created.id },
     });
-    return { created: true, code, notified: notification !== null };
+    return { created: true, code, notified: notification !== null, reason: "ISSUED" };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Erreur inconnue lors de la génération";
+    // Détail complet en journal serveur uniquement (#476) : le résultat ne
+    // porte qu'une raison stable, jamais ce message (chemins, clés, PII).
     console.error("[ISSUE_ATTESTATION_ERROR]", message);
-    return { created: false, error: message };
+    // `name` plutôt qu'`instanceof` : les tests (et certains bundlers)
+    // remplacent le module PDF par un mock qui n'expose pas la classe.
+    const name = error instanceof Error ? error.name : "";
+    const reason =
+      name === "OfficialPdfUnavailableError"
+        ? "PDF_GENERATION_FAILED"
+        : name === "StorageConfigError"
+          ? "PDF_STORAGE_FAILED"
+          : reasonFromIssueMessage(`${name} ${message}`);
+    return { created: false, error: message, reason };
   }
 }

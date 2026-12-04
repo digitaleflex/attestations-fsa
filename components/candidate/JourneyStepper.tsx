@@ -1,6 +1,19 @@
 "use client";
 
-import { Award, BookOpenCheck, Check, ClipboardCheck, Copy, Eye, EyeOff, KeyRound, Lock, Route, UserRound } from "lucide-react";
+import {
+  Award,
+  BookOpenCheck,
+  Check,
+  ClipboardCheck,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Route,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { div as MotionDiv, span as MotionSpan } from "framer-motion/client";
 import { useReducedMotion } from "@/lib/framer-motion-client";
@@ -43,6 +56,13 @@ const STATE_STYLE: Record<
     detail: "text-amber-800 dark:text-amber-200",
     dot: "bg-amber-600",
   },
+  rejected: {
+    circle: "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950 dark:text-rose-200",
+    icon: "text-rose-700 dark:text-rose-300",
+    label: "text-rose-700 dark:text-rose-300",
+    detail: "text-rose-700 dark:text-rose-300",
+    dot: "bg-rose-600",
+  },
   pending: {
     circle: "border-slate-300 bg-white text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300",
     icon: "text-brand-accent-ink dark:text-slate-400",
@@ -57,6 +77,7 @@ const STATE_NAME: Record<JourneyState, string> = {
   current: "En cours",
   available: "Disponible",
   blocked: "Bloquée",
+  rejected: "Refusée",
   pending: "En attente",
 };
 
@@ -77,16 +98,23 @@ const GLOSSARY_LABEL: Partial<Record<JourneyStep["id"], string>> = {
 };
 
 /**
- * Les états affichés sous une étape sont ceux de la table partagée ; les
- * indications qui ne sont pas des statuts (« Ouvert », « Session annoncée »)
- * restent telles quelles.
+ * Les états affichés sous une étape sont ceux de la table partagée, lus depuis
+ * le statut métier fourni par `buildJourney` : une attestation verrouillée est
+ * en délibération (pas « en validation ») et un document refusé porte son vrai
+ * libellé. Les indications qui ne sont pas des statuts (« Ouvert », « Session
+ * annoncée », « Identité à vérifier ») restent telles quelles.
  */
 function statusHint(step: JourneyStep): string | undefined {
-  if (!step.hint) return undefined;
-  if (step.state === "current") {
-    if (step.id === "exam") return examSessionStatusLabel("IN_PROGRESS").label;
-    if (step.id === "result") return examSessionStatusLabel("PENDING_REVIEW").label;
-    if (step.id === "attestation") return attestationStatusLabel("PENDING").label;
+  if (step.state === "current" || step.state === "rejected") {
+    if (step.id === "exam" || step.id === "result") {
+      if (step.status) {
+        const label = examSessionStatusLabel(step.status);
+        if (label.label !== "Statut inconnu") return label.label;
+      }
+    } else if (step.id === "attestation" && step.status) {
+      const label = attestationStatusLabel(step.status, { locked: step.locked });
+      if (label.label !== "Statut inconnu") return label.label;
+    }
   }
   return step.hint;
 }
@@ -114,6 +142,8 @@ export interface JourneyCodeControl {
  */
 function focusStep(steps: readonly JourneyStep[]): JourneyStep | undefined {
   return (
+    // Un refus réel ne doit jamais être masqué par une autre condition.
+    steps.find((s) => s.state === "rejected") ??
     steps.find((s) => s.state === "blocked") ??
     steps.find((s) => s.state === "current") ??
     steps.find((s) => s.state === "available") ??
@@ -196,6 +226,7 @@ export function JourneyStepper({
               <li
                 key={step.id}
                 aria-label={`Étape ${i + 1} : ${label} — ${STATE_NAME[step.state]}${hint !== STATE_NAME[step.state] ? ` — ${hint}` : ""}`}
+                data-state={step.state}
                 aria-current={step.state === "current" ? "step" : undefined}
                 className="relative flex min-w-0 flex-col items-center gap-1.5 text-center"
               >
@@ -225,6 +256,11 @@ export function JourneyStepper({
                   {step.state === "blocked" && (
                     <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-600 text-white ring-2 ring-white dark:ring-slate-900" aria-hidden="true">
                       <Lock className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
+                  {step.state === "rejected" && (
+                    <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white ring-2 ring-white dark:ring-slate-900" aria-hidden="true">
+                      <XCircle className="h-2.5 w-2.5" strokeWidth={3} />
                     </span>
                   )}
                   {step.state === "current" && (

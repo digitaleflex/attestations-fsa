@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  expectedKeys,
   expectedKeysForPart,
   findMissingRequired,
   isAnsweredValue,
@@ -71,5 +72,28 @@ describe("findMissingRequired", () => {
   it("points en jeu des manquantes", () => {
     const missing = findMissingRequired([qcmPart], {});
     expect(missingRequiredPoints(missing)).toBe(6);
+  });
+});
+
+describe("#480 — clés autorisées (appartenance à l'examen)", () => {
+  it("expectedKeys réunit les questions réelles et les clés legacy", () => {
+    const openLegacy = { id: "part-open", type: "OPEN", questions: [] };
+    const caseLegacy = { id: "part-case", type: "CASE_STUDY", questions: [] };
+    expect(expectedKeys([qcmPart, openLegacy, caseLegacy]).map((k) => k.key)).toEqual([
+      "q1",
+      "q2",
+      "q3",
+      "part2",
+      "part3",
+    ]);
+  });
+
+  it("une clé legacy n'est pas autorisée si la partie a de vraies questions", () => {
+    const openWithQuestions = {
+      id: "part-open",
+      type: "OPEN",
+      questions: [{ id: "q-open", isRequired: true }],
+    };
+    expect(expectedKeys([openWithQuestions]).map((k) => k.key)).toEqual(["q-open"]);
   });
 });

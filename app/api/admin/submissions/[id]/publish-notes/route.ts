@@ -6,6 +6,11 @@ import { emailService } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
 import { createAuditLog } from "@/lib/audit";
 import { isCorrected, isPassed, round2 } from "@/lib/exams/scoring";
+import { issueExamAttestation } from "@/lib/attestations/issue";
+import {
+  classifyIssueResult,
+  recordIssueState,
+} from "@/lib/attestations/issue-state";
 
 /**
  * POST /api/admin/submissions/[id]/publish-notes
@@ -84,6 +89,45 @@ export async function POST(
     const isMock = submission.exam.type === "MOCK";
     const link = isMock ? "/results" : passed ? "/attestations" : "/results";
 
+    // Émission de l'attestation à la publication : avec `showResults=false`,
+    // ni la soumission ni la correction finale n'ont pu l'émettre. Sans ce
+    // rattrapage, un candidat vérifié et admis n'aurait aucun document après
+    // publication. Si l'identité n'est pas vérifiée, l'état est journalisé
+    // et la vérification admin ultérieure émettra le document (rattrapage).
+    let attestationGenerated = false;
+    if (submission.exam.type === "OFFICIAL" && passed && !isMock) {
+      try {
+        const owner = await prisma.user.findUnique({
+          where: { id: submission.userId },
+          select: { identityStatus: true },
+        });
+        if (owner?.identityStatus === "VERIFIED") {
+          const result = await issueExamAttestation(id);
+          attestationGenerated = result?.created ?? false;
+          await recordIssueState({
+            sessionId: id,
+            candidateUserId: submission.userId,
+            origin: "ADMIN",
+            classification: classifyIssueResult(result),
+            actorId: adminUser.id,
+          });
+        } else {
+          await recordIssueState({
+            sessionId: id,
+            candidateUserId: submission.userId,
+            origin: "ADMIN",
+            classification: classifyIssueResult({
+              created: false,
+              reason: "IDENTITY_NOT_VERIFIED",
+            }),
+            actorId: adminUser.id,
+          });
+        }
+      } catch (error) {
+        console.error("[PUBLISH_ISSUE_ERROR]", id, error);
+      }
+    }
+
     await createNotification({
       userId: submission.userId,
       type: "EXAM_RESULT_PUBLISHED",
@@ -103,7 +147,7 @@ export async function POST(
           finalScore,
           passed,
           submission.exam.type,
-          false,
+          attestationGenerated,
         )
         .catch((error: unknown) =>
           console.error("[PUBLISH_NOTIFICATION_ERROR]", error),
@@ -114,6 +158,7 @@ export async function POST(
       success: true,
       message: "Notes et corrigé publiés pour cette copie",
       resultsPublishedAt: publishedAt.toISOString(),
+      attestationGenerated,
     });
   } catch (error: unknown) {
     return handleApiError(error, {

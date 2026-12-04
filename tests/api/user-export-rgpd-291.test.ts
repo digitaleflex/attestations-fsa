@@ -180,6 +180,8 @@ const FULL_EXAM_SESSION = {
   examId: "exam-1",
   status: "GRADED",
   type: "OFFICIAL",
+  // #documents — l'export applique désormais le même verrouillage que l'UI.
+  exam: { showResults: true, type: "OFFICIAL", formationId: "formation-1" },
   scorePart1: 18,
   scorePart2: 32,
   scorePart3: 40,
