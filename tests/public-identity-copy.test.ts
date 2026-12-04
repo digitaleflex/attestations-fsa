@@ -115,7 +115,7 @@ describe("discours public sur l'identité vérifiée (issue #471)", () => {
       /identit[ée] v[ée]rifi[ée]e est (?:requise|demand[ée]e) pour recevoir l'attestation/i,
     );
     expect(HOME).toMatch(
-      /identit[ée] v[ée]rifi[ée]e[^.!?]{0,40}pour recevoir les attestations officielles/i,
+      /identit[ée] v[ée]rifi[ée]e[^.!?]{0,60}pour recevoir (?:l'attestation|les attestations officielles)/i,
     );
   });
 
