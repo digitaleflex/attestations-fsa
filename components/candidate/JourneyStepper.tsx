@@ -178,7 +178,7 @@ export function JourneyStepper({
   return (
     <section
       aria-labelledby="journey-title"
-      className="rounded-2xl border border-app-line bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      className="rounded-2xl border border-app-line bg-white min-w-0 w-full p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
@@ -216,7 +216,7 @@ export function JourneyStepper({
           />
         </div>
 
-        <ol className="relative z-10 grid grid-cols-5 gap-1 sm:gap-2">
+        <ol className="relative z-10 grid w-full min-w-0 grid-cols-5 gap-1 sm:gap-2">
           {steps.map((step, i) => {
             const style = STATE_STYLE[step.state];
             const label = GLOSSARY_LABEL[step.id] ?? step.label;
@@ -282,14 +282,14 @@ export function JourneyStepper({
                       disabled={codeControl.loading}
                       aria-label={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
                       title={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
-                      className="mt-1.5 inline-flex min-h-11 w-full max-w-full items-center justify-center gap-1 rounded-lg border border-app-line bg-white px-1 text-[11px] font-bold text-brand-ink hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100"
+                      className="mt-1.5 inline-flex min-h-11 w-full min-w-0 max-w-full items-center justify-center gap-1 overflow-hidden rounded-lg border border-app-line bg-white px-1 text-xs font-bold text-brand-ink hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {codeControl.revealed ? (
                         <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       ) : (
                         <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       )}
-                      <span className="truncate">
+                      <span className="min-w-0 flex-1 truncate">
                         {codeControl.revealed ? "Masquer" : codeControl.masked}
                       </span>
                     </button>
@@ -306,7 +306,7 @@ export function JourneyStepper({
       {focus && focusStyle && (
         <p className="mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800 sm:hidden">
           <span className={cn("h-2 w-2 shrink-0 rounded-full", focusStyle.dot)} aria-hidden="true" />
-          <span className="min-w-0 text-xs font-semibold text-brand-ink dark:text-slate-100">
+          <span className="min-w-0 break-words text-xs font-semibold text-brand-ink dark:text-slate-100">
             {focusLabel} · {focusHint}
           </span>
         </p>

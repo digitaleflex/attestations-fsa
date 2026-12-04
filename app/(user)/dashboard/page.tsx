@@ -97,7 +97,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-xl border border-app-line bg-app-surface">
+    <section aria-labelledby={id} className="min-w-0 rounded-xl border border-app-line bg-app-surface">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-line px-4 py-3 sm:px-5">
         <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-app-ink">
           <span aria-hidden="true" className="inline-block h-3.5 w-1.5 shrink-0 rounded-sm bg-brand" />
@@ -295,8 +295,8 @@ export default function UserDashboardPage() {
   });
 
   return (
-    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
-      <div className="mx-auto w-full max-w-6xl space-y-5">
+    <div className="min-h-dvh w-full min-w-0 bg-app-bg py-6 text-app-ink lg:py-8">
+      <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5">
       <ConsentBanner />
 
       {/* 1. Bienvenue et identité du candidat */}
@@ -308,7 +308,7 @@ export default function UserDashboardPage() {
             <>
               <span className="text-app-muted" aria-hidden="true">·</span>
               <span>Votre code FSA</span>
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={() => void handleToggleReveal()}
@@ -354,9 +354,9 @@ export default function UserDashboardPage() {
       />
 
       {profile.formation?.name && (
-        <div className="rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
+        <div className="min-w-0 rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
           <p className="text-xs font-bold text-app-muted">Formation visée</p>
-          <p className="mt-1 text-sm font-semibold text-app-ink">{profile.formation.name}</p>
+          <p className="mt-1 break-words text-sm font-semibold text-app-ink">{profile.formation.name}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/exams" className="inline-flex items-center justify-center rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">Voir mes examens</Link>
             <Link href="/profile" className="inline-flex items-center justify-center rounded-xl border border-app-line px-3 py-2 text-xs font-bold text-app-ink hover:bg-app-bg">Modifier ma formation</Link>
@@ -442,9 +442,9 @@ export default function UserDashboardPage() {
                         {item.key === "identity-doc" ? identityState.label : item.status}
                       </Pill>
                     </span>
-                    <span className="mt-1 block text-sm text-app-ink">{item.why}</span>
-                    <span className="mt-0.5 block text-sm text-app-muted">{item.detail}</span>
-                    <span className="mt-1 block text-sm text-app-muted">Impact : {item.impact}</span>
+                    <span className="mt-1 block break-words text-sm text-app-ink">{item.why}</span>
+                    <span className="mt-0.5 block break-words text-sm text-app-muted">{item.detail}</span>
+                    <span className="mt-1 block break-words text-sm text-app-muted">Impact : {item.impact}</span>
                   </span>
                   <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
                 </Link>
@@ -586,9 +586,9 @@ export default function UserDashboardPage() {
             {unread.length > 0 ? (
               <ul className="divide-y divide-app-line">
                 {unread.slice(0, 3).map((n) => (
-                  <li key={n.id} className="py-3">
-                    <p className="text-sm font-semibold text-app-ink">{n.title}</p>
-                    <p className="text-sm text-app-ink">{n.message}</p>
+                  <li key={n.id} className="min-w-0 py-3">
+                    <p className="break-words text-sm font-semibold text-app-ink">{n.title}</p>
+                    <p className="break-words text-sm text-app-ink">{n.message}</p>
                     <p className="mt-1 text-xs text-app-muted">{dateFr(n.createdAt)}</p>
                   </li>
                 ))}
