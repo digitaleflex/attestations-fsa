@@ -715,6 +715,7 @@ export default function AdminSubmissionDetailPage() {
                         return (
                           <div
                             key={question.id}
+                            id={`q-${question.id}`}
                             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700"
                           >
                             <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1 whitespace-pre-wrap break-words">

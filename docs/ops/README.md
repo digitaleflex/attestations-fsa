@@ -33,18 +33,18 @@ Runbooks, procédures et checklists d'exploitation. Issue [#152] (EPIC #148, M8)
    ⇒ Un merge = un déploiement. La checklist de mise en production se lit **avant** le merge,
    pas après.
 
-2. **Le healthcheck Docker sonde `/api/health`, pas `/api/ready`.**
-   `compose.prod.yml:61-69` : `wget --spider http://127.0.0.1:3000/api/health`.
-   `/api/health` est un liveness probe sans dépendance (`app/api/health/route.ts:6-11`) :
-   il répond 200 même si la base est morte.
-   ⇒ Un conteneur « healthy » ne prouve pas que l'app fonctionne. Utiliser `/api/ready`
-   (ci-dessous) pour savoir si la base est joignable.
+2. **Le healthcheck Docker sonde `/api/ready`.**
+   `compose.prod.yml` (service `fsa-app`, `healthcheck.test`) :
+   `wget --spider http://127.0.0.1:3000/api/ready`.
+   `/api/health` reste un liveness probe sans dépendance, mais il n'est plus utilisé
+   par le healthcheck ni par la sonde de déploiement.
 
-3. **`/api/ready` = sonde base de données.**
-   `app/api/ready/route.ts:8-15` : renvoie `200 {status:"ready"}` si `SELECT 1` passe,
-   `503 {status:"unready"}` sinon. C'est **le** signal de diagnostic « DB joignable depuis l'app ».
-   ⚠️ La version courante de cette route ne teste **que** la base (grep `CERT_SEAL_SECRET` :
-   aucun résultat dans ce checkout — voir § Écarts connus).
+3. **`/api/ready` = sonde DB + Redis.**
+   `app/api/ready/route.ts` : `200 {status:"ready"}` seulement si `SELECT 1` passe
+   **et** si Redis répond (client Upstash ou `PING` sur le client natif `fsa-redis`,
+   utilisé en production). Sinon `503 {status:"degraded"}` avec le détail par
+   composant. C'est le signal à utiliser pour diagnostic et pour le smoke test
+   de rollback (`deploy.yml`).
 
 4. **L'app refuse de démarrer en production sans secret d'authentification.**
    `lib/auth.ts:29-34` : si `BETTER_AUTH_SECRET` (ou `AUTH_SECRET`) est absent avec
@@ -58,19 +58,21 @@ Runbooks, procédures et checklists d'exploitation. Issue [#152] (EPIC #148, M8)
    Rétention locale : 10 dumps (`vps-pre-deploy-backup.sh:30`), format custom `pg_dump -Fc`
    (`vps-pre-deploy-backup.sh:48`), checksum sha256 (`vps-pre-deploy-backup.sh:58`).
 
-6. **Chaque déploiement passe par `down` puis `up --build --wait`**
-   (`deploy.yml:89-92`) : il y a une **interruption courte à chaque deploy**. Le `--wait`
-   bloque tant que le healthcheck `/api/health` ne passe pas.
+6. **Chaque déploiement récupère une image GHCR puis `up -d --wait`**
+   (`deploy.yml`, étape « Deploying app from GHCR image ») : il n'y a plus de
+   `down` ni de `up --build` sur le VPS. L'interruption reste courte (recréation
+   du conteneur) et le `--wait` ne rend la main que lorsque `/api/ready` répond 200.
+   Si la prod n'est pas saine, le job `rollback` (même workflow) revient à une
+   image applicative précédente (tag SHA 7 caractères, vérifiée puis smokée).
 
-7. **Les uploads sont écrits sur le disque du conteneur, sans volume persistant.**
+7. **Les uploads sont persistés dans deux volumes dédiés.**
    `app/api/upload/route.ts:7` (`public/uploads`) et
    `app/api/admin/submissions/[id]/scans/route.ts:116` (`private/uploads/scans`).
-   `compose.prod.yml` ne monte **aucun volume** sur `fsa-app` (seul `fsa-postgres` a
-   `fsa-postgres-prod-data`, `compose.prod.yml:93-94,153-159`) et le `Dockerfile` recopie
-   `public/` depuis l'étape de build (`Dockerfile:72`).
-   ⇒ **Conséquence : un `compose down` + rebuild (donc chaque deploy) détruit les fichiers
-   uploadés après le dernier build.** Voir runbook Incident 6. À confirmer par exercice
-   (`TODO(humain)`).
+   `compose.prod.yml` monte `fsa-uploads-public:/app/public/uploads` et
+   `fsa-uploads-private:/app/private/uploads` sur `fsa-app` (à côté du volume PostgreSQL
+   `fsa-postgres-prod-data`). Les fichiers survivent donc au redéploiement et sont
+   sauvegardés par `scripts/vps-pre-deploy-backup.sh` (archives `uploads-*.tar.gz`).
+   Voir runbook Incident 6 pour la procédure de restauration.
 
 8. **Référence de nommage des variables d'environnement : `.env.example`.**
    Les fichiers `.env.*` réels sont git-ignorés (`.gitignore:33-35`) et un workflow

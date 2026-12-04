@@ -1,12 +1,18 @@
 /**
- * Relevé de notes PDF serveur (nouveau document probant dérivé).
+ * Relevé de notes PDF serveur (document dérivé, non certifiant).
  *
  * Le PDF n'est JAMAIS généré côté navigateur : cette fonction tourne côté
  * serveur, juste avant la réponse HTTP, et aucun fichier n'est persisté
  * (le relevé est recalculé à partir de la session corrigée, ce qui évite
  * toute divergence avec la note publiée). L'accès est vérifié par la route
- * AVANT tout appel ici (`lib/documents/unlock.ts`).
+ * AVANT tout appel ici (`lib/documents/access.ts`).
+ *
+ * Une police Unicode est embarquée : les polices standard de jsPDF (Helvetica)
+ * n'ont pas les glyphes des noms béninois (ɛ, ɔ, ẹ, accents) et les dégradaient
+ * silencieusement. La police est chargée une seule fois par processus.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { jsPDF } from "jspdf";
 
 export interface TranscriptPartRow {
@@ -30,6 +36,22 @@ export interface TranscriptPdfInput {
   passed: boolean;
 }
 
+const FONT_NAME = "FsaUnicode";
+const FONT_FILE = "DejaVuSans.ttf";
+const FONT_PATH = path.join(process.cwd(), "assets", "fonts", FONT_FILE);
+let cachedFont: string | null | undefined;
+
+function loadUnicodeFont(): string | null {
+  if (cachedFont !== undefined) return cachedFont;
+  try {
+    cachedFont = fs.readFileSync(FONT_PATH).toString("base64");
+  } catch (error) {
+    console.error("[TRANSCRIPT_FONT_MISSING]", FONT_PATH, error);
+    cachedFont = null;
+  }
+  return cachedFont;
+}
+
 function formatDate(value: Date | string | null): string {
   if (!value) return "—";
   const date = value instanceof Date ? value : new Date(value);
@@ -48,36 +70,52 @@ function number(value: number | null): string {
 /** Construit le PDF et renvoie ses octets (prêts pour `Response.body`). */
 export function buildTranscriptPdf(input: TranscriptPdfInput): Uint8Array {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const font = loadUnicodeFont();
+  if (font) {
+    doc.addFileToVFS(FONT_FILE, font);
+    doc.addFont(FONT_FILE, FONT_NAME, "normal");
+    doc.addFont(FONT_FILE, FONT_NAME, "bold");
+    doc.setFont(FONT_NAME, "normal");
+  } else {
+    doc.setFont("helvetica", "normal");
+  }
+  const bold = () => doc.setFont(font ? FONT_NAME : "helvetica", "bold");
+  const regular = () => doc.setFont(font ? FONT_NAME : "helvetica", "normal");
+
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
 
-  doc.setFont("helvetica", "bold");
+  bold();
   doc.setFontSize(16);
-  doc.text("Ferme Agro-Piscicole Saint Andre", 20, y);
+  doc.text("Ferme Agro-Piscicole Saint André", 20, y);
   y += 8;
-  doc.setFont("helvetica", "normal");
+  regular();
   doc.setFontSize(10);
-  doc.text("Releve de notes — document non certifiant", 20, y);
+  doc.text("Relevé de notes — document non certifiant", 20, y);
   y += 3;
-  doc.text("Abomey-Calavi, Benin", pageWidth - 20, y, { align: "right" });
+  doc.text("Abomey-Calavi, Bénin", pageWidth - 20, y, { align: "right" });
   y += 10;
 
-  doc.setFont("helvetica", "bold");
+  bold();
   doc.setFontSize(12);
   doc.text(input.examTitle || "Examen", 20, y);
   y += 7;
-  doc.setFont("helvetica", "normal");
+  regular();
   doc.setFontSize(10);
   doc.text(`Candidat : ${input.candidateName || "—"}`, 20, y);
   y += 5;
-  doc.text(`Type d'epreuve : ${input.examType === "MOCK" ? "Blanc" : "Officielle"}`, 20, y);
+  doc.text(
+    `Type d'épreuve : ${input.examType === "MOCK" ? "Blanc" : "Officielle"}`,
+    20,
+    y,
+  );
   y += 5;
   doc.text(`Soumis le : ${formatDate(input.submittedAt)}`, 20, y);
   y += 5;
-  doc.text(`Corrige le : ${formatDate(input.gradedAt)}`, 20, y);
+  doc.text(`Corrigé le : ${formatDate(input.gradedAt)}`, 20, y);
   y += 10;
 
-  doc.setFont("helvetica", "bold");
+  bold();
   doc.text("Partie", 20, y);
   doc.text("Points", 110, y, { align: "right" });
   doc.text("Note", pageWidth - 20, y, { align: "right" });
@@ -86,7 +124,7 @@ export function buildTranscriptPdf(input: TranscriptPdfInput): Uint8Array {
   doc.line(20, y, pageWidth - 20, y);
   y += 6;
 
-  doc.setFont("helvetica", "normal");
+  regular();
   for (const part of input.parts) {
     if (y > 260) {
       doc.addPage();
@@ -101,27 +139,27 @@ export function buildTranscriptPdf(input: TranscriptPdfInput): Uint8Array {
   y += 4;
   doc.line(20, y, pageWidth - 20, y);
   y += 8;
-  doc.setFont("helvetica", "bold");
+  bold();
   doc.text(`Total : ${number(input.totalScore)} / ${number(input.maxScore)}`, 20, y);
   y += 6;
   doc.text(
-    `Moyenne : ${number(input.finalScore)}% — Seuil de reussite : ${number(input.passingScore)}%`,
+    `Moyenne : ${number(input.finalScore)}% — Seuil de réussite : ${number(input.passingScore)}%`,
     20,
     y,
   );
   y += 6;
-  doc.text(`Resultat : ${input.passed ? "Admis" : "Non admis"}`, 20, y);
+  doc.text(`Résultat : ${input.passed ? "Admis" : "Non admis"}`, 20, y);
   y += 14;
 
-  doc.setFont("helvetica", "normal");
+  regular();
   doc.setFontSize(9);
   doc.text(
-    "Ce releve reflete la copie corrigee. Seule l'attestation verifies par code fait foi.",
+    "Ce relevé reflète la copie corrigée. Seule l'attestation vérifiable par code fait foi.",
     20,
     y,
   );
   doc.text(
-    `Genere le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date())}`,
+    `Généré le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date())}`,
     20,
     y + 5,
   );

@@ -9,11 +9,12 @@ Les commandes sans préfixe s'exécutent depuis la racine du dépôt, sur le pos
 
 ## 1. Code & CI
 
-- [ ] La PR a été relue et les tests CI verts : `Tests` (pnpm audit bloquant niveau high +
-      couverture) — `.github/workflows/test.yml:27-32` ; `Env Guard` —
-      `.github/workflows/env-guard.yml:8-13`.
+- [ ] La PR a été relue et les jobs CI verts : `Tests` (vitest + couverture),
+      `E2E (Playwright)` avec la base isolée, `Env Guard` — `.github/workflows/test.yml`,
+      `.github/workflows/env-guard.yml`.
 - [ ] Vérification locale complète : `pnpm run verify`
-      (= `tsc --noEmit && eslint . && vitest run`, `package.json:20`).
+      (= `tsc --noEmit && eslint . && vitest run && check-destructive-migrations`,
+      `package.json`) **et** `pnpm build` (le gate ne build pas).
 - [ ] Aucun test sauté n'a été introduit silencieusement (annoncer tout `.skip`).
 - [ ] Version de `package.json` en semver `X.Y.Z` : `bash scripts/check-version.sh`
       (`scripts/check-version.sh:4-9`).
@@ -55,8 +56,8 @@ docker exec attestations-fsa-prod sh -c 'for v in BETTER_AUTH_SECRET AUTH_SECRET
       (`DATABASE_URL` est construit avec, `compose.prod.yml:33` ; voir le piège de rotation,
       [`procedures.md`](procedures.md) § 4.3).
 - [ ] `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` : domaine public correct — les `NEXT_PUBLIC_*`
-      sont figés **au build** (`Dockerfile:21-27`) : les changer exige `up -d --build`, pas un
-      simple restart.
+      sont figés **au build** (`Dockerfile`) : les changer exige une nouvelle image GHCR,
+      pas un simple restart.
 - [ ] `TRAEFIK_HOST` cohérent avec le domaine réellement servi (défaut du label :
       `hashcode.cloud`, `compose.prod.yml:28`).
       `TODO(humain): hostname public définitif ? fsa.eurin.tech apparaît dans
@@ -98,7 +99,8 @@ docker exec attestations-fsa-prod sh -c 'for v in BETTER_AUTH_SECRET AUTH_SECRET
 
 ## 5. Sécurité
 
-- [ ] `pnpm audit --audit-level=high` passe (bloquant en CI, `test.yml:28-29`).
+- [ ] `pnpm audit --audit-level=high` passe localement (non bloquant en CI : aucun job
+      audit dans `test.yml` — à ajouter si exigence de politique).
 - [ ] Aucun secret modifié/ajouté sans mise à jour de [`procedures.md`](procedures.md) § 4
       (cartographie des emplacements).
 - [ ] Les routes de backup DB restent hors du réseau public : postgres n'est branché que sur
@@ -117,8 +119,9 @@ docker exec attestations-fsa-prod sh -c 'for v in BETTER_AUTH_SECRET AUTH_SECRET
 
 - [ ] `docker compose --env-file .env.production -f compose.prod.yml ps` : tout `Up (healthy)`
       (motif `deploy.yml:95`).
-- [ ] `GET /api/health` → 200 (liveness).
-- [ ] `GET /api/ready` → 200 (base joignable depuis l'app — `app/api/ready/route.ts:8-15`).
+- [ ] `GET /api/health` → 200 (liveness, sans dépendance).
+- [ ] `GET /api/ready` → 200 (base **et** Redis joignables — healthcheck Docker et
+      smoke test de rollback, `app/api/ready/route.ts`).
 - [ ] `/verifier` : un code connu renvoie le certificat attendu
       (`app/api/verifier/route.ts` ; attention au rate limit 10/h/IP,
       `lib/rate-limit.ts:44-46`).

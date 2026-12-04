@@ -31,14 +31,16 @@ export async function loginAsCandidate(page: Page): Promise<void> {
  * tant que `accountId` valait l'email ; corrigé par la PR #234).
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto("/admin/login");
+  // Connexion par la VRAIE route Better Auth, sans formulaire UI : le
+  // formulaire admin se re-rend pendant l'hydratation et rendait le clic
+  // Playwright instable (bouton détaché en boucle). `page.request` partage
+  // le cookie jar du contexte, donc la session est bien celle du navigateur.
+  const signIn = await page.request.post("/api/auth/sign-in/email", {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+    timeout: 90_000,
+  });
+  expect(signIn.status(), `connexion admin refusée : ${await signIn.text()}`).toBe(200);
 
-  await expect(page.locator("#email")).toBeVisible();
-
-  await page.locator("#email").fill(ADMIN_EMAIL);
-  await page.locator("#password").fill(ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-
-  // callbackURL = /admin/dashboard (cf. app/admin/login/page.tsx).
-  await page.waitForURL(/\/admin\/dashboard$/, { timeout: 60_000 });
+  await page.goto("/admin/dashboard");
+  await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 60_000 });
 }

@@ -5,7 +5,8 @@
  *   pnpm e2e:setup
  *   pnpm exec playwright test e2e/questions-ouvertes-correction-manuelle.e2e.ts
  *
- * Ces specs ne sont PAS lancées dans le worktree CI (base/Redis indisponibles).
+ * Elles sont exécutées par le job `e2e` de `.github/workflows/test.yml` avec la
+ * base isolée `E2E_DATABASE_URL`. En local, exporter cette variable avant le run.
  * Elles créent des examens fictifs via l'API admin réelle, inscrivent le
  * candidat fictif semé, puis NETTOIENT toute la structure créée en `afterAll`.
  * Aucune donnée réelle n'est lue ni modifiée : l'oracle base ne sert qu'à
@@ -130,6 +131,8 @@ test.afterAll(async () => {
 test("cycle complet : configuration, rédaction, restauration, soumission, correction, publication contrôlée", async ({
   page,
 }) => {
+  // `next dev` compile à froid les routes (≈ 50 s ici) : garder une marge.
+  test.setTimeout(300_000);
   const exam = await configureOpenManualExam(page);
   const [q1, q2, q3] = exam.parts[0].questions.map((question) => question.id);
 
@@ -150,7 +153,9 @@ test("cycle complet : configuration, rédaction, restauration, soumission, corre
   await expect(page.getByRole("heading", { name: /Comment l.épreuve se déroule/ })).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /D.marrer l.épreuve/ }).click();
-  await expect(page.getByRole("heading", { name: /Partie 1 - Questions ouvertes/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Partie 1 - Questions ouvertes/ })).toBeVisible({
+    timeout: 60_000,
+  });
   await page.locator(`#answer-${q1}`).fill(LONG_ANSWER);
   await page.locator(`#answer-${q2}`).fill(SHORT_ANSWER);
   // q3 reste vide : question facultative.
@@ -158,7 +163,10 @@ test("cycle complet : configuration, rédaction, restauration, soumission, corre
   // 2. Sauvegarde du brouillon, puis refresh : restauration intégrale.
   const answers = { [q1]: LONG_ANSWER, [q2]: SHORT_ANSWER, [q3]: "" };
   const draftSave = await page.request.post(`/api/exams/${exam.id}/draft`, {
-    data: { answers, timeRemaining: 1800, currentPart: 1 },
+    // Le client a déjà auto-sauvegardé avec une révision issue de Date.now() :
+    // le POST explicite doit porter une révision plus récente, sinon la garde
+    // anti-écrasement répond légitimement 409 DRAFT_STALE.
+    data: { answers, timeRemaining: 1800, currentPart: 1, revision: Date.now() + 1000 },
   });
   expect(draftSave.status()).toBe(200);
 
@@ -172,28 +180,38 @@ test("cycle complet : configuration, rédaction, restauration, soumission, corre
   // 3. Perte réseau pendant la composition : la dernière version reçue reste
   // récupérable après reconnexion (aucune troncature, aucun effacement).
   const draftUrl = `/api/exams/${exam.id}/draft`;
-  await page.route(`**${draftUrl}`, (route) =>
-    route.request().method() === "POST" ? route.abort("failed") : route.continue(),
-  );
+  // Panne réseau simulée par AbortController dans la page : `page.route`
+  // peut laisser le fetch en attente dans `page.evaluate` et bloquer le test.
   const offlineResult = await page.evaluate(
     async ({ url, body }) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 500);
       try {
         const response = await fetch(url, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
+          signal: controller.signal,
         });
         return response.status;
       } catch {
         return "failed";
+      } finally {
+        clearTimeout(timer);
       }
     },
     {
-      url: draftUrl,
-      body: { answers: { [q1]: "texte perdu pendant la panne", [q2]: SHORT_ANSWER }, timeRemaining: 1700, currentPart: 1 },
+      // Port fermé : la requête ne peut pas atteindre l'application, ce qui
+      // simule une vraie perte réseau sans dépendre du timing d'un abort.
+      url: `http://127.0.0.1:1${draftUrl}`,
+      body: {
+        answers: { [q1]: "texte perdu pendant la panne", [q2]: SHORT_ANSWER },
+        timeRemaining: 1700,
+        currentPart: 1,
+        revision: Date.now() + 2000,
+      },
     },
   );
-  await page.unroute(`**${draftUrl}`);
   expect(offlineResult).toBe("failed");
   const recovered = await page.request.get(draftUrl);
   expect(recovered.status()).toBe(200);
@@ -219,7 +237,10 @@ test("cycle complet : configuration, rédaction, restauration, soumission, corre
   const duplicated = await page.request.post(`/api/exams/${exam.id}/submit`, {
     data: { answers: submittedAnswers },
   });
-  expect(duplicated.status()).toBe(409);
+  // #474 — rejeu idempotent : la copie déjà enregistrée est rendue (200 +
+  // `replayed`) sans aucune seconde écriture ni effet de bord.
+  expect(duplicated.status()).toBe(200);
+  expect((await duplicated.json()).replayed).toBe(true);
 
   await withE2eDb(async (prisma) => {
     const sessions = await prisma.examSession.findMany({
@@ -297,6 +318,8 @@ test("cycle complet : configuration, rédaction, restauration, soumission, corre
 test("négatifs : obligatoire vide, clé inconnue, trop-long, doublon, correction invalide", async ({
   page,
 }) => {
+  // `next dev` compile à froid les routes (≈ 50 s ici) : garder une marge.
+  test.setTimeout(300_000);
   const exam = await configureOpenManualExam(page);
   const [q1, q2, q3] = exam.parts[0].questions.map((question) => question.id);
   await startAsCandidate(page, exam.id);
@@ -332,7 +355,9 @@ test("négatifs : obligatoire vide, clé inconnue, trop-long, doublon, correctio
     });
     expect(session?.status).toBe("IN_PROGRESS");
     expect(session?.submittedAt).toBeNull();
-    expect(session?.answers).toBeNull(); // aucun brouillon tronqué persisté
+    // Le schéma déclare `answers @default("{}")` : une copie non soumise
+    // n'a aucun contenu, mais l'objet vide est légitime.
+    expect(Object.keys((session?.answers as Record<string, unknown>) ?? {}).length).toBe(0);
   });
 
   const accepted = await page.request.post(`/api/exams/${exam.id}/submit`, {
@@ -343,7 +368,8 @@ test("négatifs : obligatoire vide, clé inconnue, trop-long, doublon, correctio
   const duplicate = await page.request.post(`/api/exams/${exam.id}/submit`, {
     data: { answers: base },
   });
-  expect(duplicate.status()).toBe(409);
+  expect(duplicate.status()).toBe(200);
+  expect((await duplicate.json()).replayed).toBe(true);
   await withE2eDb(async (prisma) => {
     expect(
       await prisma.examSession.count({ where: { examId: exam.id } }),

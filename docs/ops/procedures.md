@@ -26,11 +26,12 @@ Ce que fait le pipeline (`deploy.yml`), à distance en SSH sur l'hôte de produc
 | 4. **Backup pré-migration (bloquant)** | `BACKUP_DIR=/home/audest/backups/attestation-fsa bash scripts/vps-pre-deploy-backup.sh` | `deploy.yml:56-59` |
 | 5. Schéma | `docker compose --env-file .env.production -f compose.prod.yml --profile tools run --rm prisma migrate deploy` | `deploy.yml:63` |
 | 6. Seed initial uniquement | si `SELECT COUNT(*) FROM "User"` = 0 et `Backup/deploy-dump.sql` présent → `psql … < Backup/deploy-dump.sql` | `deploy.yml:66-85` |
-| 7. Coupure + rebuild | `docker compose … down` puis `docker compose … up -d --build --wait` | `deploy.yml:89-92` |
+| 7. Redéploiement image | `IMAGE_TAG=<sha> docker compose --env-file .env.production -f compose.prod.yml up -d --wait` (image GHCR, pas de build local) | `deploy.yml`, étape « Deploying app from GHCR image » |
 | 8. État | `docker compose … ps` | `deploy.yml:95` |
 
 ⚠️ Étape 7 = **interruption courte à chaque déploiement**. Le `--wait` ne rend la main que
-quand le healthcheck `/api/health` passe (`compose.prod.yml:61-69`).
+quand le healthcheck `/api/ready` passe (DB + Redis). Si la prod reste dégradée, le job
+`rollback` du même workflow tente automatiquement l'image applicative précédente.
 
 Suivi : onglet Actions du dépôt `https://github.com/digitaleflex/attestations-fsa`
 (URL du remote citée `docs/README.md:31`).
@@ -81,8 +82,10 @@ Puis fumées : `/verifier` avec un code connu ; une connexion OTP
 
 ## 2. Rollback
 
-**Constat : aucun mécanisme de rollback n'existe dans la CI** (aucun job de revert dans
-`deploy.yml`). Les trois leviers ci-dessous sont les seuls réels.
+**Mécanismes de rollback disponibles :** le job `rollback` de `deploy.yml` restaure
+automatiquement la dernière image applicative saine si `/api/ready` échoue après le
+déploiement ; `git revert` reste le chemin durable (ci-dessous) ; l'intervention VPS
+d'urgence (§ 2.2) est jetable. Le schéma Prisma, lui, ne revient jamais automatiquement.
 
 ### 2.1 Rollback applicatif propre : `git revert` (recommandé)
 
@@ -104,8 +107,9 @@ commit avec les commandes du § 1.1 :
 ```bash
 cd /home/audest/attestations-fsa
 git fetch origin
-git checkout <SHA-PRECEDENT>                                   # <à remplacer>
-docker compose --env-file .env.production -f compose.prod.yml up -d --build fsa-app
+# image applicative précédente : tag SHA de 7 caractères (PAS `latest`, PAS `migrator`)
+IMAGE_TAG=<SHA-PRECEDENT-7> docker compose --env-file .env.production \
+  -f compose.prod.yml up -d --wait fsa-app
 ```
 
 ⚠️ Ce n'est pas un état stable : le prochain merge sur `main` remettra le commit fautif si le
@@ -141,10 +145,12 @@ migration initiale, pas à la récupération d'incident sur le conteneur Docker.
 
 ### 2.4 Rollback d'image « à l'ancienne » ?
 
-Non applicable tel quel : l'image est reconstruite sur le VPS à chaque deploy
-(`up -d --build`, `deploy.yml:92`) sans tag de version exploitable dans le dépôt. L'ancien
-tag survit parfois en image dangling (`docker images`) — s'en servir est un dépanage
-extrêmement fragile, pas une procédure.
+Le rollback d'image est désormais automatique dans `deploy.yml` (job `rollback`) :
+il filtre les tags GHCR sur un SHA applicatif de 7 caractères, vérifie la présence de
+`/app/server.js`, redéploie l'image précédente puis smoke-test `/api/ready`.
+En cas d'échec du job automatique, le gabarit
+`IMAGE_TAG=<SHA-7> docker compose … up -d --wait` (§ 2.2) reste disponible.
+Le schéma Prisma n'est pas concerné par ce rollback d'image.
 
 ---
 
@@ -205,16 +211,16 @@ docker compose --env-file .env.production -f compose.prod.yml up -d fsa-app
    cd /home/audest/attestations-fsa
    docker compose --env-file .env.production -f compose.prod.yml up -d --force-recreate fsa-app
    ```
-   (`--force-recreate` : gabarit — les commandes compose de base viennent de `deploy.yml:89-92`.)
-4. Vérifier (`/api/health`, `/api/ready`, un envoi OTP de test).
+   (`--force-recreate` : gabarit — le déploiement nominal utilise `IMAGE_TAG=<sha> … up -d --wait`.)
+4. Vérifier (`/api/ready` en priorité, `/api/health` pour le liveness, un envoi OTP de test).
 5. **Révoquer l'ancien secret** chez le fournisseur seulement après vérification.
 6. **Dater** : consigner la rotation dans le journal (§ 4.5) — date, secret(s),
    responsable, vérification. Sans cette ligne, la rotation n'a pas eu lieu.
 
 Cas particulier **`NEXT_PUBLIC_*`** (`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_PUSHER_KEY`,
-`NEXT_PUBLIC_PUSHER_CLUSTER`) : valeurs **bakées au build** (`Dockerfile:21-27`, passées en
-`build.args` par `compose.prod.yml:13-16`) → un simple restart ne suffit pas, il faut
-`up -d --build`.
+`NEXT_PUBLIC_PUSHER_CLUSTER`) : valeurs **bakées au build** (`Dockerfile`, passées en
+`build.args` par `compose.prod.yml`) → un simple restart ne suffit pas : il faut
+reconstruire une image (CI `build-and-push`) puis déployer son tag.
 
 ### 4.3 Par secret
 
