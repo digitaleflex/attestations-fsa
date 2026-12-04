@@ -48,7 +48,46 @@ describe("carte Votre parcours", () => {
     const out = html(steps);
     expect(out).toContain("Code FSA");
     expect(out).toMatch(/>2<\/span>/);
-    expect(out).toContain("Disponible");
+    // Jamais « Disponible » sans code : étape bloquée, prochaine action explicite.
+    expect(out).not.toContain("Disponible");
+    expect(out).toContain("Bloquée");
+  });
+
+  it("demande la vérification e-mail quand le code manque et l'e-mail n'est pas vérifié", () => {
+    const steps = buildJourney({
+      hasAccount: true,
+      fsaCode: false,
+      emailVerified: false,
+      exams: [],
+      past: [],
+      attestations: [],
+      identityVerified: false,
+      nextExamAction: null,
+      hasScheduled: false,
+    });
+    expect(steps.find((s) => s.id === "code")).toMatchObject({
+      state: "blocked",
+      hint: "Vérifiez votre e-mail",
+    });
+    expect(html(steps)).toContain("Vérifiez votre e-mail");
+  });
+
+  it("signale une attribution en cours quand l'e-mail est vérifié sans code", () => {
+    const steps = buildJourney({
+      hasAccount: true,
+      fsaCode: false,
+      emailVerified: true,
+      exams: [],
+      past: [],
+      attestations: [],
+      identityVerified: false,
+      nextExamAction: null,
+      hasScheduled: false,
+    });
+    expect(steps.find((s) => s.id === "code")).toMatchObject({
+      state: "blocked",
+      hint: "Attribution en cours",
+    });
   });
 
   it("compte les étapes terminées et expose la progression aux lecteurs d'écran", () => {
@@ -60,47 +99,12 @@ describe("carte Votre parcours", () => {
     expect(out).toContain('aria-current="step"');
   });
 
-  it("l'étape 2 laisse révéler le code FSA sans l'exposer dans le HTML initial", () => {
-    const out = renderToStaticMarkup(
-      React.createElement(JourneyStepper, {
-        steps: journey,
-        codeControl: {
-          masked: "•••••12345",
-          revealed: null,
-          loading: false,
-          onToggle: () => {},
-          onCopy: () => {},
-        },
-      }),
-    );
-    expect(out).toContain("Voir mon code FSA en clair");
-    expect(out).toContain("•••••12345");
-    expect(out).not.toContain("FSA-2026-M12");
-  });
-
-  it("affiche le code en clair et permet de le masquer après révélation", () => {
-    const out = renderToStaticMarkup(
-      React.createElement(JourneyStepper, {
-        steps: journey,
-        codeControl: {
-          masked: "•••••12345",
-          revealed: "FSA-2026-M12-00123-ABCde",
-          loading: false,
-          copied: false,
-          onToggle: () => {},
-          onCopy: () => {},
-        },
-      }),
-    );
-    expect(out).toContain("FSA-2026-M12-00123-ABCde");
-    expect(out).toContain("Masquer mon code FSA");
-    expect(out).toContain("Copier mon code FSA");
-    expect(out).toContain("Votre code FSA");
-  });
-
-  it("sans code attribué, aucun bouton de révélation n'apparaît", () => {
+  it("ne rend aucun contrôle de code : source unique FsaCodeCard (#492)", () => {
     const out = html();
     expect(out).not.toContain("Voir mon code FSA en clair");
+    expect(out).not.toContain("Masquer mon code FSA");
+    expect(out).not.toContain("Copier mon code FSA");
+    expect(out).not.toContain("Votre code FSA");
   });
 
   it("conserve l'indication Identité à vérifier sur l'attestation", () => {

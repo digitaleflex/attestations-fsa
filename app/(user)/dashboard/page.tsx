@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Check, CheckCircle2, ChevronRight, Circle, Clock, Copy } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CandidateErrorState, CandidateLoading } from "@/components/CandidateStates";
 import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
+import { FsaCodeCard } from "@/components/candidate/FsaCodeCard";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
 import { revealFsaCode } from "@/lib/candidate/fsa-code-client";
 import {
@@ -37,6 +38,8 @@ type Profile = {
   email?: string | null;
   /** Le code complet reste côté serveur : l'API n'envoie que le masque. */
   hasFsaCode?: boolean;
+  /** Date de vérification sérialisée (chaîne) ou `null` si non vérifié. */
+  emailVerified?: string | boolean | null;
   fsaCodeMasked?: string | null;
   birthDate?: string | null;
   birthPlace?: string | null;
@@ -286,6 +289,8 @@ export default function UserDashboardPage() {
   const journey = buildJourney({
     hasAccount: Boolean(profile.id),
     fsaCode: Boolean(profile.hasFsaCode),
+    // Sérialisé en chaîne ISO par l'API : toute valeur non nulle = vérifié.
+    emailVerified: profile.emailVerified ? true : false,
     exams,
     past,
     attestations,
@@ -302,56 +307,26 @@ export default function UserDashboardPage() {
       {/* 1. Bienvenue et identité du candidat */}
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-app-ink">Tableau de bord</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-app-muted">
+        <p className="text-sm text-app-muted">
           <span className="font-semibold text-app-ink">{profile.name || "Candidat"}</span>
-          {profile.hasFsaCode && (
-            <>
-              <span className="text-app-muted" aria-hidden="true">·</span>
-              <span>Votre code FSA</span>
-              <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => void handleToggleReveal()}
-                  disabled={revealingCode}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-app-line bg-app-surface px-3 font-mono text-sm font-semibold text-app-ink hover:border-brand/30 hover:bg-app-bg disabled:opacity-60"
-                  aria-label={revealedCode ? "Masquer le code FSA" : "Révéler le code FSA"}
-                  aria-busy={revealingCode}
-                >
-                  {revealedCode ?? profile.fsaCodeMasked ?? "•••••"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyCode()}
-                  disabled={revealingCode}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-app-line bg-app-surface text-app-ink hover:border-brand/30 hover:bg-app-bg disabled:opacity-60"
-                  aria-label={codeCopied ? "Code FSA copié" : "Copier mon code FSA"}
-                  title={codeCopied ? "Copié" : "Copier le code FSA"}
-                >
-                  {codeCopied ? (
-                    <Check className="h-4 w-4 text-app-success" aria-hidden="true" />
-                  ) : (
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              </span>
-            </>
-          )}
-        </div>
+        </p>
       </header>
 
-      {/* 2. Progression du parcours FSA — l'étape 2 peut révéler/masquer le
-          code FSA via le même endpoint audité que l'en-tête. */}
-      <JourneyStepper
-        steps={journey}
-        codeControl={{
-          masked: profile.fsaCodeMasked ?? null,
-          revealed: revealedCode,
-          loading: revealingCode,
-          copied: codeCopied,
-          onToggle: handleToggleReveal,
-          onCopy: handleCopyCode,
-        }}
+      {/* 2. Bloc de référence du code FSA : seule occurrence des actions
+          Afficher / Copier sur le tableau de bord (#492). */}
+      <FsaCodeCard
+        hasFsaCode={Boolean(profile.hasFsaCode)}
+        masked={profile.fsaCodeMasked ?? null}
+        emailVerified={Boolean(profile.emailVerified)}
+        revealed={revealedCode}
+        revealing={revealingCode}
+        copied={codeCopied}
+        onToggle={() => void handleToggleReveal()}
+        onCopy={() => void handleCopyCode()}
       />
+
+      {/* 3. Progression du parcours FSA. */}
+      <JourneyStepper steps={journey} />
 
       {profile.formation?.name && (
         <div className="min-w-0 rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
