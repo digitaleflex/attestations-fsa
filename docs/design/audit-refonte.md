@@ -55,18 +55,20 @@ n'existent pas.
 
 ### Priorité 2 — périmètre design non étendu
 
-`/exams`, `/dashboard`, `/results` et `/attestations` sont en `app-*`
-(captures `docs/design/captures/`). `/results` utilise la strie `StatsStrip`
-partagée (étendue : suffixe « % », colonnes paramétrables) et des lignes
-séparées au lieu de cartes ; `data-testid="result-card"` est conservé pour
-les E2E. Les primitives `button`, `badge`, `card`, `input`, `textarea`,
-`select` ont perdu leurs ombres décoratives (ombres fonctionnelles des
-overlays conservées) ; `card` passe en `rounded-xl` et les bordures neutres
-`border-brand-line` deviennent `border-app-line` sur les primitives et les
-pages migrées. Le mode sombre n'existait que sur le dashboard et le stepper :
-les autres pages candidat étaient déjà light-only, donc aucun retrait
-d'usage réel. Restent `/profile`, `/notifications`, `/internships`, puis
-tables, dialogues et notifications.
+`/exams`, `/dashboard`, `/results`, `/attestations` et `/profile` sont en
+`app-*` (captures `docs/design/captures/`). `/results` utilise la strie
+`StatsStrip` partagée (étendue : suffixe « % », colonnes paramétrables) et
+des lignes séparées au lieu de cartes ; `data-testid="result-card"` est
+conservé pour les E2E. Sur `/profile`, le bouton de correction d'un champ
+n'est plus réservé au survol (visible au tactile, au focus clavier et quand
+le pointeur n'a pas de survol). Les primitives `button`, `badge`, `card`,
+`input`, `textarea`, `select` ont perdu leurs ombres décoratives (ombres
+fonctionnelles des overlays conservées) ; `card` passe en `rounded-xl` et
+les bordures neutres `border-brand-line` deviennent `border-app-line` sur
+les primitives et les pages migrées. Le mode sombre n'existait que sur le
+dashboard et le stepper : les autres pages candidat étaient déjà
+light-only, donc aucun retrait d'usage réel. Restent `/notifications` et
+`/internships`, puis tables, dialogues et notifications.
 
 ### Priorité 2 — typographie
 
