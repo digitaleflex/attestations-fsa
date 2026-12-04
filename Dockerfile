@@ -44,6 +44,23 @@ ENV DATABASE_URL=postgresql://build:dummy@localhost:5432/build?sslmode=disable
 # `pnpm build` exécute déjà `prisma generate` (cf. package.json)
 RUN pnpm build
 
+# Le générateur PDF canonique est chargé À L'EXÉCUTION par
+# `ATTESTATION_PDF_GENERATOR_MODULE` via `import()` + `webpackIgnore` : Next ne
+# le trace donc PAS dans `.next/standalone`, et pnpm ne expose pas ses
+# dépendances à la racine de node_modules. On matérialise ici un arbre
+# déréférencé (qrcode + ses seules dépendances runtime ; yargs ne sert qu'au
+# CLI) que le runner pourra copier sans réinstaller ni réseau.
+RUN set -eux; \
+    qr_dir="$(find node_modules/.pnpm -maxdepth 1 -type d -name 'qrcode@*' | head -n 1)"; \
+    test -n "$qr_dir"; \
+    mkdir -p /app/pdf-runtime/node_modules; \
+    for dep in qrcode dijkstrajs pngjs; do \
+      src="$qr_dir/node_modules/$dep"; \
+      test -e "$src"; \
+      cp -aL "$src" "/app/pdf-runtime/node_modules/$dep"; \
+    done; \
+    ls -la /app/pdf-runtime/node_modules
+
 # pnpm (node-linker isolé) génère le client Prisma sous
 # node_modules/.pnpm/@prisma+client@.../node_modules/.prisma, PAS à la racine.
 # On matérialise un arbre déréférencé (client + .prisma frères) pour le runner.
@@ -76,6 +93,14 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma-runtime/client ./node_modules/@prisma/client
 COPY --from=builder /app/prisma-runtime/engine ./node_modules/.prisma
 COPY --from=builder /app/node_modules/pg ./node_modules/pg
+
+# Générateur PDF + dépendances runtime (voir l'étape builder ci-dessus).
+# Sans ces copies, ATTESTATION_PDF_GENERATOR_MODULE pointe vers un fichier
+# absent et l'émission/le téléchargement échouent en 503/409.
+COPY --from=builder /app/lib/attestations/pdf-generator ./lib/attestations/pdf-generator
+COPY --from=builder /app/pdf-runtime/node_modules/qrcode ./node_modules/qrcode
+COPY --from=builder /app/pdf-runtime/node_modules/dijkstrajs ./node_modules/dijkstrajs
+COPY --from=builder /app/pdf-runtime/node_modules/pngjs ./node_modules/pngjs
 
 # Cache ISR/Next inscriptible par l'utilisateur non-root (sinon EACCES sur /app/.next/cache)
 RUN mkdir -p /app/.next/cache && chown -R nextjs:nodejs /app/.next

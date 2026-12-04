@@ -1,4 +1,6 @@
-import { sealCertificate, type CertificateSealPayload } from "@/lib/crypto/seal";
+// Import relatif (et non "@/...") : ce module est aussi chargé par les outils
+// d'audit en ts-node CommonJS, qui ne résolvent pas les alias Next.js.
+import { sealCertificate, type CertificateSealPayload } from "../crypto/seal";
 
 /** Construit le snapshot v2 depuis une ligne Prisma vérifiée. */
 export function attestationSealPayload(

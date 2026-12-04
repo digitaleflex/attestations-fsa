@@ -1,26 +1,33 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminUser } from "@/lib/auth";
 import { getStorage } from "@/lib/storage";
 import { DEFAULT_READ_URL_TTL_SECONDS } from "@/lib/storage/keys";
 
-// GET /api/admin/identity?status=PENDING — file de vérification
+// GET /api/admin/identity?status=PENDING|NOT_SUBMITTED|VERIFIED|REJECTED
+// `NOT_SUBMITTED` est un filtre d'affichage, pas un statut en base : ce sont
+// des comptes PENDING qui n'ont jamais déposé de pièce.
 export async function GET(request: Request) {
   try {
     const admin = await getAdminUser(request);
     if (!admin) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
     const { searchParams } = new URL(request.url);
-    const status = (searchParams.get("status") || "PENDING").toUpperCase();
+    const requestedStatus = (searchParams.get("status") || "PENDING").toUpperCase();
+    const notSubmitted = requestedStatus === "NOT_SUBMITTED";
+    const status = notSubmitted ? "PENDING" : requestedStatus;
     const allowed = ["PENDING", "VERIFIED", "REJECTED"];
     if (!allowed.includes(status)) {
       return NextResponse.json({ error: "Statut invalide" }, { status: 400 });
     }
     const q = (searchParams.get("q") || "").trim();
-    // La file « À vérifier » ne contient que les VRAIS dépôts : le statut
-    // par défaut en base est PENDING, donc sans ce filtre chaque compte
-    // jamais déposé polluait la file avec « Aperçu indisponible ».
-    const where: Record<string, unknown> = { identityStatus: status };
-    if (status === "PENDING") where.identitySubmittedAt = { not: null };
+    // Le statut par défaut en base est PENDING : « À vérifier » ne contient
+    // que les vrais dépôts, et « Non soumis » le complément exact. Aucun
+    // compte n'apparaît dans les deux files à la fois.
+    const where: Prisma.UserWhereInput = { identityStatus: status };
+    if (status === "PENDING") {
+      where.identitySubmittedAt = notSubmitted ? null : { not: null };
+    }
     if (q) {
       where.OR = [
         { name: { contains: q, mode: "insensitive" } },
@@ -31,7 +38,7 @@ export async function GET(request: Request) {
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
-        orderBy: { identitySubmittedAt: "asc" },
+        orderBy: notSubmitted ? { createdAt: "asc" } : { identitySubmittedAt: "asc" },
         take: 100,
         select: {
           id: true,

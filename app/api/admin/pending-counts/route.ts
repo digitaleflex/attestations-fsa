@@ -55,6 +55,8 @@ export async function GET(request: Request) {
       safeCount("attestations", () =>
         prisma.attestation.count({ where: { status: "PENDING", deletedAt: null } }),
       ),
+      // File d'identités = onglets « À vérifier » + « Non soumis » : on
+      // compte les deux, qui forment les deux moitiés de PENDING.
       safeCount("identities", () =>
         prisma.user.count({ where: { identityStatus: "PENDING" } }),
       ),
