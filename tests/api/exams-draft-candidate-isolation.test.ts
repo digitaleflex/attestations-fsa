@@ -78,7 +78,7 @@ describe("isolation du brouillon candidat (#477)", () => {
     deps.getCurrentUser.mockResolvedValue({ id: "candidate-b", role: "user" });
     const res = await GET(request(), params);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ draft: null });
+    expect(await res.json()).toMatchObject({ draft: null, available: true });
     expect(deps.loadDraftCalls).toEqual([["exam-1", "candidate-b"]]);
   });
 

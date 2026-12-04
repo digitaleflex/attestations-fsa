@@ -359,6 +359,37 @@ export async function retryAttestationIssue({
   } catch (error: unknown) {
     thrown = error;
   }
+  // Concurrence : deux reprises simultanées passent le `findFirst` mais une
+  // seule insertion gagne (`@@unique([sessionId])`). Si le perdant lève ici,
+  // on RECONTRÔLE la base avant de journaliser : sinon l'état ISSUED du
+  // gagnant serait écrasé par PENDING_RETRY et l'admin recevrait un 503 alors
+  // que le document existe déjà.
+  if (thrown) {
+    const winner = await prisma.attestation.findFirst({
+      where: { sessionId },
+      select: { id: true, code: true, deletedAt: true },
+    });
+    if (winner && !winner.deletedAt) {
+      const classification = classifyIssueResult({ created: false, reason: "ALREADY_VALID" });
+      await recordIssueState({
+        sessionId,
+        candidateUserId: session.userId,
+        origin,
+        classification,
+        actorId,
+        attestationCode: winner.code,
+      });
+      return {
+        ...classification,
+        created: false,
+        updated: false,
+        alreadyIssued: true,
+        message: RETRY_MESSAGES[classification.state],
+        candidateUserId: session.userId,
+      };
+    }
+  }
+
   const classification = classifyIssueResult(result, thrown);
   await recordIssueState({
     sessionId,

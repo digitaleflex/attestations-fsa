@@ -721,6 +721,9 @@ export async function POST(
         finalStatus === 'GRADED' &&
         isPassed(score.finalScore, exam.passingScore) &&
         exam.type === 'OFFICIAL' &&
+        // Aucune attestation ne doit être émise — et encore moins notifiée —
+        // tant que la délibération n'a pas été publiée au candidat.
+        exam.showResults !== false &&
         exam.formationId &&
         updatedSession?.id
       ) {

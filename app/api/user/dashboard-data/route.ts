@@ -9,7 +9,7 @@ import {
   isPassed,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
-import { evaluateDocumentAccess } from '@/lib/documents/unlock';
+import { resolveDocumentAccess } from '@/lib/documents/access';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
 import {
@@ -244,10 +244,16 @@ export async function GET(request: Request) {
     // transfère qu'une ligne par formation (aucune lecture de session).
     const enhancedAttestations = attestations.map((att: any) => {
       const showResults = attShowResults.get(att.formationId);
-      const access = evaluateDocumentAccess({
+      const access = resolveDocumentAccess({
+        attestation: att,
+        session: showResults
+          ? {
+              id: att.sessionId ?? 'dashboard-formation',
+              status: showResults.status,
+              exam: { showResults: showResults.showResults, type: 'OFFICIAL' },
+            }
+          : null,
         identityStatus: profile.identityStatus,
-        resultsPublished: showResults === undefined ? true : showResults,
-        attestationStatus: att.status,
       });
       const isLocked = !access.attestation.unlocked;
       const isPublic = (att.status === 'VALIDATED' || att.status === 'CLAIMED') && !isLocked;

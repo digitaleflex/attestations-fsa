@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AttestationType, AttestationStatus } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
-import { evaluateDocumentAccess } from "@/lib/documents/unlock";
+import { resolveDocumentAccess } from "@/lib/documents/access";
 
 // Schéma de validation des paramètres
 const QuerySchema = z.object({
@@ -21,6 +21,7 @@ interface AttestationStats {
 
 interface AttestationWithFormation {
   id: string;
+  sessionId?: string | null;
   formationId: string | null;
   status: string;
   type: string;
@@ -42,6 +43,8 @@ interface AttestationWithFormation {
 }
 
 interface SessionWithExam {
+  id: string;
+  status: string;
   exam: {
     formationId: string | null;
     showResults: boolean;
@@ -135,16 +138,20 @@ export async function GET(request: Request) {
 
     // Mapper les attestations avec l'état de verrouillage calculé en mémoire
     const enhancedAttestations = (attestations as unknown as AttestationWithFormation[]).map((att) => {
-      // Trouver la session la plus récente pour cette formation
-      const session = (sessions as unknown as SessionWithExam[]).find(
-        (s) => s.exam.formationId === att.formationId,
-      );
+      // La session de l'attestation fait foi ; le repli par formation ne
+      // concerne que les documents historiques sans `sessionId`.
+      const session =
+        (sessions as unknown as SessionWithExam[]).find((s) => s.id === att.sessionId) ??
+        (att.sessionId
+          ? null
+          : (sessions as unknown as SessionWithExam[]).find(
+              (s) => s.exam.formationId === att.formationId,
+            ));
 
-      // Identité vérifiée + notes publiées : même règle que le relevé.
-      const access = evaluateDocumentAccess({
+      const access = resolveDocumentAccess({
+        attestation: att,
+        session: session as never,
         identityStatus: owner?.identityStatus,
-        resultsPublished: session ? session.exam.showResults !== false : true,
-        attestationStatus: att.status,
       });
       const isLocked = !access.attestation.unlocked;
       const isPublic = (att.status === "VALIDATED" || att.status === "CLAIMED") && !isLocked;

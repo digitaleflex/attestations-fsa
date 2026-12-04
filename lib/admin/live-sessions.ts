@@ -232,8 +232,10 @@ export function canAdminViewLiveDrafts(
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
-  if (allowedIds.length > 0) return allowedIds.includes(admin.id);
-  return String(admin.role ?? "").toLowerCase() === "admin";
+  // Fail-closed : sans politique explicite, PERSONNE ne lit le contenu d'une
+  // copie en cours (le rôle admin seul ne suffit pas à l'ouvrir).
+  if (allowedIds.length === 0) return false;
+  return allowedIds.includes(admin.id);
 }
 
 /** Progression par partie, calculée à partir des clés de réponses uniquement. */

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getRedis, isRedisReady } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,30 @@ export async function GET() {
         signal: AbortSignal.timeout(3000),
       });
       checks.redis = { ok: res.ok, latencyMs: Date.now() - redisStart };
+    } catch (error) {
+      checks.redis = {
+        ok: false,
+        latencyMs: Date.now() - redisStart,
+        error: error instanceof Error ? error.message : "unknown",
+      };
+    }
+  } else if (isRedisReady()) {
+    // Production auto-hébergée : le client natif (fsa-redis) est utilisé, pas
+    // l'URL Upstash. Sans ce PING, /api/ready restait vert alors que le
+    // brouillon et le rate-limit distribué étaient tombés.
+    const redisStart = Date.now();
+    const redis = getRedis();
+    try {
+      const pong = await Promise.race([
+        redis?.ping() ?? Promise.reject(new Error("client Redis absent")),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("timeout")), 3000),
+        ),
+      ]);
+      checks.redis = {
+        ok: String(pong).toUpperCase() === "PONG",
+        latencyMs: Date.now() - redisStart,
+      };
     } catch (error) {
       checks.redis = {
         ok: false,

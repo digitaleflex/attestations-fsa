@@ -81,6 +81,14 @@ function get() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Le routeur appelle la variante « with status » ; on la fait déléguer au
+  // mock historique pour conserver les assertions d'isolation existantes.
+  deps.loadDraftWithStatus.mockImplementation(
+    async (examId: string, userId: string) => ({
+      draft: await deps.loadDraft(examId, userId),
+      available: true,
+    }),
+  );
   deps.getCurrentUser.mockResolvedValue({ id: "user-1", role: "user" });
   deps.getAdminUser.mockResolvedValue(null);
   db.examFindUnique.mockResolvedValue(
@@ -101,7 +109,6 @@ beforeEach(() => {
   db.sessionFindFirst.mockResolvedValue(null);
   deps.saveDraft.mockResolvedValue({ saved: true, stale: false, draft: null });
   deps.loadDraft.mockResolvedValue(existing);
-  deps.loadDraftWithStatus.mockResolvedValue({ draft: existing, available: true });
   deps.deleteDraft.mockResolvedValue(true);
 });
 
@@ -214,6 +221,13 @@ describe("état de synchronisation fidèle à l'API", () => {
     deps.saveDraft.mockResolvedValue({ saved: false, stale: false, draft: null });
     const write = await POST(post({ answers: { q1: "A" } }), params);
     expect(write.status).toBe(503);
+  });
+
+  it("distingue Redis indisponible (503) de brouillon vide", async () => {
+    deps.loadDraftWithStatus.mockResolvedValue({ draft: null, available: false });
+    const res = await GET(get(), params);
+    expect(res.status).toBe(503);
+    expect((await res.json()).code).toBe("DRAFT_STORAGE_UNAVAILABLE");
   });
 
   it("ne retourne jamais le brouillon d'un autre candidat", async () => {

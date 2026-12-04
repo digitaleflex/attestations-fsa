@@ -76,6 +76,7 @@ interface ExamSessionResponse {
 }
 interface DraftResponse {
   draft: ExamDraft | null;
+  available?: boolean;
   code?: string;
 }
 
@@ -137,8 +138,16 @@ export default function ExamSessionPage() {
   const revisionRef = useRef(0);
   const lastEditRef = useRef(new Date().toISOString());
   const dirtyRef = useRef(false);
-  const initialLocalRef = useRef<DraftSnapshot | null>(null);
+  // Capturé AVANT tout effet : l'effet d'écriture locale ne doit jamais
+  // écraser la copie du candidat avant que la restauration ne l'ait lue.
+  const initialLocalRef = useRef<DraftSnapshot | null>(
+    typeof window !== "undefined" && id
+      ? parseLocalDraft(localStorage.getItem(localDraftKey(id)))
+      : null,
+  );
+  const localWriteRef = useRef(false);
   const restoreAppliedRef = useRef(false);
+  const autoSubmitAttemptedRef = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queueRef = useRef<DraftSyncQueue | null>(null);
   const flushRef = useRef<() => Promise<void>>(async () => {});
@@ -261,11 +270,9 @@ export default function ExamSessionPage() {
       const restoredAnswers = Object.fromEntries(Object.entries(draft.answers));
       setAnswers(restoredAnswers);
       answersRef.current = restoredAnswers;
-      const restoredTime = Number.isFinite(draft.timeRemaining)
-        ? Math.max(0, draft.timeRemaining)
-        : 3600;
-      setTimeRemaining(restoredTime);
-      timeRef.current = restoredTime;
+      // Le chrono ne vient JAMAIS du brouillon : seule l'échéance serveur
+      // (`ExpiresAt`, renvoyée par /start) fait foi. Restaurer la valeur
+      // sauvegardée offrait un temps fictif après rechargement.
       const restoredPart = Math.max(
         0,
         Math.min(
@@ -416,10 +423,16 @@ export default function ExamSessionPage() {
     if (showInstructions || !id || restoreAppliedRef.current) return;
     if (!draftQuery.data && !draftQuery.isError) return;
     restoreAppliedRef.current = true;
-    if (!initialLocalRef.current) {
+    // Repli uniquement si aucune écriture locale n'a encore eu lieu.
+    if (!initialLocalRef.current && !localWriteRef.current) {
       initialLocalRef.current = parseLocalDraft(localStorage.getItem(localDraftKey(id)));
     }
-    const server = toDraftSnapshot(draftQuery.data?.draft);
+    // Redis indisponible (503) : on garde la copie locale, sans jamais la
+    // remplacer par un brouillon vide.
+    const server =
+      draftQuery.data?.available === false || draftQuery.isError
+        ? null
+        : toDraftSnapshot(draftQuery.data?.draft);
     const choice = chooseDraft(initialLocalRef.current, server);
     if (!choice) return;
     applyDraft(choice.chosen, choice.source === "server");
@@ -443,6 +456,7 @@ export default function ExamSessionPage() {
   useEffect(() => {
     if (showInstructions || !id) return;
     try {
+      localWriteRef.current = true;
       localStorage.setItem(localDraftKey(id), serializeLocalDraft(snapshot()));
     } catch {
       // Quota dépassé : l'examen continue, le serveur reste la sauvegarde.
@@ -560,7 +574,16 @@ export default function ExamSessionPage() {
   const handleSubmitRef = useRef(handleSubmit);
   handleSubmitRef.current = handleSubmit;
   useEffect(() => {
-    if (!showInstructions && timeRemaining <= 0 && !isSubmitting) {
+    if (
+      !showInstructions &&
+      timeRemaining <= 0 &&
+      !isSubmitting &&
+      !autoSubmitAttemptedRef.current
+    ) {
+      // Une seule tentative automatique : si le serveur refuse (questions
+      // obligatoires manquantes ou délai dépassé), laisser le candidat agir
+      // au lieu de reboucler sur le même POST jusqu'au rate-limit.
+      autoSubmitAttemptedRef.current = true;
       handleSubmitRef.current();
     }
   }, [isSubmitting, showInstructions, timeRemaining]);

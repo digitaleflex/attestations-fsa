@@ -196,9 +196,9 @@ export class DraftSyncQueue {
         if (!ack.saved) {
           if (ack.code === "DRAFT_STALE") this.options.onStale?.(ack);
           this.options.onState?.("error", ack, snapshot);
-          // On garde la version en attente : l'intervalle de secours ou la
-          // reconnexion la renverra. On ne boucle pas en boucle fermée.
-          this.pending = snapshot;
+          // On ne remplace une version plus récente survenue pendant l'envoi :
+          // sinon une frappe récente serait écrasée par une copie périmée.
+          if (this.pending === null) this.pending = snapshot;
           return;
         }
         const superseded = this.pending !== null;
@@ -207,7 +207,7 @@ export class DraftSyncQueue {
         }
       } catch {
         this.options.onState?.("error", undefined, snapshot);
-        this.pending = snapshot;
+        if (this.pending === null) this.pending = snapshot;
         return;
       }
     }

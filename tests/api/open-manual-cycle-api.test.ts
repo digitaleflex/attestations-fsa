@@ -120,6 +120,13 @@ vi.mock("@/lib/exam-draft", async () => {
       const raw = ctx.state.drafts.get(`${examId}:${userId}`);
       return raw ? JSON.parse(JSON.stringify(raw)) : null;
     },
+    loadDraftWithStatus: async (examId: string, userId: string) => {
+      const raw = ctx.state.drafts.get(`${examId}:${userId}`);
+      return {
+        draft: raw ? JSON.parse(JSON.stringify(raw)) : null,
+        available: true,
+      };
+    },
     deleteDraft: async (examId: string, userId: string) =>
       ctx.state.drafts.delete(`${examId}:${userId}`),
   };

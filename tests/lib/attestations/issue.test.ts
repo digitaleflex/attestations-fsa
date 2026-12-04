@@ -386,7 +386,9 @@ describe("issueExamAttestation (#133)", () => {
         title: "Attestation disponible",
         message: "Votre attestation est disponible dans votre espace candidat.",
         link: "/attestations/att-1",
-        metadata: { code: res.code },
+        // Le code FSA ne transite PAS par une notification : celle-ci reste
+        // lisible avant la publication des résultats.
+        metadata: { attestationId: "att-1" },
       });
     });
 

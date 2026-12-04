@@ -73,7 +73,7 @@ const detailParams = { params: Promise.resolve({ id: "session-1" }) };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "");
+  vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "admin-1");
   deps.getAdminUser.mockResolvedValue({ id: "admin-1", role: "admin" });
   deps.createAuditLog.mockResolvedValue(undefined);
   deps.isRedisReady.mockReturnValue(true);

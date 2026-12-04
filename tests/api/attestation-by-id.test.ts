@@ -9,6 +9,8 @@ const db = vi.hoisted(() => ({
   formationFindMany: vi.fn(async () => []),
   formationCreate: vi.fn(),
   examSessionFindFirst: vi.fn(),
+  examSessionFindUnique: vi.fn(),
+  userFindUnique: vi.fn(),
   generateOfficialPdf: vi.fn(),
 }));
 
@@ -25,7 +27,11 @@ vi.mock("@/lib/prisma", () => ({
       findMany: db.formationFindMany,
       create: db.formationCreate,
     },
-    examSession: { findFirst: db.examSessionFindFirst },
+    examSession: {
+      findFirst: db.examSessionFindFirst,
+      findUnique: db.examSessionFindUnique,
+    },
+    user: { findUnique: db.userFindUnique },
   },
 }));
 
@@ -107,6 +113,14 @@ beforeEach(() => {
   db.attestationUpdateMany.mockResolvedValue({ count: 1 } as never);
   db.attestationDelete.mockResolvedValue(makeAttestation() as never);
   db.examSessionFindFirst.mockResolvedValue(null as never);
+  // #documents — le détail candidat résout désormais l'identité et la session
+  // réelle de l'attestation avant de divulguer le code ou les champs probants.
+  db.userFindUnique.mockResolvedValue({ identityStatus: "VERIFIED" } as never);
+  db.examSessionFindUnique.mockResolvedValue({
+    id: "session-1",
+    status: "GRADED",
+    exam: { showResults: true, type: "OFFICIAL", formationId: "formation-1" },
+  } as never);
   db.generateOfficialPdf.mockResolvedValue({
     pdfKey: "attestations/FSA-2026-M09-00001-abcde/v2.pdf",
     pdfHash: "b".repeat(64),
@@ -152,14 +166,22 @@ describe("GET /api/attestations/[id]", () => {
     expect(res.status).toBe(403);
   });
 
-  it("masque le code quand l'attestation n'est pas encore validée (hors admin)", async () => {
+  it("ne divulgue rien quand l'attestation n'est pas encore émise (hors admin)", async () => {
     db.attestationFindUnique.mockResolvedValue(
       makeAttestation({ status: "PENDING" }) as never,
     );
     const res = await callGet();
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("ATTESTATION_NOT_READY");
+  });
+
+  it("403 et aucun code si l'identité n'est pas vérifiée", async () => {
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
+    const res = await callGet();
+    expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.code).toBe("••••-••••-••••");
+    expect(body.code).toBe("IDENTITY_NOT_VERIFIED");
+    expect(JSON.stringify(body)).not.toContain("FSA-2026");
   });
 
   it("200 admin sans contrôle de propriété", async () => {

@@ -321,6 +321,9 @@ export async function POST(
           id,
           status: submission.status,
           submittedAt: { not: null },
+          // Concurrence admin : deux correcteurs ne doivent pas écraser la
+          // même version ni envoyer deux notifications / générer deux PDF.
+          updatedAt: submission.updatedAt,
         },
         data: {
           observations: sanitizedObservations,
@@ -457,8 +460,11 @@ export async function POST(
     // re-correction (upsert score/mention) et la révocation (REJECTED si !passed).
     let attestationGenerated = false;
     let attestationError: string | undefined;
+    // `showResults=false` : la note et la réussite ne doivent fuir ni par
+    // e-mail ni par notification, et aucun document probant n'est émis.
+    const resultsVisible = exam.showResults !== false;
 
-    if (exam.type === 'OFFICIAL') {
+    if (exam.type === 'OFFICIAL' && resultsVisible) {
       const result = await issueExamAttestation(id);
       attestationGenerated = result?.created ?? false;
       attestationError = result?.error;
@@ -474,10 +480,6 @@ export async function POST(
         ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
       });
     }
-
-    // `showResults=false` : la note et la réussite ne doivent fuir ni par
-    // e-mail ni par notification (les routes candidat les masquent déjà).
-    const resultsVisible = exam.showResults !== false;
 
     // Notification du candidat (Email) — score en POURCENTAGE
     if (submission.candidate.email && resultsVisible) {

@@ -34,6 +34,9 @@ export type AuditAction =
   // idempotente. Le journal porte une raison stable (jamais le message brut).
   | "ATTESTATION_ISSUE_STATE"
   | "ATTESTATION_ISSUE_RETRY"
+  // Traçabilité de l'accès du candidat à ses documents probants.
+  | "ATTESTATION_VIEWED"
+  | "TRANSCRIPT_DOWNLOADED"
   | "USER_RETROGRADED"
   | "BULK_ACTION"
   | "RESOURCE_CREATED"

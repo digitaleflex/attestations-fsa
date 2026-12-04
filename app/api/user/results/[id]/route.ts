@@ -10,7 +10,7 @@ import {
   readPartScores,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
-import { evaluateDocumentAccess } from '@/lib/documents/unlock';
+import { resolveDocumentAccess } from '@/lib/documents/access';
 
 interface CustomBareme {
   totalMax?: number;
@@ -97,7 +97,10 @@ export async function GET(
     // candidat voit ici ce qui bloque sa réception (et non plus l'épreuve).
     const [owner, attestation] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId }, select: { identityStatus: true } }),
-      prisma.attestation.findFirst({ where: { sessionId: submission.id }, select: { id: true, status: true } }),
+      prisma.attestation.findFirst({
+        where: { sessionId: submission.id },
+        select: { id: true, sessionId: true, status: true },
+      }),
     ]);
 
     // Whitelist explicite : le spread `...submission` exposait userId,
@@ -129,10 +132,10 @@ export async function GET(
       attestation: attestation ?? null,
       // #documents — état de déverrouillage dérivé de l'identité vérifiée et
       // de la publication effective des notes (pas seulement du statut brut).
-      documents: evaluateDocumentAccess({
+      documents: resolveDocumentAccess({
+        attestation,
+        session: submission as never,
         identityStatus: owner?.identityStatus,
-        resultsPublished: isDone && exam?.showResults !== false && gradesVisible,
-        attestationStatus: attestation?.status,
       }),
       // `score` est l'alias legacy de scorePart1 : il ne doit pas fuir quand
       // les notes sont masquées, pas plus que les observations de correction.

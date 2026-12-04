@@ -395,7 +395,9 @@ export async function issueExamAttestation(
       title: "Attestation disponible",
       message: "Votre attestation est disponible dans votre espace candidat.",
       link: `/attestations/${created.id}`,
-      metadata: { code },
+      // Le code FSA ne doit jamais transiter par une notification : celle-ci
+      // reste lisible même quand la délibération n'est pas encore publiée.
+      metadata: { attestationId: created.id },
     });
     return { created: true, code, notified: notification !== null, reason: "ISSUED" };
   } catch (error: unknown) {

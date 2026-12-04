@@ -50,7 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.isRedisReady.mockReturnValue(true);
   mocks.loadDraft.mockResolvedValue(draft);
-  vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "");
+  vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "admin-1");
 });
 
 describe("classifyLiveSession — catégories distinctes (#477)", () => {
@@ -161,10 +161,14 @@ describe("readAdminDraftView — lecture du brouillon", () => {
 });
 
 describe("politique et progression", () => {
-  it("seuls les admins peuvent lire les brouillons", () => {
+  it("seuls les admin ID explicitement autorisés lisent les brouillons (fail-closed)", () => {
     expect(canAdminViewLiveDrafts(null)).toBe(false);
     expect(canAdminViewLiveDrafts({ id: "u1", role: "user" })).toBe(false);
-    expect(canAdminViewLiveDrafts({ id: "a1", role: "admin" })).toBe(true);
+    expect(canAdminViewLiveDrafts({ id: "a1", role: "admin" })).toBe(false);
+    expect(canAdminViewLiveDrafts({ id: "admin-1", role: "admin" })).toBe(true);
+    vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "");
+    expect(canAdminViewLiveDrafts({ id: "admin-1", role: "admin" })).toBe(false);
+    vi.stubEnv("ADMIN_LIVE_DRAFT_VIEWER_IDS", "admin-1");
   });
 
   it("ADMIN_LIVE_DRAFT_VIEWER_IDS limite la consultation à une liste d'admins", () => {

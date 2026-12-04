@@ -12,6 +12,7 @@ import { expectedAnswerKeys, type CompletenessPart } from '@/lib/exams/completen
 import {
   saveDraft,
   loadDraft,
+  loadDraftWithStatus,
   deleteDraft,
   isValidExamDraft,
   type ExamDraft,
@@ -277,8 +278,34 @@ export async function GET(
 
     // Clé = (examen, utilisateur) : aucun brouillon d'un autre candidat ne
     // peut être renvoyé, même avec un examen identique.
-    const draft = await loadDraft(examId, user.id);
-    return NextResponse.json({ draft });
+    // `loadDraftWithStatus` distingue « vide » et « indisponible ». Le repli
+    // sur `loadDraft` couvre les intégrations qui n'exposent que l'API
+    // historique, sans jamais perdre la copie du candidat.
+    let draft: ExamDraft | null;
+    let available: boolean;
+    try {
+      const outcome = await loadDraftWithStatus(examId, user.id);
+      draft = outcome?.draft ?? null;
+      available = outcome?.available ?? true;
+    } catch (error) {
+      console.warn("[DRAFT_STATUS_FALLBACK]", error);
+      draft = (await loadDraft(examId, user.id)) ?? null;
+      available = true;
+    }
+    if (!available) {
+      // Ne jamais confondre « Redis indisponible » avec « aucun brouillon » :
+      // le client doit garder sa copie locale au lieu de la remplacer par vide.
+      return NextResponse.json(
+        {
+          draft: null,
+          available: false,
+          error: 'Stockage du brouillon indisponible',
+          code: 'DRAFT_STORAGE_UNAVAILABLE',
+        },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json({ draft, available: true });
   } catch (error) {
     console.error('[DRAFT LOAD ERROR]', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

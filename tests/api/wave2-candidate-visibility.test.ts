@@ -324,7 +324,11 @@ describe("attestation verrouillée → aucun champ probant (vague 2 — 2.4)", (
   it("un document déverrouillé garde ses champs d'affichage (non-régression)", async () => {
     db.attestationFindMany.mockResolvedValue([lockedAttestation()] as never);
     db.sessionFindMany.mockResolvedValue([
-      { id: "session-1", exam: { formationId: "formation-1", showResults: true } },
+      {
+        id: "session-1",
+        status: "GRADED",
+        exam: { formationId: "formation-1", showResults: true, type: "OFFICIAL" },
+      },
     ] as never);
 
     const res = await getAttestations(

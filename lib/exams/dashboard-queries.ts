@@ -177,13 +177,14 @@ export async function getAttestationShowResults(
   prisma: RawQueryClient,
   userId: string,
   formationIds: string[],
-): Promise<Map<string, boolean>> {
+): Promise<Map<string, { showResults: boolean; status: string }>> {
   if (formationIds.length === 0) return new Map();
-  const rows = await prisma.$queryRaw<Array<{ formationId: string; showResults: boolean }>>(
+  const rows = await prisma.$queryRaw<Array<{ formationId: string; showResults: boolean; status: string }>>(
     Prisma.sql`
       SELECT DISTINCT ON (e."formationId")
              e."formationId" AS "formationId",
-             e."showResults" AS "showResults"
+             e."showResults" AS "showResults",
+             s."status" AS "status"
       FROM "ExamSession" s
       JOIN "Exam" e ON e."id" = s."examId"
       WHERE s."userId" = ${userId}
@@ -193,9 +194,14 @@ export async function getAttestationShowResults(
       ORDER BY e."formationId", s."startedAt" DESC
     `,
   );
-  const result = new Map<string, boolean>();
+  const result = new Map<string, { showResults: boolean; status: string }>();
   for (const row of rows) {
-    if (row.formationId) result.set(row.formationId, row.showResults !== false);
+    if (row.formationId) {
+      result.set(row.formationId, {
+        showResults: row.showResults !== false,
+        status: row.status,
+      });
+    }
   }
   return result;
 }

@@ -3,18 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import {
   computeFinalScore,
-  isCorrected,
   isPassed,
   readPartScores,
   resolveExamMax,
   round2,
 } from "@/lib/exams/scoring";
-import { isGradesVisible } from "@/lib/exams/grades-visibility";
-import {
-  documentLockMessage,
-  evaluateDocumentAccess,
-} from "@/lib/documents/unlock";
+import { documentLockMessage } from "@/lib/documents/unlock";
+import { resolveDocumentAccess } from "@/lib/documents/access";
 import { buildTranscriptPdf } from "@/lib/documents/transcript-pdf";
+import { createAuditLog } from "@/lib/audit";
 
 /**
  * GET /api/user/results/[id]/transcript — relevé de notes PDF.
@@ -63,7 +60,7 @@ export async function GET(
       }),
       prisma.attestation.findFirst({
         where: { sessionId: id },
-        select: { status: true },
+        select: { id: true, sessionId: true, status: true },
       }),
     ]);
 
@@ -75,13 +72,10 @@ export async function GET(
     }
 
     const exam = session.exam;
-    const corrected = isCorrected(session.status);
-    const gradesVisible = isGradesVisible(session.status, exam?.showResults);
-    const resultsPublished = corrected && exam?.showResults !== false && gradesVisible;
-    const access = evaluateDocumentAccess({
+    const access = resolveDocumentAccess({
+      attestation,
+      session: session as never,
       identityStatus: owner?.identityStatus,
-      resultsPublished,
-      attestationStatus: attestation?.status,
     });
 
     if (!access.transcript.unlocked) {
@@ -102,6 +96,19 @@ export async function GET(
       typeof session.finalScore === "number" && Number.isFinite(session.finalScore)
         ? round2(session.finalScore)
         : computeFinalScore(session.totalScore, maxScore);
+
+    try {
+      await createAuditLog({
+        userId: user.id,
+        action: "TRANSCRIPT_DOWNLOADED",
+        resource: "EXAM",
+        resourceId: session.id,
+        newValue: { finalScore, sessionStatus: session.status },
+        ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      });
+    } catch (error) {
+      console.error("[TRANSCRIPT_AUDIT_PENDING]", session.id, error);
+    }
 
     const bytes = buildTranscriptPdf({
       candidateName: owner?.name ?? "",
