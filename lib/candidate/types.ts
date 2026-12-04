@@ -42,6 +42,7 @@ export interface CandidateAttestation {
   type: string;
   issuedAt?: string | null;
   isLocked?: boolean;
+  lockReason?: string | null;
   formationId?: string | null;
   formation?: { id?: string; name?: string | null; category?: string | null } | null;
 }

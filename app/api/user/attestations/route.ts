@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AttestationType, AttestationStatus } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { evaluateDocumentAccess } from "@/lib/documents/unlock";
 
 // Schéma de validation des paramètres
 const QuerySchema = z.object({
@@ -37,6 +38,7 @@ interface AttestationWithFormation {
   stageHours: number | null;
   stageObservations: string | null;
   isLocked?: boolean;
+  lockReason?: string | null;
 }
 
 interface SessionWithExam {
@@ -102,6 +104,13 @@ export async function GET(request: Request) {
       ...(limit ? { take: limit } : {}),
     });
 
+    // #documents — l'identité vérifiée conditionne le déverrouillage de TOUS
+    // les documents du candidat, y compris ceux sans session d'examen.
+    const owner = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { identityStatus: true },
+    });
+
     // Optimisation : Récupérer toutes les sessions d'examen officielles de l'utilisateur en une seule requête
     const sessions = await prisma.examSession.findMany({
       where: {
@@ -131,8 +140,13 @@ export async function GET(request: Request) {
         (s) => s.exam.formationId === att.formationId,
       );
 
-      // Si showResults est false, l'attestation est verrouillée
-      const isLocked = session ? !session.exam.showResults : false;
+      // Identité vérifiée + notes publiées : même règle que le relevé.
+      const access = evaluateDocumentAccess({
+        identityStatus: owner?.identityStatus,
+        resultsPublished: session ? session.exam.showResults !== false : true,
+        attestationStatus: att.status,
+      });
+      const isLocked = !access.attestation.unlocked;
       const isPublic = (att.status === "VALIDATED" || att.status === "CLAIMED") && !isLocked;
 
       // Whitelist explicite : le `...att` exposait les champs probants même
@@ -151,6 +165,7 @@ export async function GET(request: Request) {
         startDate: att.startDate,
         endDate: att.endDate,
         isLocked,
+        lockReason: isLocked ? access.attestation.reason : null,
         // Champs probants : uniquement sur un document déverrouillé.
         ...(isLocked
           ? {}

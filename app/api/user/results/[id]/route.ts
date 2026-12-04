@@ -10,6 +10,7 @@ import {
   readPartScores,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
+import { evaluateDocumentAccess } from '@/lib/documents/unlock';
 
 interface CustomBareme {
   totalMax?: number;
@@ -126,6 +127,13 @@ export async function GET(
       },
       identityStatus: owner?.identityStatus ?? null,
       attestation: attestation ?? null,
+      // #documents — état de déverrouillage dérivé de l'identité vérifiée et
+      // de la publication effective des notes (pas seulement du statut brut).
+      documents: evaluateDocumentAccess({
+        identityStatus: owner?.identityStatus,
+        resultsPublished: isDone && exam?.showResults !== false && gradesVisible,
+        attestationStatus: attestation?.status,
+      }),
       // `score` est l'alias legacy de scorePart1 : il ne doit pas fuir quand
       // les notes sont masquées, pas plus que les observations de correction.
       score: gradesVisible ? submission.score : null,

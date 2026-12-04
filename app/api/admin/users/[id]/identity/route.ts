@@ -43,8 +43,8 @@ export async function PATCH(
         userId: id,
         type: "GENERAL",
         title: "Identité vérifiée",
-        message: "Votre identité a été vérifiée. Vos attestations en attente sont en cours d'émission.",
-        link: "/attestations",
+        message: "Votre identité est vérifiée. Vos attestations et relevés se déverrouillent après publication des notes.",
+        link: "/results",
       });
       // Rattrapage 2.6 : sessions GRADED OFFICIAL sans attestation. Le schéma
       // porte `Attestation.sessionId` (unique) mais AUCUNE relation Prisma côté

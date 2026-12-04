@@ -153,3 +153,39 @@ describe("GET /api/user/results/[id] — snapshot _customBareme (#120)", () => {
     });
   });
 });
+
+describe("GET /api/user/results/[id] — état des documents (#documents)", () => {
+  it("expose le déverrouillage quand identité et notes sont validées", async () => {
+    stubSubmission();
+    const body = await (await callResult()).json();
+    expect(body.documents.transcript).toEqual({ unlocked: true, reason: null });
+    expect(body.documents.attestation).toEqual({ unlocked: true, reason: null });
+  });
+
+  it("signale l'identité non vérifiée même si la copie est corrigée", async () => {
+    stubSubmission();
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
+    const body = await (await callResult()).json();
+    expect(body.documents.transcript.reason).toBe("IDENTITY_NOT_VERIFIED");
+    expect(body.documents.attestation.reason).toBe("IDENTITY_NOT_VERIFIED");
+  });
+
+  it("signale les notes non publiées (showResults=false)", async () => {
+    stubSubmission({
+      exam: {
+        id: "exam-1",
+        name: "Examen A",
+        type: "OFFICIAL",
+        passingScore: 65,
+        showResults: false,
+        part1Points: 20,
+        part2Points: 40,
+        part3Points: 40,
+        totalPoints: 100,
+      },
+    });
+    const body = await (await callResult()).json();
+    expect(body.documents.transcript.reason).toBe("RESULTS_NOT_PUBLISHED");
+    expect(body.documents.attestation.reason).toBe("RESULTS_NOT_PUBLISHED");
+  });
+});

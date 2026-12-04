@@ -30,6 +30,10 @@ import {
   startOfficialPdfDownload,
 } from "@/lib/attestations/client-download";
 import {
+  documentLockMessage,
+  type DocumentLockReason,
+} from "@/lib/documents/unlock";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -494,7 +498,10 @@ export default function CandidateAttestationsPage() {
                       onClick={(e) => {
                         if (att.isLocked) {
                           e.preventDefault();
-                          toast.warning("Cette attestation sera disponible après la délibération finale.");
+                          toast.warning(
+                            documentLockMessage((att.lockReason ?? null) as DocumentLockReason) ||
+                              "Cette attestation sera disponible après la délibération finale.",
+                          );
                         }
                       }}
                     >

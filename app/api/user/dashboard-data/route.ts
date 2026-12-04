@@ -9,6 +9,7 @@ import {
   isPassed,
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
+import { evaluateDocumentAccess } from '@/lib/documents/unlock';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
 import {
@@ -243,7 +244,12 @@ export async function GET(request: Request) {
     // transfère qu'une ligne par formation (aucune lecture de session).
     const enhancedAttestations = attestations.map((att: any) => {
       const showResults = attShowResults.get(att.formationId);
-      const isLocked = showResults === undefined ? false : !showResults;
+      const access = evaluateDocumentAccess({
+        identityStatus: profile.identityStatus,
+        resultsPublished: showResults === undefined ? true : showResults,
+        attestationStatus: att.status,
+      });
+      const isLocked = !access.attestation.unlocked;
       const isPublic = (att.status === 'VALIDATED' || att.status === 'CLAIMED') && !isLocked;
       // Whitelist explicite : une attestation verrouillée ne laisse filtrer
       // aucun champ probant (scores, mentions, sceau, PDF, code réel).
@@ -259,6 +265,7 @@ export async function GET(request: Request) {
         startDate: att.startDate,
         endDate: att.endDate,
         isLocked,
+        lockReason: isLocked ? access.attestation.reason : null,
         ...(isLocked
           ? {}
           : {
