@@ -12,6 +12,9 @@ import {
   withPartScores,
   aggregatePartScores,
   validatePartScores,
+  resolvePartGradingMode,
+  autoGradableParts,
+  requiresManualGrading,
 } from "./scoring";
 
 describe("scoring.round2", () => {
@@ -197,5 +200,45 @@ describe("scoring — notes par partie réelle (A–D)", () => {
       part2: 5,
       part3: null,
     });
+  });
+});
+
+describe("#480 — mode de correction dérivé de la configuration serveur", () => {
+  it("une partie OPEN est TOUJOURS manuelle, quel que soit part1AutoGrade", () => {
+    expect(resolvePartGradingMode({ type: "OPEN" }, { part1AutoGrade: true })).toBe("MANUAL");
+    expect(resolvePartGradingMode({ type: "OPEN" }, { part1AutoGrade: false })).toBe("MANUAL");
+    expect(resolvePartGradingMode({ type: "OPEN" })).toBe("MANUAL");
+    expect(resolvePartGradingMode({ type: "CASE_STUDY" }, { part1AutoGrade: true })).toBe("MANUAL");
+  });
+
+  it("un QCM n'est auto que sans désactivation explicite", () => {
+    expect(resolvePartGradingMode({ type: "QCM" })).toBe("AUTO");
+    expect(resolvePartGradingMode({ type: "QCM" }, { part1AutoGrade: true })).toBe("AUTO");
+    expect(resolvePartGradingMode({ type: "QCM" }, { part1AutoGrade: false })).toBe("MANUAL");
+    expect(resolvePartGradingMode({ type: "AUTRE" })).toBe("MANUAL");
+    expect(resolvePartGradingMode(null)).toBe("MANUAL");
+  });
+
+  it("autoGradableParts exclut OPEN, CASE_STUDY et QCM désactivé", () => {
+    const parts = [
+      { id: "p1", order: 1, type: "OPEN" },
+      { id: "p2", order: 2, type: "QCM" },
+      { id: "p3", order: 3, type: "CASE_STUDY" },
+    ];
+    expect(autoGradableParts(parts, { part1AutoGrade: true }).map((p) => p.id)).toEqual(["p2"]);
+    expect(
+      autoGradableParts(parts, { part1AutoGrade: false }).map((p) => p.id),
+    ).toEqual([]);
+  });
+
+  it("requiresManualGrading détecte la partie ouverte même sans défaut implicite", () => {
+    const openFirst = [{ id: "p1", order: 1, type: "OPEN" }];
+    expect(requiresManualGrading(openFirst, { part1AutoGrade: true })).toBe(true);
+    expect(requiresManualGrading(openFirst)).toBe(true);
+    expect(requiresManualGrading([{ id: "p1", type: "QCM" }])).toBe(false);
+    expect(
+      requiresManualGrading([{ id: "p1", type: "QCM" }], { part1AutoGrade: false }),
+    ).toBe(true);
+    expect(requiresManualGrading([])).toBe(false);
   });
 });

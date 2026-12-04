@@ -6,10 +6,13 @@ import { getAdminUser, getCurrentUser } from '@/lib/auth';
 import { applyRateLimitByUser } from '@/lib/rate-limit';
 import { createAuditLog } from '@/lib/audit';
 import {
+  autoGradableParts,
   calculateCanonicalScore,
   computePart1Score,
   createScoringSnapshot,
   isPassed,
+  resolvePartGradingMode,
+  requiresManualGrading,
   round2,
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
@@ -18,6 +21,7 @@ import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { createNotification, notifyAllAdmins } from '@/lib/notifications';
 import { issueExamAttestation } from '@/lib/attestations/issue';
 import {
+  expectedKeys,
   findMissingRequired,
   type CompletenessPart,
 } from '@/lib/exams/completeness';
@@ -31,8 +35,35 @@ import { handleApiError } from '@/lib/error-handler';
 
 const MAX_ANSWERS_BYTES = 1_000_000;
 const MAX_ANSWER_ENTRIES = 1_000;
+const MAX_ANSWER_KEY_LENGTH = 128;
 const MAX_TEXT_LENGTH = 20_000;
+const MAX_SHORT_TEXT_LENGTH = 200;
 const MAX_SELECTED_OPTIONS = 100;
+
+/**
+ * #480 — toutes les erreurs de validation sont explicites : aucune réponse
+ * n'est jamais tronquée silencieusement, et le candidat sait quelle limite a
+ * été dépassée. Les codes sont stables pour les tests et les clients.
+ */
+type AnswersValidationError = {
+  status: number;
+  code: string;
+  error: string;
+  message: string;
+};
+
+type AnswersValidationResult =
+  | { ok: true; answers: AnswerMap }
+  | { ok: false; error: AnswersValidationError };
+
+function answersError(
+  code: string,
+  error: string,
+  message: string,
+  status = 400,
+): AnswersValidationResult {
+  return { ok: false, error: { status, code, error, message } };
+}
 
 /**
  * Refus d'émission lié à l'identité : le rattrapage post-vérification
@@ -70,6 +101,7 @@ type AnswerMap = Record<string, AnswerValue>;
 
 type ScoredPart = {
   id: string;
+  order?: number | null;
   type: string;
   points: number;
   questions: Array<{
@@ -80,56 +112,131 @@ type ScoredPart = {
   }>;
 };
 
+/**
+ * Validation servir-only : clés autorisées (appartenance à l'examen), types,
+ * appartenance des options et limites de taille. Aucune troncature : dès qu'une
+ * limite est dépassée la copie est refusée avec un message explicite.
+ *
+ * Les clés autorisées viennent de `expectedKeys` (contrat partagé avec le
+ * résumé client) : une question d'une autre partie ou d'un autre examen, une
+ * clé interne (`_customBareme`, `_partScores`) ou une clé legacy `part2`/`part3`
+ * alors que la partie a de vraies questions sont toutes refusées.
+ */
 function validateAnswers(
   value: unknown,
   parts: ScoredPart[],
-): AnswerMap | null {
+): AnswersValidationResult {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
+    return answersError(
+      'INVALID_ANSWERS',
+      'Réponses manquantes ou invalides',
+      'Les réponses doivent être fournies sous la forme d’un objet.',
+    );
   }
 
   let serialized: string;
   try {
     serialized = JSON.stringify(value);
   } catch {
-    return null;
+    return answersError(
+      'INVALID_ANSWERS',
+      'Réponses manquantes ou invalides',
+      'Les réponses ne peuvent pas être sérialisées.',
+    );
   }
-  if (
-    Buffer.byteLength(serialized, 'utf8') > MAX_ANSWERS_BYTES ||
-    Object.keys(value).length > MAX_ANSWER_ENTRIES
-  ) {
-    return null;
+  if (Buffer.byteLength(serialized, 'utf8') > MAX_ANSWERS_BYTES) {
+    return answersError(
+      'ANSWERS_TOO_LARGE',
+      'Réponses trop volumineuses',
+      `Le volume total des réponses dépasse la limite autorisée (1 Mo). Aucune réponse n’a été tronquée : réduisez la taille de vos réponses.`,
+    );
   }
 
+  const entries = Object.entries(value);
+  if (entries.length > MAX_ANSWER_ENTRIES) {
+    return answersError(
+      'TOO_MANY_ANSWERS',
+      'Trop de réponses',
+      `Le nombre de réponses dépasse la limite autorisée (${MAX_ANSWER_ENTRIES}).`,
+    );
+  }
+
+  const expected = new Map(
+    expectedKeys(parts).map((key) => [key.key, key] as const),
+  );
   const questions = new Map(
     parts.flatMap((part) =>
-      part.questions.map((question) => [question.id, { part, question }] as const),
+      (part.questions ?? []).map(
+        (question) => [question.id, { part, question }] as const,
+      ),
     ),
   );
-  const hasOpenPart = parts.some((part) => part.type === 'OPEN');
-  const hasCaseStudy = parts.some((part) => part.type === 'CASE_STUDY');
   const answers: AnswerMap = {};
 
-  for (const [key, answer] of Object.entries(value)) {
-    if (key === 'part2' && hasOpenPart) {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
-      answers[key] = answer;
-      continue;
+  for (const [key, answer] of entries) {
+    if (
+      key.length === 0 ||
+      key.length > MAX_ANSWER_KEY_LENGTH ||
+      key.startsWith('_')
+    ) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse invalide',
+        'Cette clé de réponse n’est pas autorisée pour cet examen.',
+      );
     }
-    if (key === 'part3' && hasCaseStudy) {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
+    const expectedKey = expected.get(key);
+    if (!expectedKey) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse inconnue ou hors examen',
+        'Une réponse ne correspond à aucune question de cet examen.',
+      );
+    }
+
+    // Clés legacy `part2`/`part3` : uniquement si la partie n'a pas de
+    // questions réelles (la composition ou le texte ouvert est alors la
+    // réponse elle-même). `expectedKeys` garantit cette règle.
+    if (expectedKey.questionId === null) {
+      if (typeof answer !== 'string') {
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Cette réponse doit être un texte.',
+        );
+      }
+      if (answer.length > MAX_TEXT_LENGTH) return tooLong(MAX_TEXT_LENGTH);
       answers[key] = answer;
       continue;
     }
 
     const found = questions.get(key);
-    if (!found) return null;
+    if (!found) {
+      return answersError(
+        'UNKNOWN_ANSWER_KEY',
+        'Clé de réponse inconnue ou hors examen',
+        'Une réponse ne correspond à aucune question de cet examen.',
+      );
+    }
     const { part, question } = found;
-    if (part.type === 'OPEN') {
-      if (typeof answer !== 'string' || answer.length > MAX_TEXT_LENGTH) return null;
+
+    // Questions ouvertes (partie OPEN ou question de type OPEN) : texte long,
+    // conservé intégralement dans la limite documentée. La chaîne vide est
+    // tolérée ici ; `findMissingRequired` la refuse ensuite si la question est
+    // obligatoire.
+    if (part.type === 'OPEN' || question.type === 'OPEN') {
+      if (typeof answer !== 'string') {
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Cette question attend une réponse textuelle.',
+        );
+      }
+      if (answer.length > MAX_TEXT_LENGTH) return tooLong(MAX_TEXT_LENGTH);
       answers[key] = answer;
       continue;
     }
+
     if (question.type === 'MULTIPLE_CHOICE') {
       if (
         !Array.isArray(answer) ||
@@ -137,20 +244,54 @@ function validateAnswers(
         answer.some((id) => typeof id !== 'string') ||
         new Set(answer).size !== answer.length
       ) {
-        return null;
+        return answersError(
+          'INVALID_ANSWER',
+          'Réponse invalide',
+          'Choix multiples attendus : une liste d’identifiants uniques.',
+        );
       }
     } else if (typeof answer !== 'string') {
-      return null;
+      return answersError(
+        'INVALID_ANSWER',
+        'Réponse invalide',
+        'Cette question attend un identifiant de réponse.',
+      );
     }
-    if (typeof answer === 'string' && answer.length > 200) return null;
+    if (typeof answer === 'string' && answer.length > MAX_SHORT_TEXT_LENGTH) {
+      return tooLong(MAX_SHORT_TEXT_LENGTH);
+    }
+
+    // Chaîne vide / liste vide : question non renseignée. Autorisée ici pour
+    // les facultatives ; la complétude refuse ensuite les obligatoires.
+    if (
+      (typeof answer === 'string' && answer.trim() === '') ||
+      (Array.isArray(answer) && answer.length === 0)
+    ) {
+      answers[key] = answer;
+      continue;
+    }
 
     const optionIds = new Set(question.options.map((option) => option.id));
     const selected = Array.isArray(answer) ? answer : [answer];
-    if (selected.some((id) => !optionIds.has(id))) return null;
+    if (selected.some((id) => !optionIds.has(id))) {
+      return answersError(
+        'UNKNOWN_OPTION',
+        'Réponse invalide',
+        'Une réponse sélectionnée n’appartient pas à cette question.',
+      );
+    }
     answers[key] = answer as AnswerValue;
   }
 
-  return answers;
+  return { ok: true, answers };
+}
+
+function tooLong(limit: number): AnswersValidationResult {
+  return answersError(
+    'ANSWER_TOO_LONG',
+    'Réponse trop longue',
+    `Une réponse dépasse la longueur maximale autorisée (${limit} caractères). Aucune troncature n’est effectuée.`,
+  );
 }
 
 function autoGradeQcm(parts: ScoredPart[], answers: AnswerMap): number {
@@ -198,6 +339,10 @@ export async function POST(
 
     const { id: examId } = await params;
     const body = await request.json();
+    // #480 — SEUL `answers` est lu. Tout indicateur de mode de correction
+    // envoyé par le navigateur (`part1AutoGrade`, `gradingMode`, `autoGrade`,
+    // `manualGrading`, ...) est ignoré : le mode est résolu plus bas depuis la
+    // configuration réelle de l'examen et de ses parties.
     const rawAnswers = body?.answers;
     if (
       rawAnswers === null ||
@@ -205,7 +350,10 @@ export async function POST(
       Array.isArray(rawAnswers)
     ) {
       return NextResponse.json(
-        { error: 'Réponses manquantes ou invalides' },
+        {
+          error: 'Réponses manquantes ou invalides',
+          code: 'INVALID_ANSWERS',
+        },
         { status: 400 },
       );
     }
@@ -278,8 +426,14 @@ export async function POST(
     }
     // Matrice de statuts partagée : `PENDING_REVIEW`/`GRADED`/`COMPLETED` et
     // les statuts terminaux (`ARCHIVED`, `EXPIRED`) refusent la soumission.
+    // Double clic / retry : une copie soumise est VERROUILLÉE pour le
+    // candidat. Aucune réécriture de réponses, aucun second audit, aucune
+    // seconde attestation — seul le flux admin (audité) peut la corriger.
     if (!canSubmit(existingSession.status) || existingSession.submittedAt !== null) {
-      return NextResponse.json({ error: 'Session déjà soumise' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
+      );
     }
 
     const [qcmPart, allExamParts] = await Promise.all([
@@ -314,13 +468,35 @@ export async function POST(
         questions: qcmPart.questions ?? [],
       };
     });
-    const answers = validateAnswers(rawAnswers, typedParts);
-    if (!answers) {
+
+    // Validation des clés : on part des questions RÉELLES. Le repli
+    // `examPartFindFirst` (examens legacy dont lesExamPart n'ont pas de
+    // questions) n'est autorisé QUE sur une partie QCM : une partie OPEN ne
+    // peut pas hériter des questions du QCM pour accepter des clés étrangères.
+    const qcmQuestions = (qcmPart?.questions ?? []) as ScoredPart['questions'];
+    const validationParts: ScoredPart[] = (allExamParts as unknown as ScoredPart[]).map(
+      (part) => {
+        const questions = part.questions ?? [];
+        if (
+          questions.length > 0 ||
+          part.type !== 'QCM' ||
+          qcmQuestions.length === 0
+        ) {
+          return { ...part, questions };
+        }
+        return { ...part, questions: qcmQuestions };
+      },
+    );
+
+    const validation = validateAnswers(rawAnswers, validationParts);
+    if (!validation.ok) {
+      const { error } = validation;
       return NextResponse.json(
-        { error: 'Réponses manquantes, invalides ou hors examen' },
-        { status: 400 },
+        { error: error.error, code: error.code, message: error.message },
+        { status: error.status },
       );
     }
+    const answers = validation.answers;
 
     // Questions obligatoires : le serveur applique les mêmes règles que le
     // résumé client — un appel direct à l'API ne peut pas les contourner.
@@ -362,21 +538,49 @@ export async function POST(
       );
     }
 
-    // Partie 1 : correction automatique SAUF dispense explicite par examen
-    // (`part1AutoGrade: false` — l'admin attribue alors la note lui-même).
-    const qcmPresent = typedParts.some((part) => part.type === 'QCM');
-    const autoGradePart1 = exam.part1AutoGrade !== false;
-    const scorePart1 = qcmPresent && autoGradePart1 ? autoGradeQcm(typedParts, answers) : 0;
+    // #480 — MODE DE CORRECTION 100 % SERVEUR.
+    // L'ancien `part1AutoGrade !== false` n'est PLUS utilisé : il faisait d'un
+    // champ absent un défaut automatique. Le mode est désormais déduit du type
+    // réel de chaque partie : OPEN / CASE_STUDY = manuel (déclaré, pas implicite),
+    // QCM = auto sauf `part1AutoGrade === false` explicite. Aucun flag navigateur
+    // n'intervient ; une partie ouverte ne reçoit jamais de note automatique.
+    const graderExam = { part1AutoGrade: exam.part1AutoGrade };
+    const realParts = allExamParts as unknown as ScoredPart[];
+    const targetPart = [...realParts].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    )[0] ?? null;
+    const targetPartMode = targetPart
+      ? resolvePartGradingMode(targetPart, graderExam)
+      : null;
+    // Partie 1 ciblée : si elle est OPEN, la copie part en correction manuelle
+    // QUELLE QUE SOIT la valeur (ou l'absence) de `part1AutoGrade`.
+    const targetRequiresManualReview =
+      targetPartMode !== null && targetPartMode === 'MANUAL';
+
+    const autoParts = autoGradableParts(typedParts, graderExam);
+    const scorePart1 =
+      autoParts.length > 0 ? autoGradeQcm(autoParts, answers) : 0;
     const hasManualGrading =
-      typedParts.some((part) => part.type !== 'QCM') ||
-      (qcmPresent && !autoGradePart1);
+      targetRequiresManualReview || requiresManualGrading(realParts, graderExam);
     // Une session QCM-only est corrigée immédiatement. `GRADED` est l'état
     // canonique exigé par le hub d'attestation ; `COMPLETED` autorise encore
     // une nouvelle soumission et ne doit donc pas être assimilé à une
     // correction validée. Les sessions avec correction manuelle restent en
     // PENDING_REVIEW jusqu'au passage par l'endpoint admin.
     const finalStatus = hasManualGrading ? 'PENDING_REVIEW' : 'GRADED';
-    const snapshot = createScoringSnapshot(typedParts, exam);
+
+    // Barème figé SANS corrigé : seuls l'ordre, le type, les points et les IDs
+    // de questions sont enregistrés. Aucune option, réponse correcte, note ou
+    // observation n'entre dans ce snapshot (ni dans la réponse candidat).
+    const snapshot = createScoringSnapshot(
+      typedParts.map((part) => ({
+        order: part.order ?? null,
+        type: part.type,
+        points: part.points,
+        questions: (part.questions ?? []).map((question) => ({ id: question.id })),
+      })),
+      exam,
+    );
     const score = calculateCanonicalScore(
       snapshot,
       { part1: scorePart1, part2: null, part3: null },
@@ -405,7 +609,12 @@ export async function POST(
     });
 
     if (result.count === 0) {
-      return NextResponse.json({ error: 'Session déjà soumise' }, { status: 409 });
+      // Concurrence / double clic : la garde conditionnelle a perdu. Aucun
+      // audit, aucun brouillon supprimé, aucune attestation émise (cf. #474).
+      return NextResponse.json(
+        { error: 'Session déjà soumise', code: 'ALREADY_SUBMITTED' },
+        { status: 409 },
+      );
     }
 
     await deleteDraft(examId, user.id);
@@ -419,6 +628,9 @@ export async function POST(
         scorePart1: score.scorePart1,
         finalScore: score.finalScore,
         scoringVersion: snapshot.version,
+        // Traçabilité du mode : la décision est serveur, jamais navigateur.
+        gradingMode: targetPartMode,
+        manualReview: hasManualGrading,
       },
       ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
     });
