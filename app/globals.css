@@ -74,6 +74,20 @@
   --color-brand-accent-ink: #4c5049;
   --color-brand-bg: #ffffff;
 
+  /* ── Minimal Academic Design (décembre 2026) ─────────────────────
+     Surface neutre, encre lisible, bordures fines. Le rouge institutionnel
+     reste `--color-brand` (#D2100F), teinte exacte du logo : la direction
+     artistique demande #D91010 mais la charte suppose le logo, donc aucun
+     changement de teinte (décision documentée dans Design.md). */
+  --color-app-bg: #f8fafc;
+  --color-app-surface: #ffffff;
+  --color-app-ink: #172033;
+  --color-app-muted: #64748b;
+  --color-app-line: #e2e8f0;
+  --color-app-success: #059669;
+  --color-app-warning: #d97706;
+  --color-app-error: #dc2626;
+
   /* Force HSL for all Tailwind color utilities to avoid oklch */
   --color-slate-50: hsl(210 40% 98%);
   --color-slate-100: hsl(214.3 31.8% 96%);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, BookOpenCheck, Check, ClipboardCheck, KeyRound, Lock, Route, UserRound } from "lucide-react";
+import { Award, BookOpenCheck, Check, ClipboardCheck, Copy, Eye, EyeOff, KeyRound, Lock, Route, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { div as MotionDiv, span as MotionSpan } from "framer-motion/client";
 import { useReducedMotion } from "@/lib/framer-motion-client";
@@ -92,6 +92,22 @@ function statusHint(step: JourneyStep): string | undefined {
 }
 
 /**
+ * Contrôle du code FSA dans l'étape 2. Le code complet n'est jamais fourni par
+ * les endpoints de lecture : il n'arrive dans le navigateur qu'après une
+ * révélation explicite (endpoint audité), et peut être masqué à nouveau ici.
+ */
+export interface JourneyCodeControl {
+  /** Forme publique renvoyée par le dashboard (`•••••12345`). */
+  masked: string | null;
+  /** Code en clair après révélation, sinon `null`. */
+  revealed: string | null;
+  loading: boolean;
+  copied?: boolean;
+  onToggle: () => void;
+  onCopy?: () => void;
+}
+
+/**
  * Sur mobile, une seule ligne de détail est affichée : on choisit l'étape qui
  * demande une action (bloquée, puis en cours, puis disponible), sinon la
  * dernière. Les cinq étapes restent visibles dans la rangée au-dessus.
@@ -112,7 +128,13 @@ function focusStep(steps: readonly JourneyStep[]): JourneyStep | undefined {
  * d'une timeline verticale sur mobile. Le fil et les pastilles illustrent les
  * données de `buildJourney` ; le composant ne décide aucun état.
  */
-export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
+export function JourneyStepper({
+  steps,
+  codeControl,
+}: {
+  steps: JourneyStep[];
+  codeControl?: JourneyCodeControl;
+}) {
   const reduceMotion = useReducedMotion();
   const doneCount = steps.filter((s) => s.state === "done").length;
   const progress = journeyProgress(steps);
@@ -217,6 +239,25 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
                   <span className={cn("mt-0.5 hidden text-xs leading-tight sm:block", style.detail)}>
                     {hint}
                   </span>
+                  {step.id === "code" && codeControl?.masked && (
+                    <button
+                      type="button"
+                      onClick={codeControl.onToggle}
+                      disabled={codeControl.loading}
+                      aria-label={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
+                      title={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
+                      className="mt-1.5 inline-flex min-h-11 w-full max-w-full items-center justify-center gap-1 rounded-lg border border-brand-line bg-white px-1 text-[11px] font-bold text-brand-ink hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      {codeControl.revealed ? (
+                        <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="truncate">
+                        {codeControl.revealed ? "Masquer" : codeControl.masked}
+                      </span>
+                    </button>
+                  )}
                 </span>
               </li>
             );
@@ -233,6 +274,48 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
             {focusLabel} · {focusHint}
           </span>
         </p>
+      )}
+
+      {/* Le code en clair n'apparaît qu'après la révélation explicite (audité),
+          et peut être masqué à nouveau depuis ce panneau. */}
+      {codeControl?.revealed && (
+        <div
+          role="status"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-line bg-slate-50 px-3 py-2 dark:bg-slate-800"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Votre code FSA</p>
+            <p className="break-all font-mono text-sm font-semibold text-brand-ink dark:text-slate-100">
+              {codeControl.revealed}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {codeControl.onCopy && (
+              <button
+                type="button"
+                onClick={codeControl.onCopy}
+                aria-label={codeControl.copied ? "Code FSA copié" : "Copier mon code FSA"}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-brand-ink hover:border-brand/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                {codeControl.copied ? (
+                  <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{codeControl.copied ? "Copié" : "Copier"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={codeControl.onToggle}
+              aria-label="Masquer mon code FSA"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-brand-ink hover:border-brand/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+              <span>Masquer</span>
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

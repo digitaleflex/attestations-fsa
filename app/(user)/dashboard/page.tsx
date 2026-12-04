@@ -325,8 +325,19 @@ export default function UserDashboardPage() {
         </div>
       </header>
 
-      {/* 2. Progression du parcours FSA */}
-      <JourneyStepper steps={journey} />
+      {/* 2. Progression du parcours FSA — l'étape 2 peut révéler/masquer le
+          code FSA via le même endpoint audité que l'en-tête. */}
+      <JourneyStepper
+        steps={journey}
+        codeControl={{
+          masked: profile.fsaCodeMasked ?? null,
+          revealed: revealedCode,
+          loading: revealingCode,
+          copied: codeCopied,
+          onToggle: handleToggleReveal,
+          onCopy: handleCopyCode,
+        }}
+      />
 
       {profile.formation?.name && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-none dark:border-slate-800 dark:bg-slate-900">

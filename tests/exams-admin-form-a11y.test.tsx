@@ -115,6 +115,12 @@ describe("contrats de payload côté interface", () => {
     join(root, "app/(user)/exams/page.tsx"),
     "utf-8",
   );
+  // La refonte a déplacé la carte d'examen dans son propre composant : c'est
+  // là que l'horaire candidat est maintenant rendu.
+  const examCardSource = readFileSync(
+    join(root, "components/candidate/exams/ExamParts.tsx"),
+    "utf-8",
+  );
 
   it("convertit la saisie en UTC par le chemin partagé, pas par un new Date() local", () => {
     // `new Date("2026-09-26T08:00")` lit le fuseau de la machine : c'est
@@ -133,7 +139,8 @@ describe("contrats de payload côté interface", () => {
     // `timeZone` : la machine du navigateur n'est pas le fuseau de référence.
     expect(examsPageSource).not.toContain("toLocaleString(\"fr-FR\"");
     expect(examsPageSource).not.toContain("toLocaleDateString");
-    expect(examsPageSource).toContain("formatAppDateTime(exam.scheduledAt)");
+    expect(examCardSource).not.toContain("toLocaleString");
+    expect(examCardSource).toContain("formatAppDateTime(exam.scheduledAt)");
   });
 
   it("n'imbrique pas de bouton dans un lien", () => {
