@@ -141,6 +141,7 @@ export async function GET(request: Request) {
           totalScore: true,
           finalScore: true,
           status: true,
+          resultsPublishedAt: true,
           submittedAt: true,
           exam: {
             select: {
@@ -190,6 +191,7 @@ export async function GET(request: Request) {
           finalScore: true,
           submittedAt: true,
           status: true,
+          resultsPublishedAt: true,
           answers: true,
           exam: {
             select: {
@@ -323,7 +325,11 @@ export async function GET(request: Request) {
         : null;
       const passingScore = exam.passingScore ?? 65;
       // Même règle que /api/user/results : délibération en cours = notes masquées.
-      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
+      const gradesVisible = isGradesVisible(
+        sub.status,
+        exam.showResults,
+        sub.resultsPublishedAt,
+      );
 
       return {
         id: sub.examId,
@@ -397,11 +403,11 @@ export async function GET(request: Request) {
     // Seules les sessions corrigées comptent comme réussies/échouées.
     // Un examen `showResults=false` ne révèle ni note ni réussite : ses
     // sessions sont exclues des statistiques affichées au candidat.
-    const officialCorrected = officialExams.filter(
-      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    const officialCorrected = officialExams.filter((s) =>
+      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
     );
-    const mockCorrected = mockExams.filter(
-      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    const mockCorrected = mockExams.filter((s) =>
+      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
     );
 
     const examsCompletedCount = officialCorrected.length;

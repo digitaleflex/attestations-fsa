@@ -17,6 +17,10 @@ export type AuditAction =
   | "EXAM_STARTED"
   | "EXAM_AUTO_OPENED"
   | "EXAM_SESSION_EXPIRED"
+  // #T-EXT — prolongation de l'échéance d'une session par un administrateur.
+  | "EXAM_SESSION_TIME_EXTENDED"
+  // Publication des résultats d'une copie corrigée par l'administrateur.
+  | "PUBLISH_RESULTS"
   | "CORRECTION_APPROVED"
   | "CORRECTION_REJECTED"
   | "ATTESTATION_REVOKED"
