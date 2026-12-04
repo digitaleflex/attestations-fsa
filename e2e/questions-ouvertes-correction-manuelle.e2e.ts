@@ -25,7 +25,7 @@ import {
   QA_EXAM,
   SHORT_ANSWER,
   makeOpenExamParts,
-} from "../tests/helpers/open-manual-fixtures";
+} from "./support/open-manual-fixtures";
 
 const SECRET = "CORRIGE_TYPE_SECRET_Q1";
 const createdExamIds: string[] = [];
