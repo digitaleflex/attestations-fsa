@@ -2,19 +2,27 @@ import { NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getStorage, MAX_READ_URL_TTL_SECONDS, normalizeReadUrlTtl } from "@/lib/storage";
+import { getStorage } from "@/lib/storage";
 
 /**
  * Image de profil servie par une URL STABLE (`/api/user/avatar/image`).
  *
- * Le navigateur ne manipule jamais d'URL signée : celle-ci est générée côté
- * serveur à chaque requête, à partir de la clé persistée sur l'utilisateur.
- * L'image ne peut donc pas « expirer » dans un onglet resté ouvert, et aucun
- * polling côté client n'est nécessaire.
+ * Les OCTETS sont lus côté serveur et renvoyés depuis NOTRE origine. Une
+ * redirection 307 vers une URL signée du bucket serait bloquée par le CSP
+ * `img-src 'self' data: blob:` : l'image ne s'affichait jamais, alors que
+ * l'upload et l'enregistrement en base réussissaient. Elle exposait en plus
+ * l'URL signée au navigateur.
  *
  * La session est vérifiée serveur : une photo n'est jamais publique et la clé
  * de stockage n'est jamais exposée au navigateur.
  */
+
+const CONTENT_TYPES: Readonly<Record<string, string>> = {
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+};
+
 export async function GET(request: Request): Promise<NextResponse> {
   const session = await getCurrentUser(request);
   if (!session) {
@@ -30,18 +38,23 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const url = await getStorage().getSignedUrl(
-      user.avatarKey,
-      normalizeReadUrlTtl(MAX_READ_URL_TTL_SECONDS),
-    );
-    return NextResponse.redirect(url, {
-      status: 307,
+    const bytes = await getStorage().get(user.avatarKey);
+    const extension = /\.[a-z0-9]+$/i.exec(user.avatarKey)?.[0]?.toLowerCase() ?? "";
+
+    return new NextResponse(new Uint8Array(bytes), {
+      status: 200,
       headers: {
+        "Content-Type": CONTENT_TYPES[extension] ?? "application/octet-stream",
         "Cache-Control": "private, no-store, max-age=0",
         "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error(
+      "[AVATAR_IMAGE_ERROR]",
+      error instanceof Error ? error.message : String(error),
+    );
     return NextResponse.json({ error: "Photo indisponible" }, { status: 500 });
   }
 }
