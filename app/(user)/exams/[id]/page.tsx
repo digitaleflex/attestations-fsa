@@ -35,7 +35,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, ApiError } from "@/lib/api-client";
 import { ExamInstructions } from "./_components/ExamInstructions";
 import type { ExamData, ExamPart, Question, QuestionOption } from "./_components/types";
 import {
@@ -43,19 +43,49 @@ import {
   missingRequiredPoints,
   type CompletenessPart,
 } from "@/lib/exams/completeness";
+import type { ExamDraft } from "@/lib/exam-draft";
+import {
+  chooseDraft,
+  DraftSyncQueue,
+  DRAFT_DEBOUNCE_MS,
+  DRAFT_FALLBACK_INTERVAL_MS,
+  isValidDraftSnapshot,
+  localDraftKey,
+  nextRevision,
+  normalizeRevision,
+  parseLocalDraft,
+  serializeLocalDraft,
+  type DraftSnapshot,
+} from "@/lib/exams/draft-sync";
 
-type SaveState = "idle" | "saving" | "saved" | "offline" | "error";
+type SaveState = "idle" | "pending" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
   id: string;
   duration: number;
 }
 interface DraftResponse {
-  draft: {
-    answers: Record<string, string>;
-    timeRemaining: number;
-    currentPart: number;
-    lastSync: string;
-  } | null;
+  draft: ExamDraft | null;
+  code?: string;
+}
+
+function toDraftSnapshot(draft: ExamDraft | null | undefined): DraftSnapshot | null {
+  if (!draft || !isValidDraftSnapshot(draft)) return null;
+  // Le garde-ci-dessus resserre le type vers DraftSnapshot ; on relit les
+  // champs serveur via ExamDraft pour garder l'horodatage de frappe.
+  const updatedAt = (draft as ExamDraft).updatedAt;
+  return {
+    answers: Object.fromEntries(Object.entries(draft.answers)),
+    timeRemaining: draft.timeRemaining,
+    currentPart: draft.currentPart,
+    revision: normalizeRevision(draft.revision),
+    // `updatedAt` est l'horodatage de frappe du candidat ; `lastSync` est
+    // conservé pour les brouillons historiques sans `updatedAt`.
+    lastSync:
+      typeof updatedAt === "string" && !Number.isNaN(Date.parse(updatedAt))
+        ? updatedAt
+        : draft.lastSync,
+    syncedAt: (draft as ExamDraft).syncedAt,
+  };
 }
 
 function isCaseStudyPart(part: ExamPart) {
@@ -92,6 +122,17 @@ export default function ExamSessionPage() {
   const [announcement, setAnnouncement] = useState("");
   const [showCaseSubject, setShowCaseSubject] = useState<Record<string, boolean>>({});
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // État de synchronisation : les réfs sont la source de vérité pour les
+  // callbacks réseau (elles ne jamais attendre un re-render).
+  const revisionRef = useRef(0);
+  const lastEditRef = useRef(new Date().toISOString());
+  const dirtyRef = useRef(false);
+  const initialLocalRef = useRef<DraftSnapshot | null>(null);
+  const restoreAppliedRef = useRef(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queueRef = useRef<DraftSyncQueue | null>(null);
+  const flushRef = useRef<() => Promise<void>>(async () => {});
+  const resyncRef = useRef<() => Promise<void>>(async () => {});
 
   const { data: exam, isLoading: examLoading } = useQuery({
     queryKey: ["exam", id],
@@ -171,7 +212,9 @@ export default function ExamSessionPage() {
       }),
     onSuccess: () => {
       toast.success("Examen soumis avec succès !");
-      localStorage.removeItem(`exam-${id}-draft`);
+      localStorage.removeItem(localDraftKey(id));
+      // Plus aucune écriture différée ne doit ressusciter le brouillon supprimé.
+      queueRef.current?.stop();
       deleteDraftMutation.mutate();
       if (timerRef.current) clearInterval(timerRef.current);
       router.push("/results");
@@ -186,6 +229,7 @@ export default function ExamSessionPage() {
       toast.error(detail);
       setIsSubmitting(false);
       setShowSubmitDialog(true);
+      queueRef.current?.resume();
     },
   });
 
@@ -193,75 +237,271 @@ export default function ExamSessionPage() {
     if (!examLoading && !exam) router.push("/exams");
   }, [examLoading, exam, router]);
 
-  useEffect(() => {
-    const draft = draftQuery.data?.draft;
-    if (!draft || Object.keys(draft.answers).length === 0) return;
-    setAnswers(draft.answers);
-    setTimeRemaining(draft.timeRemaining);
-    setCurrentPartIndex(Math.max(0, (draft.currentPart || 1) - 1));
-    toast.info("Brouillon serveur récupéré");
-  }, [draftQuery.data]);
+  /** Photographie cohérente des réfs (jamais une version périmée du state). */
+  const snapshot = useCallback((): DraftSnapshot => ({
+    answers: Object.fromEntries(Object.entries(answersRef.current)),
+    timeRemaining: timeRef.current,
+    currentPart: partRef.current + 1,
+    revision: revisionRef.current,
+    lastSync: lastEditRef.current,
+  }), []);
 
+  const applyDraft = useCallback(
+    (draft: DraftSnapshot, confirmedByServer: boolean) => {
+      const restoredAnswers = Object.fromEntries(Object.entries(draft.answers));
+      setAnswers(restoredAnswers);
+      answersRef.current = restoredAnswers;
+      const restoredTime = Number.isFinite(draft.timeRemaining)
+        ? Math.max(0, draft.timeRemaining)
+        : 3600;
+      setTimeRemaining(restoredTime);
+      timeRef.current = restoredTime;
+      const restoredPart = Math.max(
+        0,
+        Math.min(
+          Math.max(0, parts.length - 1),
+          Math.max(1, draft.currentPart || 1) - 1,
+        ),
+      );
+      setCurrentPartIndex(restoredPart);
+      partRef.current = restoredPart;
+      revisionRef.current = Math.max(revisionRef.current, normalizeRevision(draft.revision));
+      lastEditRef.current = draft.lastSync || new Date().toISOString();
+      dirtyRef.current = !confirmedByServer;
+      if (confirmedByServer) {
+        setSaveState("saved");
+        setLastSaved(new Date().toLocaleTimeString("fr-FR"));
+      } else {
+        setSaveState("pending");
+      }
+    },
+    [parts.length],
+  );
+
+  // Une seule requête en vol ; les modifications pendant le vol remplacent
+  // la version en attente. L'API confirme avant tout affichage « sauvegardé ».
   useEffect(() => {
     if (showInstructions || !id) return;
-    const raw = localStorage.getItem(`exam-${id}-draft`);
-    if (!raw) return;
-    try {
-      const saved = JSON.parse(raw) as {
-        answers?: Record<string, string>;
-        timeRemaining?: number;
-        currentPart?: number;
-      };
-      setAnswers(saved.answers || {});
-      setTimeRemaining(saved.timeRemaining ?? 3600);
-      setCurrentPartIndex(Math.max(0, (saved.currentPart || 1) - 1));
-      toast.info("Brouillon local récupéré");
-    } catch {
-      localStorage.removeItem(`exam-${id}-draft`);
-    }
+    const queue = new DraftSyncQueue({
+      send: async (draft) => {
+        try {
+          const result = await apiFetch<{ saved?: boolean; revision?: number }>(
+            `/api/exams/${id}/draft`,
+            {
+              method: "POST",
+              body: JSON.stringify({ ...draft, updatedAt: draft.lastSync }),
+            },
+            false,
+          );
+          return {
+            saved: result.saved === true,
+            revision: normalizeRevision(result.revision),
+          };
+        } catch (error) {
+          return {
+            saved: false,
+            revision: -1,
+            code: error instanceof ApiError ? error.code : undefined,
+          };
+        }
+      },
+      onState: (state, ack, _sent) => {
+        if (state === "saving") {
+          setSaveState("saving");
+          return;
+        }
+        if (state === "saved") {
+          // Une réponse ancienne ou une frappe intervenue pendant le vol ne
+          // doit jamais afficher « sauvegardé ». Seule la révision la plus
+          // récente du client peut faire passer l'état à « saved ».
+          if (
+            ack &&
+            normalizeRevision(ack.revision) === revisionRef.current &&
+            !queueRef.current?.hasPending
+          ) {
+            dirtyRef.current = false;
+            setSaveState("saved");
+            setLastSaved(new Date().toLocaleTimeString("fr-FR"));
+          }
+          return;
+        }
+        setSaveState(navigator.onLine ? "error" : "offline");
+      },
+      onStale: () => {
+        void resyncRef.current();
+      },
+    });
+    queueRef.current = queue;
+    return () => {
+      queue.stop();
+      queueRef.current = null;
+    };
   }, [id, showInstructions]);
 
-  useEffect(() => {
-    if (showInstructions || !id) return;
-    localStorage.setItem(
-      `exam-${id}-draft`,
-      JSON.stringify({
-        answers,
-        timeRemaining,
-        currentPart: currentPartIndex + 1,
-        lastSync: new Date().toISOString(),
-      }),
-    );
-  }, [answers, currentPartIndex, id, showInstructions, timeRemaining]);
+  const flushDraft = useCallback(async () => {
+    if (showInstructions || !id || !queueRef.current) return;
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    await queueRef.current.enqueue(snapshot());
+  }, [id, showInstructions, snapshot]);
+  flushRef.current = flushDraft;
 
-  const persistDraft = useCallback(async () => {
+  const resyncDraft = useCallback(async () => {
     if (showInstructions || !id) return;
-    setSaveState("saving");
     try {
-      await apiFetch<void>(`/api/exams/${id}/draft`, {
-        method: "POST",
-        body: JSON.stringify({
-          answers: answersRef.current,
-          timeRemaining: timeRef.current,
-          currentPart: partRef.current + 1,
-        }),
-      });
-      setSaveState("saved");
-      setLastSaved(new Date().toLocaleTimeString("fr-FR"));
+      const response = await apiFetch<DraftResponse>(
+        `/api/exams/${id}/draft?v=${Date.now()}`,
+        {},
+        false,
+      );
+      const server = toDraftSnapshot(response.draft);
+      const choice = chooseDraft(snapshot(), server);
+      if (choice?.source === "server" && server) {
+        if (normalizeRevision(server.revision) > revisionRef.current) {
+          applyDraft(server, true);
+          toast.info("Brouillon resynchronisé depuis le serveur");
+        }
+        return;
+      }
+      if (choice?.needsPush) {
+        dirtyRef.current = true;
+        setSaveState((previous) =>
+          previous === "offline" || previous === "error" ? previous : "pending",
+        );
+        await flushRef.current();
+      }
     } catch {
+      // Reconnexion réussie mais lecture impossible : on repousse le local
+      // plutôt que de perdre les dernières frappes.
       setSaveState(navigator.onLine ? "error" : "offline");
+      if (dirtyRef.current) await flushRef.current();
     }
-  }, [id, showInstructions]);
+  }, [applyDraft, id, showInstructions, snapshot]);
+  resyncRef.current = resyncDraft;
 
+  const scheduleSave = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
+      void flushRef.current();
+    }, DRAFT_DEBOUNCE_MS);
+  }, []);
+
+  const markDirty = useCallback(() => {
+    dirtyRef.current = true;
+    revisionRef.current = nextRevision(revisionRef.current);
+    lastEditRef.current = new Date().toISOString();
+    setSaveState((previous) =>
+      previous === "offline" || previous === "error" ? previous : "pending",
+    );
+    scheduleSave();
+  }, [scheduleSave]);
+
+  // Restauration UNIQUE et déterministe. Le choix n'est appliqué qu'une fois,
+  // même si React Query refetch : jamais une réponse serveur plus ancienne
+  // n'écrase une frappe en cours.
+  useEffect(() => {
+    if (showInstructions || !id || restoreAppliedRef.current) return;
+    if (!draftQuery.data && !draftQuery.isError) return;
+    restoreAppliedRef.current = true;
+    if (!initialLocalRef.current) {
+      initialLocalRef.current = parseLocalDraft(localStorage.getItem(localDraftKey(id)));
+    }
+    const server = toDraftSnapshot(draftQuery.data?.draft);
+    const choice = chooseDraft(initialLocalRef.current, server);
+    if (!choice) return;
+    applyDraft(choice.chosen, choice.source === "server");
+    if (choice.needsPush) {
+      revisionRef.current = nextRevision(choice.chosen.revision);
+      lastEditRef.current = new Date().toISOString();
+      dirtyRef.current = true;
+      setSaveState("pending");
+      void flushRef.current();
+    } else {
+      toast.info(
+        choice.source === "server"
+          ? "Brouillon serveur récupéré"
+          : "Brouillon local récupéré",
+      );
+    }
+  }, [applyDraft, draftQuery.data, draftQuery.isError, id, showInstructions]);
+
+  // Copie locale synchrone : un rafraîchissement immédiat après une frappe
+  // retrouve le texte même si la requête réseau n'est pas encore partie.
   useEffect(() => {
     if (showInstructions || !id) return;
-    const interval = setInterval(persistDraft, 15_000);
-    return () => clearInterval(interval);
-  }, [id, persistDraft, showInstructions]);
+    try {
+      localStorage.setItem(localDraftKey(id), serializeLocalDraft(snapshot()));
+    } catch {
+      // Quota dépassé : l'examen continue, le serveur reste la sauvegarde.
+    }
+  }, [answers, currentPartIndex, id, showInstructions, snapshot, timeRemaining]);
 
-  const handleAnswerChange = (questionId: string, value: string) => {
-    setAnswers((previous) => ({ ...previous, [questionId]: value }));
-  };
+  // Secours périodique, reconnexion et fermeture d'onglet.
+  useEffect(() => {
+    if (showInstructions || !id) return;
+    const interval = setInterval(() => {
+      if (dirtyRef.current || queueRef.current?.hasPending) void flushRef.current();
+    }, DRAFT_FALLBACK_INTERVAL_MS);
+
+    const onOnline = () => void resyncRef.current();
+    const onOffline = () => setSaveState("offline");
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void resyncRef.current();
+      else void flushRef.current();
+    };
+    const onPageHide = () => {
+      if (!dirtyRef.current) return;
+      const payload = JSON.stringify({
+        ...snapshot(),
+        updatedAt: lastEditRef.current,
+      });
+      // `keepalive` survivre à la fermeture de l'onglet ; la clé locale reste
+      // de toute façon disponible au prochain chargement.
+      try {
+        void fetch(`/api/exams/${id}/draft`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+          credentials: "same-origin",
+        });
+      } catch {
+        // Le brouillon local reste intact.
+      }
+    };
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [id, showInstructions, snapshot]);
+
+  const handleAnswerChange = useCallback(
+    (questionId: string, value: string) => {
+      markDirty();
+      setAnswers((previous) => ({ ...previous, [questionId]: value }));
+    },
+    [markDirty],
+  );
+
+  const changePart = useCallback(
+    (next: number) => {
+      if (next === partRef.current) return;
+      markDirty();
+      setCurrentPartIndex(next);
+    },
+    [markDirty],
+  );
 
   const requestSubmitConfirmation = () => {
     if (!isSubmitting) setShowSubmitDialog(true);
@@ -272,10 +512,10 @@ export default function ExamSessionPage() {
   const jumpToQuestion = useCallback(
     (partIndex: number, questionId: string | null) => {
       setShowSubmitDialog(false);
-      setCurrentPartIndex(partIndex);
+      changePart(partIndex);
       setFocusQuestion(questionId);
     },
-    [],
+    [changePart],
   );
   useEffect(() => {
     if (!focusQuestion || showSubmitDialog) return;
@@ -295,10 +535,11 @@ export default function ExamSessionPage() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     setShowSubmitDialog(false);
-    // Garantit que le serveur a la dernière version avant la soumission.
+    // Garantit que la file d'écriture est vidée avant la soumission :
+    // aucune requête différée ne peut repartir après la suppression du brouillon.
     void (async () => {
       try {
-        await persistDraft();
+        await flushRef.current();
       } catch {
         // La soumission embarque de toute façon les réponses en mémoire.
       }
@@ -386,15 +627,17 @@ export default function ExamSessionPage() {
   const canConfirm = missingRequired.length === 0 && !isSubmitting;
 
   const saveLabel =
-    saveState === "saving"
-      ? "Sauvegarde en cours…"
-      : saveState === "saved"
-        ? `Sauvegardé${lastSaved ? ` à ${lastSaved}` : ""}`
-        : saveState === "offline"
-          ? "Hors ligne — réponses conservées sur cet appareil"
-          : saveState === "error"
-            ? "Erreur de sauvegarde — vos réponses restent conservées localement"
-            : "Sauvegarde automatique";
+    saveState === "pending"
+      ? "Modifications en cours de sauvegarde…"
+      : saveState === "saving"
+        ? "Sauvegarde en cours…"
+        : saveState === "saved"
+          ? `Sauvegardé${lastSaved ? ` à ${lastSaved}` : ""}`
+          : saveState === "offline"
+            ? "Hors ligne — réponses conservées sur cet appareil"
+            : saveState === "error"
+              ? "Erreur de sauvegarde — vos réponses restent conservées localement"
+              : "Sauvegarde automatique";
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -441,11 +684,15 @@ export default function ExamSessionPage() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 text-xs" role="status">
+      <div
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-2 text-xs"
+        role="status"
+        data-save-state={saveState}
+      >
         {saveState === "offline" && <WifiOff className="inline w-3 h-3 mr-1" aria-hidden="true" />}
         {saveLabel}
         {(saveState === "error" || saveState === "offline") && (
-          <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={persistDraft}>
+          <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => void flushDraft()}>
             <RefreshCw className="w-3 h-3 mr-1" aria-hidden="true" />
             Réessayer
           </Button>
@@ -502,8 +749,8 @@ export default function ExamSessionPage() {
                   currentPartIndex={currentPartIndex}
                   totalParts={totalParts}
                   isSubmitting={isSubmitting}
-                  onPrev={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
-                  onNext={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                  onPrev={() => changePart(Math.max(0, partRef.current - 1))}
+                  onNext={() => changePart(Math.min(totalParts - 1, partRef.current + 1))}
                   onSubmit={requestSubmitConfirmation}
                 />
               </>
@@ -512,7 +759,7 @@ export default function ExamSessionPage() {
                 questions={activePart.questions}
                 answers={answers}
                 onAnswerChange={handleAnswerChange}
-                onNextPart={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                onNextPart={() => changePart(Math.min(totalParts - 1, partRef.current + 1))}
                 onSubmit={requestSubmitConfirmation}
                 isLastPart={currentPartIndex >= totalParts - 1}
                 isSubmitting={isSubmitting}
@@ -535,8 +782,8 @@ export default function ExamSessionPage() {
                   currentPartIndex={currentPartIndex}
                   totalParts={totalParts}
                   isSubmitting={isSubmitting}
-                  onPrev={() => setCurrentPartIndex((i) => Math.max(0, i - 1))}
-                  onNext={() => setCurrentPartIndex((i) => Math.min(totalParts - 1, i + 1))}
+                  onPrev={() => changePart(Math.max(0, partRef.current - 1))}
+                  onNext={() => changePart(Math.min(totalParts - 1, partRef.current + 1))}
                   onSubmit={requestSubmitConfirmation}
                 />
               </>
