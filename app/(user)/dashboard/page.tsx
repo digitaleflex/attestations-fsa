@@ -198,8 +198,15 @@ export default function UserDashboardPage() {
     retry: 1,
   });
 
-  // Sessions annoncées : affichées seulement s'il n'y a aucune épreuve ouverte.
+  // Sessions annoncées : chargées seulement s'il n'y a aucune épreuve ouverte.
   // Un échec ici n'empêche pas le reste du tableau de bord.
+  // #489 : la requête ne part que si elle peut servir (pas d'épreuve ouverte),
+  // ce qui évite une authentification, une relecture d'identité et un scan
+  // d'examens programmés à chaque chargement du tableau de bord.
+  const dashboardLoaded = !isLoading && !isError && Boolean(dashboardData);
+  const openExam = dashboardLoaded
+    ? pickNextExam(dashboardData.exams?.exams ?? [])
+    : null;
   const { data: scheduledData } = useQuery({
     queryKey: ["scheduled-exams", "OFFICIAL"],
     queryFn: async (): Promise<{ exams: ScheduledExam[] }> => {
@@ -208,6 +215,7 @@ export default function UserDashboardPage() {
       return res.json();
     },
     staleTime: 60 * 1000,
+    enabled: dashboardLoaded && !openExam,
   });
 
   // Si le profil change (nouveau code), on ne garde pas l'ancien en mémoire.
