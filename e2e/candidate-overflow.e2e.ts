@@ -51,7 +51,11 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
       // éléments masqués ne provoquent aucun débordement visible.
       if (html.closest(".sr-only")) continue;
       if (html.clientWidth <= 1) continue;
-      if (html.scrollWidth > html.clientWidth + 1) {
+      // Seuil de 4 px : les pastilles et anneaux décoratifs qui dépassent
+      // du disque d'étape (`-bottom-1 -right-1`, anneau `-inset-1`) créent
+      // un dépassement interne de 4 px sans aucun effet sur le viewport.
+      // Le débordement du document, lui, reste contrôlé à 0 px ci-dessous.
+      if (html.scrollWidth > html.clientWidth + 4) {
         const tag = el.tagName.toLowerCase();
         const id = html.id ? `#${html.id}` : "";
         const cls =
