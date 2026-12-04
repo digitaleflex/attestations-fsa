@@ -58,13 +58,14 @@ const ALLOWED_FILE_TYPES = [
 ];
 
 // Le libellé et le ton viennent de la table unique : aucun statut ne doit
-// porter un libellé différent d'une surface à l'autre.
+// porter un libellé différent d'une surface à l'autre. Tons mappés sur les
+// jetons Minimal Academic (même motif que le dashboard candidat).
 const TONE_STYLES: Record<StatusTone, string> = {
-  positive: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  neutral: "border-slate-200 bg-slate-50 text-slate-700",
-  info: "border-blue-200 bg-blue-50 text-blue-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
-  negative: "border-rose-200 bg-rose-50 text-rose-800",
+  positive: "border-app-line bg-app-success/10 text-app-success",
+  neutral: "border-app-line bg-app-bg text-app-muted",
+  info: "border-brand/20 bg-brand/5 text-brand-dark",
+  warning: "border-app-line bg-app-warning/10 text-app-warning",
+  negative: "border-app-line bg-app-error/10 text-app-error",
 };
 
 function formatDate(value: string | null | undefined): string {
@@ -172,7 +173,7 @@ export function IdentityVerificationCard() {
 
   if (query.isLoading) {
     return (
-      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8" aria-busy="true">
+      <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8" aria-busy="true">
         <span className="sr-only">Chargement de la vérification d’identité…</span>
         <Skeleton className="h-6 w-56" />
         <Skeleton className="mt-4 h-20 w-full rounded-xl" />
@@ -182,12 +183,12 @@ export function IdentityVerificationCard() {
 
   if (query.isError || !query.data) {
     return (
-      <Card className="border border-rose-200 bg-white p-5 shadow-none sm:p-8" role="alert">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-          <ShieldAlert className="h-6 w-6 text-rose-600" aria-hidden="true" />
+      <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8" role="alert">
+        <h3 className="flex items-center gap-2 text-xl font-bold text-app-ink">
+          <ShieldAlert className="h-6 w-6 text-app-error" aria-hidden="true" />
           Vérification d’identité
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-app-muted">
           Impossible de charger l’état de votre identité.
         </p>
         <Button variant="outline" onClick={() => query.refetch()} className="mt-4 min-h-11">
@@ -205,14 +206,14 @@ export function IdentityVerificationCard() {
   const status = identityStatusLabel(identity.identityStatus);
 
   return (
-    <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
-      <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8">
+      <div className="flex flex-col gap-3 border-b border-app-line pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <h3 className="flex items-center gap-2 text-xl font-bold text-app-ink">
             <ShieldCheck className="h-6 w-6 text-brand" aria-hidden="true" />
             Vérification d’identité
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-app-muted">
             La vérification d'identité est requise pour recevoir vos attestations. Vous pouvez passer vos épreuves sans attendre.
           </p>
         </div>
@@ -223,17 +224,17 @@ export function IdentityVerificationCard() {
 
       <div className="mt-5 space-y-4">
         {verified ? (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-            <p className="text-sm font-medium text-emerald-900">
+          <div className="flex items-start gap-3 rounded-xl border border-app-line bg-app-success/10 p-4">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-app-success" aria-hidden="true" />
+            <p className="text-sm font-medium text-app-ink">
               Votre identité est vérifiée
               {identity.identityVerifiedAt ? ` depuis le ${formatDate(identity.identityVerifiedAt)}` : ""}.
             </p>
           </div>
         ) : rejected ? (
-          <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
-            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
-            <div className="text-sm text-rose-900">
+          <div className="flex items-start gap-3 rounded-xl border border-app-line bg-app-error/10 p-4">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-app-error" aria-hidden="true" />
+            <div className="text-sm text-app-ink">
               <p className="font-bold">Votre pièce a été refusée.</p>
               {identity.identityRejectReason && (
                 <p className="mt-1">Motif : {identity.identityRejectReason}</p>
@@ -242,9 +243,9 @@ export function IdentityVerificationCard() {
             </div>
           </div>
         ) : submitted ? (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
-            <div className="text-sm text-amber-900">
+          <div className="flex items-start gap-3 rounded-xl border border-app-line bg-app-warning/10 p-4">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-app-warning" aria-hidden="true" />
+            <div className="text-sm text-app-ink">
               <p className="font-bold">Pièce reçue le {formatDate(identity.identitySubmittedAt)}.</p>
               <p className="mt-1">L’équipe FSA la vérifie sous 48 h. Vous serez notifié dès la décision.</p>
               {identity.identityRejectReason && (
@@ -253,9 +254,9 @@ export function IdentityVerificationCard() {
             </div>
           </div>
         ) : (
-          <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-            <p className="text-sm text-slate-700">
+          <div className="flex items-start gap-3 rounded-xl border border-app-line bg-app-bg p-4">
+            <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
+            <p className="text-sm text-app-ink">
               Déposez votre adresse et une pièce d’identité (CNI, CIP, acte de naissance ou
               passeport).
             </p>
@@ -346,7 +347,7 @@ export function IdentityVerificationCard() {
                 id="identity-doc-type"
                 value={docType}
                 onChange={(event) => setDocType(event.target.value as IdentityDocType)}
-                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="min-h-11 w-full rounded-xl border border-app-line bg-app-surface px-3 text-base font-medium text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 md:text-sm"
               >
                 {IDENTITY_DOC_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -365,14 +366,14 @@ export function IdentityVerificationCard() {
                 accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                 required
-                className="min-h-11 rounded-xl file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-bold file:text-slate-700"
+                className="min-h-11 rounded-xl file:mr-3 file:rounded-lg file:border-0 file:bg-app-bg file:px-3 file:py-2 file:text-sm file:font-bold file:text-app-ink"
                 aria-describedby="identity-file-help"
               />
-              <p id="identity-file-help" className="text-xs text-slate-500">
+              <p id="identity-file-help" className="text-xs text-app-muted">
                 PDF, JPG, PNG ou WebP — 5 Mo maximum. La pièce doit être lisible et non expirée.
               </p>
               {file && (
-                <p className="text-xs font-medium text-slate-700">
+                <p className="text-xs font-medium text-app-muted">
                   Fichier sélectionné : {file.name} (
                   {(file.size / 1024 / 1024).toFixed(2)} Mo)
                 </p>
