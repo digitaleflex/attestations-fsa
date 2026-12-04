@@ -17,6 +17,10 @@ export type AuditAction =
   | "EXAM_STARTED"
   | "EXAM_AUTO_OPENED"
   | "EXAM_SESSION_EXPIRED"
+  // #477 — supervision des sessions en cours : journaliser l'accès aux
+  // métadonnées de composition et (surtout) au contenu du brouillon.
+  | "ADMIN_LIVE_SESSIONS_VIEWED"
+  | "ADMIN_LIVE_DRAFT_VIEWED"
   | "CORRECTION_APPROVED"
   | "CORRECTION_REJECTED"
   | "ATTESTATION_REVOKED"
