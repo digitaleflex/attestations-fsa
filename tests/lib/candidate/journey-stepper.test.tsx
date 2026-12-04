@@ -57,6 +57,49 @@ describe("carte Votre parcours", () => {
     expect(out).toContain('aria-current="step"');
   });
 
+  it("l'étape 2 laisse révéler le code FSA sans l'exposer dans le HTML initial", () => {
+    const out = renderToStaticMarkup(
+      React.createElement(JourneyStepper, {
+        steps: journey,
+        codeControl: {
+          masked: "•••••12345",
+          revealed: null,
+          loading: false,
+          onToggle: () => {},
+          onCopy: () => {},
+        },
+      }),
+    );
+    expect(out).toContain("Voir mon code FSA en clair");
+    expect(out).toContain("•••••12345");
+    expect(out).not.toContain("FSA-2026-M12");
+  });
+
+  it("affiche le code en clair et permet de le masquer après révélation", () => {
+    const out = renderToStaticMarkup(
+      React.createElement(JourneyStepper, {
+        steps: journey,
+        codeControl: {
+          masked: "•••••12345",
+          revealed: "FSA-2026-M12-00123-ABCde",
+          loading: false,
+          copied: false,
+          onToggle: () => {},
+          onCopy: () => {},
+        },
+      }),
+    );
+    expect(out).toContain("FSA-2026-M12-00123-ABCde");
+    expect(out).toContain("Masquer mon code FSA");
+    expect(out).toContain("Copier mon code FSA");
+    expect(out).toContain("Votre code FSA");
+  });
+
+  it("sans code attribué, aucun bouton de révélation n'apparaît", () => {
+    const out = html();
+    expect(out).not.toContain("Voir mon code FSA en clair");
+  });
+
   it("conserve l'indication Identité à vérifier sur l'attestation", () => {
     expect(html()).toContain("Identité à vérifier");
     expect(journey.find((s) => s.id === "attestation")).toMatchObject({
