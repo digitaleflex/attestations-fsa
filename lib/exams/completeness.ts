@@ -73,6 +73,17 @@ export function expectedKeysForPart(
   return [];
 }
 
+/**
+ * Toutes les clés de réponse autorisées pour une copie, dans l'ordre des
+ * parties. Partagé par le résumé client et par la validation serveur : une clé
+ * absente de cette liste n'appartient pas à l'examen soumis.
+ */
+export function expectedKeys(
+  parts: readonly CompletenessPart[],
+): ExpectedKey[] {
+  return parts.flatMap(expectedKeysForPart);
+}
+
 export interface MissingAnswer extends ExpectedKey {
   partIndex: number;
 }
