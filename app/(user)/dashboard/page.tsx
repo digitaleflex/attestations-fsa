@@ -58,13 +58,13 @@ type AttestationRow = {
 type NotificationRow = { id: string; title: string; message: string; isRead: boolean; createdAt: string };
 
 const TONE: Record<StatusTone | ResultTone, string> = {
-  positive: "bg-emerald-50 text-emerald-800",
-  negative: "bg-rose-50 text-rose-800",
-  info: "bg-blue-50 text-blue-800",
-  warning: "bg-amber-50 text-amber-800",
-  neutral: "bg-slate-100 text-slate-700",
-  success: "bg-emerald-50 text-emerald-800",
-  danger: "bg-rose-50 text-rose-800",
+  positive: "bg-app-success/10 text-app-success",
+  negative: "bg-app-error/10 text-app-error",
+  info: "bg-brand/5 text-brand",
+  warning: "bg-app-warning/10 text-app-warning",
+  neutral: "bg-app-bg text-app-muted",
+  success: "bg-app-success/10 text-app-success",
+  danger: "bg-app-error/10 text-app-error",
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -88,9 +88,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-xl border border-slate-200 bg-white shadow-none">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3 sm:px-5">
-        <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-brand-ink">
+    <section aria-labelledby={id} className="rounded-xl border border-app-line bg-app-surface">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-line px-4 py-3 sm:px-5">
+        <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-app-ink">
           <span aria-hidden="true" className="inline-block h-3.5 w-1.5 shrink-0 rounded-sm bg-brand" />
           {title}
         </h2>
@@ -221,7 +221,7 @@ export default function UserDashboardPage() {
           title="Impossible de charger votre tableau de bord"
           description="Vos épreuves, résultats et documents n'ont pas pu être récupérés. Vérifiez votre connexion puis réessayez."
         />
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-app-muted">
           Accès direct :{" "}
           <Link href="/exams" className="font-semibold text-brand-dark underline underline-offset-4">
             épreuves
@@ -282,24 +282,25 @@ export default function UserDashboardPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
+    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-5">
       <ConsentBanner />
 
       {/* 1. Bienvenue et identité du candidat */}
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold text-brand-ink">Tableau de bord</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-          <span className="font-semibold text-slate-800">{profile.name || "Candidat"}</span>
+        <h1 className="text-2xl font-bold text-app-ink">Tableau de bord</h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-app-muted">
+          <span className="font-semibold text-app-ink">{profile.name || "Candidat"}</span>
           {profile.hasFsaCode && (
             <>
-              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-app-muted" aria-hidden="true">·</span>
               <span>Votre code FSA</span>
               <span className="inline-flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => void handleToggleReveal()}
                   disabled={revealingCode}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm font-semibold text-slate-800 hover:border-brand/30 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-app-line bg-app-surface px-3 font-mono text-sm font-semibold text-app-ink hover:border-brand/30 hover:bg-app-bg disabled:opacity-60"
                   aria-label={revealedCode ? "Masquer le code FSA" : "Révéler le code FSA"}
                   aria-busy={revealingCode}
                 >
@@ -309,12 +310,12 @@ export default function UserDashboardPage() {
                   type="button"
                   onClick={() => void handleCopyCode()}
                   disabled={revealingCode}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-brand/30 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-app-line bg-app-surface text-app-ink hover:border-brand/30 hover:bg-app-bg disabled:opacity-60"
                   aria-label={codeCopied ? "Code FSA copié" : "Copier mon code FSA"}
                   title={codeCopied ? "Copié" : "Copier le code FSA"}
                 >
                   {codeCopied ? (
-                    <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                    <Check className="h-4 w-4 text-app-success" aria-hidden="true" />
                   ) : (
                     <Copy className="h-4 w-4" aria-hidden="true" />
                   )}
@@ -340,12 +341,12 @@ export default function UserDashboardPage() {
       />
 
       {profile.formation?.name && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-none dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-bold text-slate-600 dark:text-slate-500">Formation visée</p>
-          <p className="mt-1 text-sm font-semibold text-brand-ink dark:text-slate-100">{profile.formation.name}</p>
+        <div className="rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
+          <p className="text-xs font-bold text-app-muted">Formation visée</p>
+          <p className="mt-1 text-sm font-semibold text-app-ink">{profile.formation.name}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/exams" className="inline-flex items-center justify-center rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">Voir mes examens</Link>
-            <Link href="/profile" className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-brand-ink hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100">Modifier ma formation</Link>
+            <Link href="/profile" className="inline-flex items-center justify-center rounded-xl border border-app-line px-3 py-2 text-xs font-bold text-app-ink hover:bg-app-bg">Modifier ma formation</Link>
           </div>
         </div>
       )}
@@ -355,19 +356,19 @@ export default function UserDashboardPage() {
         {next ? (
           <div className="space-y-4">
             <div>
-              <p className="text-sm font-semibold text-slate-600">
+              <p className="text-sm font-semibold text-app-muted">
                 {next.action === "resume" ? "Examen commencé" : "Examen ouvert"}
                 {" · "}
                 {next.exam.type === "MOCK" ? "Examen blanc" : "Examen officiel"}
               </p>
-              <p className="mt-1 text-lg font-bold text-brand-ink">{next.exam.examName || "Examen"}</p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-lg font-bold text-app-ink">{next.exam.examName || "Examen"}</p>
+              <p className="mt-1 text-sm text-app-muted">
                 {[next.exam.duration, next.exam.questionCount ? `${next.exam.questionCount} questions` : null]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
               {next.action === "resume" && (
-                <p className="mt-2 text-sm text-slate-700">Votre progression est enregistrée : vous reprenez là où vous vous êtes arrêté.</p>
+                <p className="mt-2 text-sm text-app-ink">Votre progression est enregistrée : vous reprenez là où vous vous êtes arrêté.</p>
               )}
             </div>
             <Button asChild className="h-12 w-full bg-brand text-base font-semibold hover:bg-brand-dark sm:w-auto">
@@ -380,9 +381,9 @@ export default function UserDashboardPage() {
         ) : scheduled ? (
           <div className="space-y-3">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-600">Prochaine session annoncée</p>
-              <p className="text-lg font-bold text-brand-ink">{scheduled.title || scheduled.name || "Examen"}</p>
-              <p className="flex items-center gap-2 text-sm text-slate-700">
+              <p className="text-sm font-semibold text-app-muted">Prochaine session annoncée</p>
+              <p className="text-lg font-bold text-app-ink">{scheduled.title || scheduled.name || "Examen"}</p>
+              <p className="flex items-center gap-2 text-sm text-app-ink">
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 {formatAppDateTime(scheduled.scheduledAt)} (heure du Bénin)
               </p>
@@ -396,7 +397,7 @@ export default function UserDashboardPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-app-ink">
               Aucun examen n&apos;est ouvert pour le moment. Les dates des prochaines sessions sont publiées sur la page des examens.
             </p>
             <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
@@ -411,36 +412,36 @@ export default function UserDashboardPage() {
         {/* 4. Actions requises */}
         <Section id="todo" title="À faire">
         {pending.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-slate-700">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          <p className="flex items-center gap-2 text-sm text-app-ink">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-app-success" aria-hidden="true" />
             Tout est à jour. Aucune démarche en attente de votre part.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-app-line">
             {pending.map((item) => (
               <li key={item.key}>
-                <Link href={item.href} className="flex min-h-14 items-start gap-3 py-3 hover:bg-slate-50">
-                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                <Link href={item.href} className="flex min-h-14 items-start gap-3 py-3 hover:bg-app-bg">
+                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="block text-sm font-semibold text-brand-ink">{item.label}</span>
+                      <span className="block text-sm font-semibold text-app-ink">{item.label}</span>
                       <Pill tone={item.key === "identity-doc" ? identityState.tone : item.tone}>
                         {item.key === "identity-doc" ? identityState.label : item.status}
                       </Pill>
                     </span>
-                    <span className="mt-1 block text-sm text-slate-700">{item.why}</span>
-                    <span className="mt-0.5 block text-sm text-slate-600">{item.detail}</span>
-                    <span className="mt-1 block text-sm text-slate-600">Impact : {item.impact}</span>
+                    <span className="mt-1 block text-sm text-app-ink">{item.why}</span>
+                    <span className="mt-0.5 block text-sm text-app-muted">{item.detail}</span>
+                    <span className="mt-1 block text-sm text-app-muted">Impact : {item.impact}</span>
                   </span>
-                  <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                  <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
         )}
         {doneCount > 0 && (
-          <p className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <p className="mt-3 flex items-center gap-2 border-t border-app-line pt-3 text-xs text-app-muted">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-app-success" aria-hidden="true" />
             {doneCount} étape{doneCount > 1 ? "s" : ""} déjà terminée{doneCount > 1 ? "s" : ""}.
           </p>
         )}
@@ -450,20 +451,20 @@ export default function UserDashboardPage() {
           {/* 5. Résultats récents */}
           <Section id="results" title="Résultats récents" action={{ href: "/results", label: "Tous les résultats" }}>
         {overview?.totalExams > 0 && (
-          <p className="mb-3 text-sm text-slate-700">
+          <p className="mb-3 text-sm text-app-ink">
             {overview.examsPassed} examen{overview.examsPassed > 1 ? "s" : ""} officiel{overview.examsPassed > 1 ? "s" : ""} réussi
             {overview.examsPassed > 1 ? "s" : ""} sur {overview.totalExams}.
           </p>
         )}
         {past.length === 0 ? (
           <div className="space-y-3">
-            <p className="text-sm text-slate-700">Aucun examen passé pour l&apos;instant.</p>
+            <p className="text-sm text-app-ink">Aucun examen passé pour l&apos;instant.</p>
             <Link href="/exams" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
               Voir les examens disponibles <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-app-line">
             {past.map((exam) => {
               const session = examSessionStatusLabel(exam.status);
               const note =
@@ -482,23 +483,23 @@ export default function UserDashboardPage() {
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-brand-ink">{exam.examName || "Examen"}</span>
-                    <span className="block text-sm text-slate-600">{dateFr(exam.completedAt)}</span>
+                    <span className="block truncate text-sm font-semibold text-app-ink">{exam.examName || "Examen"}</span>
+                    <span className="block text-sm text-app-muted">{dateFr(exam.completedAt)}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     {note !== null && (
-                      <span className="text-base font-bold tabular-nums text-brand-ink">
+                      <span className="text-base font-bold tabular-nums text-app-ink">
                         {note.toLocaleString("fr-FR")}/20
                       </span>
                     )}
                     <Pill tone={session.tone}>{session.label}</Pill>
                     {outcome && (
-                      <span className={cn("text-xs font-semibold", exam.passed ? "text-emerald-800" : "text-rose-800")}>
+                      <span className={cn("text-xs font-semibold", exam.passed ? "text-app-success" : "text-app-error")}>
                         {outcome}
                       </span>
                     )}
                     {exam.resultsHidden && (
-                      <span className="text-xs text-slate-600">Notes masquées</span>
+                      <span className="text-xs text-app-muted">Notes masquées</span>
                     )}
                   </span>
                 </>
@@ -506,7 +507,7 @@ export default function UserDashboardPage() {
               return (
                 <li key={exam.submissionId ?? exam.id}>
                   {exam.submissionId && exam.status === "COMPLETED" ? (
-                    <Link href={`/results/${exam.submissionId}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-slate-50">
+                    <Link href={`/results/${exam.submissionId}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
                       {content}
                     </Link>
                   ) : (
@@ -523,7 +524,7 @@ export default function UserDashboardPage() {
       <Section id="documents" title="Attestations et documents" action={{ href: "/attestations", label: "Toutes les attestations" }}>
         {attestations.length === 0 ? (
           <div className="space-y-3">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-app-ink">
               Aucune attestation pour l&apos;instant. Elle est délivrée après la réussite d&apos;un examen officiel et la vérification de votre identité.
             </p>
             <Link href="/profile" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
@@ -531,7 +532,7 @@ export default function UserDashboardPage() {
             </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-app-line">
             {attestations.slice(0, 5).map((att) => {
               // `isLocked` prime sur le statut stocké : un document verrouillé
               // est en délibération et n'a aucun lien d'ouverture.
@@ -541,10 +542,10 @@ export default function UserDashboardPage() {
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-brand-ink">
+                    <span className="block truncate text-sm font-semibold text-app-ink">
                       {att.formation?.name || TYPE_LABEL[att.type] || "Attestation"}
                     </span>
-                    <span className="block text-sm text-slate-600">
+                    <span className="block text-sm text-app-muted">
                       {TYPE_LABEL[att.type] || att.type} · {dateFr(att.issuedAt)}
                     </span>
                   </span>
@@ -554,7 +555,7 @@ export default function UserDashboardPage() {
               return (
                 <li key={att.id}>
                   {canOpen ? (
-                    <Link href={`/attestations/${att.id}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-slate-50">
+                    <Link href={`/attestations/${att.id}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
                       {content}
                     </Link>
                   ) : (
@@ -570,22 +571,23 @@ export default function UserDashboardPage() {
           {/* 7. Notifications importantes */}
           <Section id="notifications" title="Notifications importantes" action={{ href: "/notifications", label: "Toutes les notifications" }}>
             {unread.length > 0 ? (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-app-line">
                 {unread.slice(0, 3).map((n) => (
                   <li key={n.id} className="py-3">
-                    <p className="text-sm font-semibold text-brand-ink">{n.title}</p>
-                    <p className="text-sm text-slate-700">{n.message}</p>
-                    <p className="mt-1 text-xs text-slate-600">{dateFr(n.createdAt)}</p>
+                    <p className="text-sm font-semibold text-app-ink">{n.title}</p>
+                    <p className="text-sm text-app-ink">{n.message}</p>
+                    <p className="mt-1 text-xs text-app-muted">{dateFr(n.createdAt)}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-app-ink">
                 Aucune notification non lue. Les messages importants apparaîtront ici.
               </p>
             )}
           </Section>
         </div>
+      </div>
       </div>
     </div>
   );

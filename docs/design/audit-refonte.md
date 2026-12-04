@@ -55,12 +55,13 @@ n'existent pas.
 
 ### Priorité 2 — périmètre design non étendu
 
-Seule la page `/exams` est en `app-*`. Les autres pages de l'espace candidat
-(`/dashboard`, `/results`, `/attestations`, `/profile`, `/notifications`,
-`/internships`) et les primitives partagées (`components/ui/card.tsx`,
-`button.tsx`, `badge.tsx`, tables, dialogues, notifications) utilisent encore
-les jetons `slate-*` et des ombres. Le design system n'est donc pas encore
-« cohérent sur toutes les pages ».
+`/exams` et `/dashboard` sont en `app-*` (captures `docs/design/captures/`).
+Les primitives `button`, `badge`, `card`, `input`, `textarea`, `select` ont
+perdu leurs ombres décoratives (ombres fonctionnelles des overlays
+conservées). Le mode sombre n'existait que sur le dashboard et le stepper :
+les autres pages candidat étaient déjà light-only, donc aucun retrait
+d'usage réel. Restent `/results`, `/attestations`, `/profile`,
+`/notifications`, `/internships`, puis tables, dialogues et notifications.
 
 ### Priorité 2 — typographie
 
