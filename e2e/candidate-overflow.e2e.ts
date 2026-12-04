@@ -35,6 +35,7 @@ type Offender = {
   selector: string;
   scrollWidth: number;
   clientWidth: number;
+  html: string;
 };
 
 /** Éléments dont le contenu déborde de leur boîte (tolérance 1 px). */
@@ -42,11 +43,22 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
   return page.evaluate(() => {
     const offenders: Offender[] = [];
     const seen = new WeakSet<Element>();
-    for (const el of document.querySelectorAll("main *")) {
+    for (const el of document.querySelectorAll("main *:not(.sr-only)")) {
       if (seen.has(el)) continue;
       seen.add(el);
       const html = el as HTMLElement;
-      if (html.scrollWidth > html.clientWidth + 1) {
+      // Les lecteurs d'écran seuls (1 px), les contenus repliés et les
+      // éléments masqués ne provoquent aucun débordement visible.
+      if (html.closest(".sr-only")) continue;
+      if (html.clientWidth <= 1) continue;
+      // Les champs éditables défilent nativement : leur scrollWidth reflète
+      // la valeur saisie, pas un défaut de mise en page.
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) continue;
+      // Seuil de 4 px : les pastilles et anneaux décoratifs qui dépassent
+      // du disque d'étape (`-bottom-1 -right-1`, anneau `-inset-1`) créent
+      // un dépassement interne de 4 px sans aucun effet sur le viewport.
+      // Le débordement du document, lui, reste contrôlé à 0 px ci-dessous.
+      if (html.scrollWidth > html.clientWidth + 4) {
         const tag = el.tagName.toLowerCase();
         const id = html.id ? `#${html.id}` : "";
         const cls =
@@ -57,6 +69,7 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
           selector: `${tag}${id}${cls}`.slice(0, 120),
           scrollWidth: html.scrollWidth,
           clientWidth: html.clientWidth,
+          html: html.outerHTML.slice(0, 160),
         });
       }
     }
