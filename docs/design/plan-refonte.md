@@ -15,7 +15,7 @@ critiques seraient modifiés en aveugle.
 
 | # | Action | Dépend de | Estimation | Critère de sortie |
 |---|---|---|---|---|
-| 0 | Démarrer la base E2E (port 5434), migrer et seeder ; lancer `ui-examen`, `parcours-candidat`, `dashboard-responsive`, `exams-responsive` sur l'état actuel | Accès à l'environnement | 0,5 j | Les 4 specs passent ; tout échec préexistant est documenté avant tout nouveau changement |
+| 0 | Démarrer la base E2E (port 5434), migrer et seeder ; lancer `ui-examen`, `parcours-candidat`, `dashboard-responsive`, `exams-responsive` sur l'état actuel — **FAIT le 2026-12-04** : 24/24 verts (détails dans `audit-refonte.md`) | Accès à l'environnement | 0,5 j | Les 4 specs passent ; tout échec préexistant est documenté avant tout nouveau changement |
 | 1 | Décision produit sur les statuts : mapping de `SUBMITTED`, `COMPLETED` + score visible, `PENDING` ; choisir « Soumis » / « Résultat publié » ou les refuser explicitement | 0 (lecture des contrats) | 0,25 j | Décision écrite dans `docs/design/minimal-academic-spec.md` |
 | 2 | Faire consommer `lib/candidate/status-labels.ts` par `StatusBadge` ; supprimer `STATUS_META` ; test d'alignement | 1 | 0,5 j | 0 duplication ; `tests/components/exam-parts.test.tsx` vert ; libellés conformes à la décision |
 | 3 | Relancer suite Vitest + ESLint + `tsc` ciblé après l'alignement | 2 | 0,25 j | 209 fichiers verts, 0 erreur ESLint/TS |

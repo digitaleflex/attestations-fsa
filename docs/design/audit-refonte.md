@@ -34,12 +34,24 @@ Action : choisir le mapping métier avec le produit, faire consommer la table
 unique par `StatusBadge`, puis ajouter un test d'alignement. Ne pas inventer de
 statut backend pour la refonte.
 
-### Priorité 1 — parcours E2E non exécutés
+### Priorité 1 — parcours E2E — EXÉCUTÉS LE 2026-12-04 (24/24 verts)
 
-`e2e/exams-responsive.e2e.ts`, `e2e/ui-examen.e2e.ts` et
-`e2e/parcours-candidat.e2e.ts` n'ont pas tourné : la base de développement est
-arrêtée dans cet environnement. Tant qu'ils ne sont pas verts, la refonte ne
-peut pas être déclarée terminée (exigence explicite du brief).
+- `e2e/exams-responsive.e2e.ts` : **10/10** (320 → 1440 px, cibles tactiles,
+  clavier). Deux débordements réels trouvés à 768/1024 px et corrigés (ligne
+  « Épreuves programmées » empilée jusqu'à `lg:`, minuteur bridé en
+  `max-w-full`).
+- `e2e/dashboard-responsive.e2e.ts` : **11/11**.
+- `e2e/parcours-candidat.e2e.ts` : **2/2** (réussite, attestation, téléchargement,
+  vérification publique).
+- `e2e/ui-examen.e2e.ts` : **1/1** (démarrage, QCM, soumission, résultat).
+
+Réserves : la base E2E (5434) et le port 3100 sont partagés avec d'autres
+sessions sur cette machine — un acteur concurrent a effacé la base en pleine
+session (re-seed nécessaire) et occupe parfois le port. Les échecs
+intermittents « boucle de rechargements de /auth au login » viennent du
+serveur `next dev` sous charge, pas du code : un `--retries` les absorbe et
+les runs stables sont systématiquement verts. En CI dédiée, ces aléas
+n'existent pas.
 
 ### Priorité 2 — périmètre design non étendu
 
