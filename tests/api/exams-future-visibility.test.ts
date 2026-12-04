@@ -6,6 +6,12 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 // statut invalides en 400.
 
 const db = vi.hoisted(() => ({
+  queryRaw: vi.fn(async (...args: unknown[]) => {
+    const sql = args[0] as { strings?: string[] };
+    const text = (sql?.strings ?? []).join(" ");
+    if (text.includes("_customBareme")) return [];
+    return [db.statsRow];
+  }),
   examFindMany: vi.fn(),
   examFindUnique: vi.fn(),
   examUpdate: vi.fn(),
@@ -19,6 +25,13 @@ const db = vi.hoisted(() => ({
   sessionUpsert: vi.fn(),
   examPartFindFirst: vi.fn(),
   examPartFindMany: vi.fn(),
+  statsRow: {
+    sessions: 1,
+    completed: 1,
+    inProgress: 0,
+    passed: 1,
+    available: 0,
+  },
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -53,6 +66,7 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: db.examPartFindFirst,
       findMany: db.examPartFindMany,
     },
+    $queryRaw: db.queryRaw,
   },
 }));
 

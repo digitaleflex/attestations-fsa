@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, getAdminUser } from '@/lib/auth';
+import { CANDIDATE_PAGE_SIZE } from '@/lib/exams/dashboard-queries';
+import { privateNoStoreHeaders } from '@/lib/http-cache';
 
 /**
  * Défense en profondeur : le code FSA d'une attestation verrouillée ne doit
@@ -26,32 +28,43 @@ export async function GET(request: Request) {
     const userId = userSession.id;
 
     const url = new URL(request.url);
-    const limit = parseInt(url.searchParams.get('limit') || '50');
+    // Limite bornée côté serveur (#489) : 25 par défaut, 100 au maximum
+    // (NaN, 0 et valeurs absurdes retombent sur le défaut).
+    const rawLimit = Number.parseInt(url.searchParams.get('limit') ?? '', 10);
+    const limit = Math.min(
+      Math.max(Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : CANDIDATE_PAGE_SIZE, 1),
+      100,
+    );
     const onlyUnread = url.searchParams.get('unread') === 'true';
 
-    const notifications = await prisma.notification.findMany({
-      where: {
-        userId,
-        ...(onlyUnread ? { isRead: false } : {}),
+    // Lecture et compteur indépendants : exécutés en parallèle (#489).
+    const [notifications, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: {
+          userId,
+          ...(onlyUnread ? { isRead: false } : {}),
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      }),
+      prisma.notification.count({
+        where: { userId, isRead: false },
+      }),
+    ]);
+
+    return NextResponse.json(
+      {
+        notifications: notifications.map((notification) => ({
+          ...notification,
+          metadata: withoutDocumentCode(notification.metadata),
+        })),
+        unreadCount,
       },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
-
-    const unreadCount = await prisma.notification.count({
-      where: { userId, isRead: false },
-    });
-
-    return NextResponse.json({
-      notifications: notifications.map((notification) => ({
-        ...notification,
-        metadata: withoutDocumentCode(notification.metadata),
-      })),
-      unreadCount,
-    });
+      { headers: privateNoStoreHeaders() },
+    );
   } catch (error: unknown) {
     console.error('Erreur notifications:', error);
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500, headers: privateNoStoreHeaders() });
   }
 }
 
@@ -60,7 +73,7 @@ export async function PATCH(request: Request) {
   try {
     const userSession = await getCurrentUser(request);
     if (!userSession) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+      return NextResponse.json({ error: 'Non autorisé' }, { status: 401, headers: privateNoStoreHeaders() });
     }
 
     const userId = userSession.id;

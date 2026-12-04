@@ -18,6 +18,7 @@ import {
   getAttestationShowResults,
 } from '@/lib/exams/dashboard-queries';
 import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
+import { privateNoStoreHeaders } from '@/lib/http-cache';
 
 /**
  * #475 — bornes explicites. L'historique et les examens publiés sont lus en
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
   try {
     const userSession = await getCurrentUser(request);
     if (!userSession) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+      return NextResponse.json({ error: 'Non autorisé' }, { status: 401, headers: privateNoStoreHeaders() });
     }
 
     const userId = userSession.id;
@@ -79,7 +80,10 @@ export async function GET(request: Request) {
       notifications,
       unreadNotificationsCount,
       enrollments,
-      dashboardStats
+      dashboardStats,
+      // 9. Demandes de stage : statuts seuls, bornées, dans le même Promise.all
+      // (lecture indépendante — #489 : ne plus attendre le second bloc).
+      internshipApplications
     ] = await Promise.all([
       // 1. Profil
       prisma.user.findUnique({
@@ -210,15 +214,21 @@ export async function GET(request: Request) {
       // 7. Inscriptions actives : mêmes critères que la page Mes examens.
       prisma.examEnrollment.findMany({
         where: { userId, status: 'ACTIVE' },
-        select: { examId: true }
+        select: { examId: true },
+        take: 100,
       }),
       // 8. Compteurs d'aperçu : agrégation SQL, UNE ligne transférée pour tout
       // l'historique (pas de `findMany` supplémentaire, pas de `answers`).
-      getDashboardSessionStats(prisma, userId)
+      getDashboardSessionStats(prisma, userId),
+      prisma.internshipRequest.findMany({
+        where: { userId },
+        select: { status: true },
+        take: 100,
+      }),
     ]);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
+      return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404, headers: privateNoStoreHeaders() });
     }
 
     // #475 : le barème figé n'est extrait que pour la page affichée, et sous
@@ -233,13 +243,6 @@ export async function GET(request: Request) {
         attestations.map(a => a.formationId).filter(Boolean) as string[],
       ),
     ]);
-
-    // Les stages sont rattachés au compte, pas à une adresse e-mail mutable.
-    const internshipApplications: Array<{ status: string }> =
-      await prisma.internshipRequest.findMany({
-        where: { userId },
-        select: { status: true }
-      });
 
     // --- FORMATEURS EN MÉMOIRE ---
 
@@ -440,7 +443,8 @@ export async function GET(request: Request) {
     // sa présence sont exposés. La révélation passe par /api/user/fsa-code/reveal.
     const { fsaCode, ...safeProfile } = profile;
 
-    return NextResponse.json({
+    return NextResponse.json(
+      {
       profile: {
         ...safeProfile,
         hasFsaCode: Boolean(fsaCode),
@@ -474,11 +478,13 @@ export async function GET(request: Request) {
         },
         monthlyProgression,
         badges,
-      }
-    });
+      },
+      },
+      { headers: privateNoStoreHeaders() },
+    );
 
   } catch (error: unknown) {
     console.error('Erreur API dashboard-data:', error);
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500, headers: privateNoStoreHeaders() });
   }
 }

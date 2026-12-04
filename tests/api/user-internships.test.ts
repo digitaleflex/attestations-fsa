@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   internshipFindMany: vi.fn(),
   internshipCreate: vi.fn(),
   userFindUnique: vi.fn(),
+  queryRaw: vi.fn(async () => []),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/prisma", () => ({
       create: db.internshipCreate,
     },
     user: { findUnique: db.userFindUnique },
+    $queryRaw: db.queryRaw,
   },
 }));
 
@@ -52,6 +54,12 @@ describe("GET /api/user/internships (#138)", () => {
       { id: "i3", status: "ACCEPTED" },
       { id: "i4", status: "REJECTED" },
     ] as never);
+    // Compteurs globaux SQL (#489) : une ligne par statut présent.
+    db.queryRaw.mockResolvedValue([
+      { status: "PENDING", count: 2 },
+      { status: "ACCEPTED", count: 1 },
+      { status: "REJECTED", count: 1 },
+    ] as never);
     const res = await callGet();
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -65,12 +73,22 @@ describe("GET /api/user/internships (#138)", () => {
     });
     expect(db.internshipFindMany).toHaveBeenCalledWith({
       where: { userId: "user-1" },
-      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        position: true,
+        university: true,
+        level: true,
+        status: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 25,
     });
   });
 
   it("liste vide → stats à zéro", async () => {
     db.internshipFindMany.mockResolvedValue([] as never);
+    db.queryRaw.mockResolvedValue([] as never);
     const res = await callGet();
     const body = await res.json();
     expect(body.stats.total).toBe(0);

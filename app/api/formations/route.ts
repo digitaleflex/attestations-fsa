@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAdminUser } from '@/lib/auth';
 import { z } from 'zod';
@@ -65,6 +66,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         skills: Array.isArray(skills) ? skills : [],
       }
     });
+    // Invalidation après mutation réussie uniquement (#489).
+    revalidateTag("formations", { expire: 0 });
     return NextResponse.json(formation, { status: 201 });
   } catch (error: unknown) {
     return handleApiError(error, { route: '/api/formations' });

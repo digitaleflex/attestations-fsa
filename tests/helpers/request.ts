@@ -11,9 +11,11 @@ import type { NextRequest } from "next/server";
 export function makeRequest(
   body: unknown,
   headers: Record<string, string> = {},
+  url = "http://localhost/",
 ): NextRequest {
   return {
     json: async () => body,
+    url,
     headers: {
       get: (name: string) => headers[name.toLowerCase()] ?? null,
     },

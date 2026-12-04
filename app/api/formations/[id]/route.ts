@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAdminUser } from '@/lib/auth';
 import { handleApiError } from '@/lib/error-handler';
@@ -38,6 +39,8 @@ export async function PATCH(
         ...(data.skills !== undefined ? { skills: data.skills } : {}),
       },
     });
+    // Invalidation après mutation réussie uniquement (#489).
+    revalidateTag("formations", { expire: 0 });
     return NextResponse.json(formation);
   } catch (error: unknown) {
     // #321 — l'erreur Prisma de l'update ne part plus au client (contrainte,
@@ -63,6 +66,7 @@ export async function DELETE(
   }
   try {
     await prisma.formation.delete({ where: { id } });
+    revalidateTag("formations", { expire: 0 });
     return NextResponse.json({ message: 'Formation supprimée' });
   } catch (error: unknown) {
     // #321 — idem PATCH : la violation de clé étrangère / la contrainte

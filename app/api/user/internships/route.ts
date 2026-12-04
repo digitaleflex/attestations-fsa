@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { sanitizeInput } from "@/lib/sanitization";
+import { CANDIDATE_PAGE_SIZE } from "@/lib/exams/dashboard-queries";
+import { privateNoStoreHeaders } from "@/lib/http-cache";
 
 // Schéma de validation pour une candidature
 const InternshipApplicationSchema = z.object({
@@ -30,45 +33,75 @@ export async function GET(request: Request) {
     if (!userSession) {
       return NextResponse.json(
         { error: "Non autorisé - Connexion requise" },
-        { status: 401 },
+        { status: 401, headers: privateNoStoreHeaders() },
       );
     }
 
     const userId = userSession.id;
-    // Récupérer les candidatures liées à cet utilisateur
+
+    // Page bornée côté serveur (#489) : 25 par défaut, 100 au maximum.
+    const searchParams = new URL(request.url).searchParams;
+    const limit = Math.min(
+      Math.max(Number.parseInt(searchParams.get("limit") ?? "", 10) || CANDIDATE_PAGE_SIZE, 1),
+      100,
+    );
+    const cursor = searchParams.get("cursor") || null;
+
+    // Liste paginée avec sélection explicite + compteurs globaux exacts en
+    // base, indépendants de la page affichée.
     const applications = await prisma.internshipRequest.findMany({
       where: { userId: userId },
-      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        position: true,
+        university: true,
+        level: true,
+        status: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      take: limit,
     });
+    // `groupBy` est mal typé sur le client étendu : agrégation SQL directe,
+    // une ligne par statut, quel que soit le volume des candidatures.
+    const statusCounts = await prisma.$queryRaw<
+      Array<{ status: string; count: number | bigint }>
+    >(Prisma.sql`
+      SELECT "status" AS status, COUNT(*)::integer AS count
+      FROM "InternshipRequest"
+      WHERE "userId" = ${userId}
+      GROUP BY "status"
+    `);
 
-    // Statistiques
+    const countOf = (status: string) =>
+      Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
     const stats = {
-      total: applications.length,
-      pending: applications.filter(
-        (a: { status: string }) => a.status === "PENDING",
-      ).length,
-      inReview: applications.filter(
-        (a: { status: string }) => a.status === "REVIEWING",
-      ).length,
-      accepted: applications.filter(
-        (a: { status: string }) => a.status === "ACCEPTED",
-      ).length,
-      rejected: applications.filter(
-        (a: { status: string }) => a.status === "REJECTED",
-      ).length,
+      total: statusCounts.reduce((sum, row) => sum + Number(row.count), 0),
+      pending: countOf("PENDING"),
+      inReview: countOf("REVIEWING"),
+      accepted: countOf("ACCEPTED"),
+      rejected: countOf("REJECTED"),
     };
 
-    return NextResponse.json({
-      applications,
-      stats,
-    });
+    return NextResponse.json(
+      {
+        applications,
+        stats,
+        nextCursor:
+          applications.length === limit
+            ? applications[applications.length - 1].id
+            : null,
+      },
+      { headers: privateNoStoreHeaders() },
+    );
   } catch (error: unknown) {
     console.error("Erreur stages user:", error);
     return NextResponse.json(
       {
         error: "Erreur lors de la récupération des candidatures",
       },
-      { status: 500 },
+      { status: 500, headers: privateNoStoreHeaders() },
     );
   }
 }
@@ -80,7 +113,7 @@ export async function POST(request: Request) {
     if (!userSession) {
       return NextResponse.json(
         { error: "Non autorisé - Connexion requise" },
-        { status: 401 },
+        { status: 401, headers: privateNoStoreHeaders() },
       );
     }
 
