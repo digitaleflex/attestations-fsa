@@ -42,10 +42,14 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
   return page.evaluate(() => {
     const offenders: Offender[] = [];
     const seen = new WeakSet<Element>();
-    for (const el of document.querySelectorAll("main *")) {
+    for (const el of document.querySelectorAll("main *:not(.sr-only)")) {
       if (seen.has(el)) continue;
       seen.add(el);
       const html = el as HTMLElement;
+      // Les lecteurs d'écran seuls (1 px), les contenus repliés et les
+      // éléments masqués ne provoquent aucun débordement visible.
+      if (html.closest(".sr-only")) continue;
+      if (html.clientWidth <= 1) continue;
       if (html.scrollWidth > html.clientWidth + 1) {
         const tag = el.tagName.toLowerCase();
         const id = html.id ? `#${html.id}` : "";
