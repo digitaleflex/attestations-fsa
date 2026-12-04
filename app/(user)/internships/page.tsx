@@ -40,6 +40,7 @@ export default function UserInternshipsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [formData, setFormData] = useState({
     university: "",
     level: "",
@@ -159,59 +160,71 @@ export default function UserInternshipsPage() {
   return (
     <div className="space-y-8">
         {pageTitle}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Total</p>
             <p className="text-2xl font-bold text-app-ink">{data?.stats?.total || 0}</p>
           </Card>
-          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-warning">
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">En attente</p>
             <p className="text-2xl font-bold text-app-warning">{data?.stats?.pending || 0}</p>
           </Card>
-          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-brand">
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">En revue</p>
             <p className="text-2xl font-bold text-brand">{data?.stats?.inReview || 0}</p>
           </Card>
-          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-success">
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Acceptés</p>
             <p className="text-2xl font-bold text-app-success">{data?.stats?.accepted || 0}</p>
           </Card>
-          <Card className="p-4 bg-app-surface shadow-none border border-app-line border-l-4 border-l-app-error">
+          <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Refusés</p>
             <p className="text-2xl font-bold text-app-error">{data?.stats?.rejected || 0}</p>
           </Card>
         </div>
 
         <Card className="p-4 bg-app-surface shadow-none border border-app-line">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-app-muted" aria-hidden="true" />
-              <span className="text-sm font-semibold text-app-ink">Filtrer par statut</span>
+          <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Filter className="h-4 w-4 shrink-0 text-app-muted" aria-hidden="true" />
+                <span className="truncate text-sm font-semibold text-app-ink">Filtrer par statut</span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+                aria-controls="filtres-stage"
+                className="min-h-11 shrink-0"
+              >
+                {filtersOpen ? "Masquer" : "Filtrer"}
+              </Button>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-11 w-full sm:w-40" aria-label="Filtrer les candidatures par statut">
-                <SelectValue placeholder="Tous" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous</SelectItem>
-                <SelectItem value="PENDING">En attente</SelectItem>
-                <SelectItem value="REVIEWING">En revue</SelectItem>
-                <SelectItem value="ACCEPTED">Accepté</SelectItem>
-                <SelectItem value="REJECTED">Refusé</SelectItem>
-              </SelectContent>
-            </Select>
-
+            <div id="filtres-stage" hidden={!filtersOpen} className="border-t border-app-line pt-3">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-11 w-full sm:max-w-xs" aria-label="Filtrer les candidatures par statut">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  <SelectItem value="PENDING">En attente</SelectItem>
+                  <SelectItem value="REVIEWING">En revue</SelectItem>
+                  <SelectItem value="ACCEPTED">Accepté</SelectItem>
+                  <SelectItem value="REJECTED">Refusé</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="w-full gap-2 bg-brand shadow-md transition-all hover:bg-brand-dark sm:w-auto">
-                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                  Nouvelle demande
+                <Button className="min-h-11 w-full gap-2 bg-brand shadow-none transition-colors hover:bg-brand-dark sm:w-auto sm:self-start">
+                  <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Déposer une candidature
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[550px]">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-bold text-app-ink">Postuler pour un stage</DialogTitle>
+                  <DialogTitle className="text-xl font-bold text-app-ink sm:text-2xl">Déposer une candidature</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-5 py-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -267,7 +280,7 @@ export default function UserInternshipsPage() {
                   <DialogFooter>
                     <Button
                       type="submit"
-                      className="w-full bg-brand hover:bg-brand-dark"
+                      className="min-h-11 w-full bg-brand hover:bg-brand-dark"
                       disabled={submitMutation.isPending}
                     >
                       {submitMutation.isPending ? "Envoi..." : "Soumettre ma candidature"}
@@ -276,7 +289,6 @@ export default function UserInternshipsPage() {
                 </form>
               </DialogContent>
             </Dialog>
-            </div>
           </div>
         </Card>
 
@@ -284,19 +296,19 @@ export default function UserInternshipsPage() {
           statusFilter === "all" ? (
             <CandidateEmptyState
               icon={
-                <Briefcase className="h-8 w-8 text-slate-500" aria-hidden="true" />
+                <Briefcase className="h-8 w-8 text-app-muted" aria-hidden="true" />
               }
               title="Aucune candidature envoyée"
               description="Vos candidatures de stage apparaîtront ici avec leur statut : en attente, en revue, acceptée ou refusée."
               primaryAction={{
-                label: "Postuler pour un stage",
+                label: "Déposer une candidature",
                 onClick: () => setIsDialogOpen(true),
               }}
             />
           ) : (
             <CandidateEmptyState
               icon={
-                <Filter className="h-8 w-8 text-slate-500" aria-hidden="true" />
+                <Filter className="h-8 w-8 text-app-muted" aria-hidden="true" />
               }
               title="Aucune candidature avec ce statut"
               description={`Le filtre « ${getStatusLabel(statusFilter)} » ne correspond à aucune de vos candidatures.`}
@@ -307,28 +319,30 @@ export default function UserInternshipsPage() {
             />
           )
         ) : (
-          <div className="grid grid-cols-1 gap-4">
+          <ul className="grid grid-cols-1 gap-3 sm:gap-4">
             {filteredApplications.map((app: any) => (
-              <Card key={app.id} className="p-6 bg-app-surface shadow-none border border-app-line rounded-xl">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-amber-500">
-                      <Briefcase className="w-6 h-6 text-white" />
+              <li key={app.id}>
+              <Card className="p-4 bg-app-surface shadow-none border border-app-line rounded-xl sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-app-line bg-app-bg">
+                      <Briefcase className="h-5 w-5 text-brand" aria-hidden="true" />
                     </div>
-                    <div>
-                      <h3 className="font-bold text-app-ink">{app.position}</h3>
-                      <p className="text-sm text-app-muted">
+                    <div className="min-w-0">
+                      <h3 className="break-words font-bold text-app-ink">{app.position}</h3>
+                      <p className="mt-0.5 text-sm text-app-muted">
                         Soumise le {new Date(app.createdAt).toLocaleDateString("fr-FR", { timeZone: "Africa/Porto-Novo", day: "2-digit", month: "long", year: "numeric" })}
                       </p>
                     </div>
                   </div>
-                  <Badge className={getStatusBadgeColor(app.status)}>
+                  <Badge className={`w-fit shrink-0 ${getStatusBadgeColor(app.status)}`}>
                     {getStatusLabel(app.status)}
                   </Badge>
                 </div>
               </Card>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
     </div>
   );
