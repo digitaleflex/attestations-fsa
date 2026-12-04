@@ -10,8 +10,10 @@ const db = vi.hoisted(() => ({
   partFindMany: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/prisma", () => {
+  // #474 — la persistance passe par une transaction Prisma ; le mock doit
+  // offrir $transaction pour reproduire l'écriture atomique session + audit.
+  const prismaMock: any = {
     exam: { findUnique: db.examFindUnique },
     examEnrollment: { findUnique: db.enrollmentFindUnique },
     user: { findUnique: db.userFindUnique },
@@ -23,8 +25,12 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: db.partFindFirst,
       findMany: db.partFindMany,
     },
-  },
-}));
+  };
+  prismaMock.$transaction = vi.fn(async (fn: (tx: any) => unknown) =>
+    fn(prismaMock),
+  );
+  return { prisma: prismaMock };
+});
 
 const deps = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -163,7 +169,11 @@ describe("#480 — soumission OPEN sans notation automatique", () => {
     expect(update.data.gradedAt).toBeNull();
     expect(update.data.scorePart1).toBe(0);
     expect(update.data.answers[OPEN_Q]).toBe(answer);
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
     expect(deps.createAuditLog.mock.calls[0][0].newValue).toMatchObject({
       gradingMode: "MANUAL",
       manualReview: true,
@@ -291,7 +301,7 @@ describe("#480 — soumission OPEN sans notation automatique", () => {
 });
 
 describe("#480 — verrouillage après soumission et idempotence", () => {
-  it("409 ALREADY_SUBMITTED sur un retry : aucun nouvel effet métier", async () => {
+  it("retry après soumission : rejeu idempotent 200, aucun nouvel effet métier (#474)", async () => {
     db.sessionFindFirst.mockResolvedValue({
       ...inProgressSession(),
       status: "PENDING_REVIEW",
@@ -300,8 +310,9 @@ describe("#480 — verrouillage après soumission et idempotence", () => {
 
     const res = await callSubmit({ answers: { [OPEN_Q]: "réponse" } });
 
-    expect(res.status).toBe(409);
-    expect((await res.json()).code).toBe("ALREADY_SUBMITTED");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Submission-Replayed")).toBe("true");
+    expect((await res.json()).replayed).toBe(true);
     expect(db.sessionUpdateMany).not.toHaveBeenCalled();
     expect(deps.deleteDraft).not.toHaveBeenCalled();
     expect(deps.createAuditLog).not.toHaveBeenCalled();
@@ -334,10 +345,16 @@ describe("#480 — verrouillage après soumission et idempotence", () => {
     );
 
     const second = await callSubmit({ answers: { [OPEN_Q]: "modification" } });
-    expect(second.status).toBe(409);
-    expect((await second.json()).code).toBe("ALREADY_SUBMITTED");
+    // #474 — la copie verrouillée est récupérée (200 + `replayed`) sans
+    // réécriture : le candidat ne peut pas modifier sa copie.
+    expect(second.status).toBe(200);
+    expect((await second.json()).replayed).toBe(true);
     expect(db.sessionUpdateMany).toHaveBeenCalledTimes(1);
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
     expect(deps.deleteDraft).toHaveBeenCalledTimes(1);
   });
 

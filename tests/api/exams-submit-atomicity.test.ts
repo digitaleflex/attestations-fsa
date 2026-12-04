@@ -221,7 +221,11 @@ describe("#474 — pannes de soumission", () => {
     expect(secondBody.finalScore).toBe(firstBody.finalScore);
 
     expect(db.sessionUpdateMany).toHaveBeenCalledTimes(1);
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
     expect(deps.issueExamAttestation).toHaveBeenCalledTimes(1);
     expect(deps.deleteDraft).toHaveBeenCalledTimes(1);
   });

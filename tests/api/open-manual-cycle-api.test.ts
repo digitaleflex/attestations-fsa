@@ -55,8 +55,9 @@ const ctx = vi.hoisted(() => ({
   saveDraftFailure: false,
 }));
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/prisma", () => {
+  // #474 — la soumission est atomique : le mock doit exposer $transaction.
+  const prismaMock: any = {
     exam: {
       findUnique: ctx.examFindUnique,
       create: ctx.examCreate,
@@ -74,8 +75,12 @@ vi.mock("@/lib/prisma", () => ({
     },
     user: { findUnique: ctx.userFindUnique },
     attestation: { findFirst: ctx.attestationFindFirst },
-  },
-}));
+  };
+  prismaMock.$transaction = vi.fn(async (fn: (tx: any) => unknown) =>
+    fn(prismaMock),
+  );
+  return { prisma: prismaMock };
+});
 
 vi.mock("@/lib/auth", () => ({
   getCurrentUser: ctx.getCurrentUser,
@@ -621,12 +626,20 @@ describe("#482 — consultation admin, correction manuelle et publication", () =
     expect(first.status).toBe(201);
     const answerSnapshot = JSON.stringify(ctx.state.session.answers);
     const updateCount = ctx.sessionUpdateMany.mock.calls.length;
-    const auditCount = ctx.createAuditLog.mock.calls.length;
+    // #476 ajoute une entrée ATTESTATION_ISSUE_STATE : seuls les audits
+    // EXAM_SUBMITTED doivent rester inchangés lors d'un rejeu.
+    const submittedAudits = () =>
+      ctx.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ).length;
+    const auditCount = submittedAudits();
 
     const second = await submitCopy();
-    expect(second.status).toBe(409);
+    // #474 — rejeu idempotent (200 + `replayed`) sans nouvel effet métier.
+    expect(second.status).toBe(200);
+    expect((await second.json()).replayed).toBe(true);
     expect(ctx.sessionUpdateMany).toHaveBeenCalledTimes(updateCount);
-    expect(ctx.createAuditLog).toHaveBeenCalledTimes(auditCount);
+    expect(submittedAudits()).toBe(auditCount);
     expect(JSON.stringify(ctx.state.session.answers)).toBe(answerSnapshot);
     expect(ctx.state.drafts.size).toBe(0);
   });

@@ -227,27 +227,38 @@ export async function handleSubmissionIssue({
         reason: classification.reason,
       }),
     );
-    await createNotification({
-      userId,
-      type: "GENERAL",
-      title: "Attestation en attente",
-      message:
-        "Votre réussite est enregistrée. Votre attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.",
-      link: "/attestations",
-      metadata: {
+    // #474 — les notifications sont post-commit : leur panne ne doit jamais
+    // faire échouer une soumission déjà enregistrée, ni masquer l'état
+    // PENDING_RETRY dans la réponse au candidat.
+    try {
+      await createNotification({
+        userId,
+        type: "GENERAL",
+        title: "Attestation en attente",
+        message:
+          "Votre réussite est enregistrée. Votre attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.",
+        link: "/attestations",
+        metadata: {
+          sessionId,
+          state: classification.state,
+          reason: classification.reason,
+        },
+      });
+      await notifyAllAdmins({
+        type: "GENERAL",
+        title: "Émission d'attestation en échec",
+        message: `L'émission de l'attestation a échoué pour une session réussie (${sessionId}).`,
+        link: "/admin/attestations",
+        // Contrat historique conservé : reason est le code grossier.
+        metadata: { sessionId, reason: classification.legacyReason },
+      });
+    } catch (error: unknown) {
+      console.error("[ATTESTATION_NOTIFICATION_PENDING]", {
         sessionId,
-        state: classification.state,
         reason: classification.reason,
-      },
-    });
-    await notifyAllAdmins({
-      type: "GENERAL",
-      title: "Émission d'attestation en échec",
-      message: `L'émission de l'attestation a échoué pour une session réussie (${sessionId}).`,
-      link: "/admin/attestations",
-      // Contrat historique conservé : reason est le code grossier.
-      metadata: { sessionId, reason: classification.legacyReason },
-    });
+        error: String(error),
+      });
+    }
   }
 
   return classification;

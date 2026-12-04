@@ -338,7 +338,11 @@ describe("POST /api/exams/[id]/submit", () => {
         }),
       }),
     );
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
     expect(deps.issueExamAttestation).toHaveBeenCalledWith("session-1");
   });
 
@@ -673,7 +677,11 @@ describe("POST /api/exams/[id]/submit", () => {
     const statuses = [first.status, second.status].sort();
     expect(statuses).toEqual([201, 409]);
     expect(deps.issueExamAttestation).toHaveBeenCalledTimes(1);
-    expect(deps.createAuditLog).toHaveBeenCalledTimes(1);
+    expect(
+      deps.createAuditLog.mock.calls.filter(
+        (call: any[]) => call[0]?.action === "EXAM_SUBMITTED",
+      ),
+    ).toHaveLength(1);
   });
 
   it("écrit le snapshot de barème sous une garde conditionnelle (statut + submittedAt)", async () => {
