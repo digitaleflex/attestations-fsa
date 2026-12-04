@@ -27,6 +27,8 @@ const prismaMock = vi.hoisted(() => ({
     update: vi.fn(async () => ({ id: "formation-1" })),
   },
   $disconnect: vi.fn(async () => undefined),
+  // #492 — le seed attribue un code FSA idempotent via $executeRaw.
+  $executeRaw: vi.fn(async () => 1),
 }));
 
 vi.mock("@prisma/client", () => ({
@@ -35,6 +37,7 @@ vi.mock("@prisma/client", () => ({
     account = prismaMock.account;
     formation = prismaMock.formation;
     $disconnect = prismaMock.$disconnect;
+    $executeRaw = prismaMock.$executeRaw;
   },
 }));
 

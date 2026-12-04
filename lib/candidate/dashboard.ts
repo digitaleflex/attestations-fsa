@@ -130,6 +130,8 @@ export interface JourneyStep {
 export interface JourneyInput {
   hasAccount: boolean;
   fsaCode: boolean;
+  /** E-mail vérifié : distingue l'attente de vérification d'un échec d'attribution. */
+  emailVerified?: boolean | null;
   exams: readonly JourneyExamSignal[];
   past: readonly JourneyExamSignal[];
   attestations: readonly JourneyAttestationSignal[];
@@ -250,10 +252,23 @@ export function buildJourney(input: JourneyInput): JourneyStep[] {
 
   return [
     step("signup", "Inscription", input.hasAccount ? "done" : "pending"),
+    // Code absent + compte existant : jamais « Disponible ». L'étape reste
+    // visible et bloquante avec la prochaine étape explicite (#492) : sans
+    // e-mail vérifié le code ne peut pas encore exister, sinon l'attribution
+    // a échoué ou est en cours (le rattrapage passe par le backfill).
     step(
       "code",
       "Code FSA",
-      input.fsaCode ? "done" : input.hasAccount ? "available" : "pending",
+      input.fsaCode
+        ? "done"
+        : !input.hasAccount
+          ? "pending"
+          : "blocked",
+      input.fsaCode || !input.hasAccount
+        ? {}
+        : input.emailVerified === false
+          ? { hint: "Vérifiez votre e-mail" }
+          : { hint: "Attribution en cours" },
     ),
     step(
       "exam",

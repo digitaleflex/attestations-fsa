@@ -184,7 +184,21 @@ describe("buildJourney — parcours alimenté par les données", () => {
   it("une session en cours rend l'étape Examen en cours, pas terminée", () => {
     const steps = buildJourney({ ...base, fsaCode: false, exams: [{ status: "IN_PROGRESS" }], nextExamAction: "resume" });
     expect(steps.find((s) => s.id === "exam")).toMatchObject({ state: "current", hint: "En cours" });
-    expect(steps.find((s) => s.id === "code")?.state).toBe("available");
+    // Code absent : bloqué et explicite, jamais « Disponible » (#492).
+    expect(steps.find((s) => s.id === "code")).toMatchObject({ state: "blocked", hint: "Attribution en cours" });
+  });
+
+  it("le code présent marque l'étape terminée, l'absence de compte la laisse en attente", () => {
+    expect(buildJourney({ ...base, fsaCode: true }).find((s) => s.id === "code")).toMatchObject({ state: "done" });
+    expect(
+      buildJourney({ ...base, hasAccount: false, fsaCode: false }).find((s) => s.id === "code"),
+    ).toMatchObject({ state: "pending" });
+  });
+
+  it("sans e-mail vérifié, l'étape code demande la vérification", () => {
+    expect(
+      buildJourney({ ...base, fsaCode: false, emailVerified: false }).find((s) => s.id === "code"),
+    ).toMatchObject({ state: "blocked", hint: "Vérifiez votre e-mail" });
   });
 
   it("un examen ouvert est disponible, une session annoncée reste en attente", () => {

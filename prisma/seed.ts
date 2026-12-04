@@ -3,6 +3,34 @@ import { hashPassword } from 'better-auth/crypto';
 
 const prisma = new PrismaClient();
 
+/**
+ * Code FSA du candidat seedé (#492).
+ *
+ * Le seed crée l'utilisateur en SQL direct et contourne donc les hooks
+ * Better Auth (`onEmailVerified`) qui attribuent le code en production.
+ * Sans réparation, le candidat seedé n'a aucun code et chaque run E2E
+ * testerait le cas « non attribué » au lieu du parcours nominal.
+ * Idempotent : ne remplace jamais un code existant (même contrat
+ * qu'`ensureUserFsaCode` en production).
+ */
+async function ensureSeedFsaCode(
+  client: Pick<PrismaClient, '$executeRaw'>,
+  userId: string,
+): Promise<void> {
+  await client.$executeRaw`
+    WITH seq AS (SELECT nextval('user_fsa_code_seq') AS n)
+    UPDATE "User" SET "fsaCode" = (
+      SELECT 'FSA-'
+        || (EXTRACT(YEAR FROM now())::int)::text
+        || '-M' || LPAD((EXTRACT(MONTH FROM now())::int)::text, 2, '0')
+        || '-' || LPAD((s.n % 100000)::text, 5, '0')
+        || '-' || substr(md5(random()::text), 1, 5)
+      FROM seq s
+    )
+    WHERE id = ${userId} AND "fsaCode" IS NULL`;
+}
+
+
 export type CredentialAccountClient = Pick<PrismaClient, 'account'>;
 
 /**
@@ -153,6 +181,8 @@ async function main() {
       passwordHash: hashedPassword,
     });
 
+    await ensureSeedFsaCode(prisma, candidate.id);
+
     console.log('✅ Compte candidat de test créé avec succès (Better Auth Ready)');
     console.log('📧 Email: candidat@example.com');
     // #385 — Le mot de passe n'est jamais journalisé.
@@ -164,6 +194,8 @@ async function main() {
       userId: userExists.id,
       passwordHash: hashedPassword,
     });
+
+    await ensureSeedFsaCode(prisma, userExists.id);
 
     if (accountState === 'exists') {
       console.log('ℹ️ Un compte candidat de test existe déjà (Account credential présent)');
