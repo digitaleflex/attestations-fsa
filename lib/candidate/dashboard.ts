@@ -2,6 +2,8 @@
  * Logique PURE du tableau de bord candidat : ce qui doit apparaître en premier
  * et dans quel ordre. Aucun accès réseau ni React.
  */
+import { isCorrected } from "@/lib/exams/scoring";
+import { attestationStatusLabel, examSessionStatusLabel } from "@/lib/candidate/status-labels";
 
 export type ExamStatus =
   | "AVAILABLE"
@@ -73,48 +75,163 @@ export function noteOn20(finalScore: number | null | undefined): number | null {
 }
 
 /**
- * Parcours candidat. Les états sont ceux du domaine : terminé (preuve en base),
- * en cours (session/soumission en cours), disponible (action possible maintenant),
- * bloqué (condition métier non remplie) et en attente. Aucun état n'est inventé
- * et aucune étape n'est marquée terminée sans donnée qui la prouve.
+ * Transitions métier du parcours candidat — une seule direction :
+ * Examen → Résultat → Attestation. Les statuts ci-dessous sont les statuts
+ * réels des sessions/attestations ; les alias renvoyés par l'API
+ * (`PENDING_REVIEW` → `SUBMITTED`, `GRADED` → `COMPLETED`) sont acceptés aussi.
+ *
+ * - Examen     : terminé dès qu'une copie a été soumise ; en cours si une
+ *               session est ouverte ; disponible si une épreuve est ouverte ;
+ *               en attente sinon (session annoncée, PENDING/EXPIRED/ARCHIVED).
+ * - Résultat   : terminé uniquement si une session est corrigée (GRADED /
+ *               COMPLETED) ET publiée (`resultsHidden !== true`). Une copie en
+ *               correction est « en cours », jamais terminée.
+ * - Attestation: terminée uniquement si un document est délivré (VALIDATED /
+ *               CLAIMED) ET disponible (`isLocked !== true`). PENDING est
+ *               « en cours », REJECTED/REVOKED sont « refusée », et une
+ *               identité non vérifiée bloque l'étape tant qu'aucun document
+ *               n'est disponible.
+ *
+ * Priorité pour Attestation : disponible > refusée > en cours > bloquée > en
+ * attente, pour qu'un refus réel ne soit jamais masqué par une condition
+ * d'éligibilité non remplie.
  */
-export type JourneyState = "done" | "current" | "available" | "blocked" | "pending";
+export type JourneyState =
+  | "done"
+  | "current"
+  | "available"
+  | "blocked"
+  | "rejected"
+  | "pending";
+
+/** Signal d'examen : statut réel ou alias d'affichage, et visibilité des notes. */
+export interface JourneyExamSignal {
+  status: string;
+  resultsHidden?: boolean;
+}
+
+/** Signal d'attestation : statut métier et verrou de délibération. */
+export interface JourneyAttestationSignal {
+  status: string;
+  isLocked?: boolean;
+}
 
 export interface JourneyStep {
   id: "signup" | "code" | "exam" | "result" | "attestation";
   label: string;
   state: JourneyState;
   hint?: string;
+  /** Statut métier à l'origine du libellé canonique affiché par le stepper. */
+  status?: string;
+  /** Document verrouillé : le libellé canonique est lu avec `locked: true`. */
+  locked?: boolean;
 }
 
 export interface JourneyInput {
   hasAccount: boolean;
   fsaCode: boolean;
-  exams: readonly { status: string }[];
-  past: readonly { status: string }[];
-  attestations: readonly { status: string }[];
+  exams: readonly JourneyExamSignal[];
+  past: readonly JourneyExamSignal[];
+  attestations: readonly JourneyAttestationSignal[];
   identityVerified: boolean;
   nextExamAction: "start" | "resume" | null;
   hasScheduled: boolean;
 }
 
+/** Statuts de session prouvant qu'une épreuve a été passée. */
+const SUBMITTED_STATUSES = ["SUBMITTED", "PENDING_REVIEW", "GRADED", "COMPLETED"] as const;
+/** Statuts de session en attente de correction. */
+const AWAITING_CORRECTION_STATUSES = ["SUBMITTED", "PENDING_REVIEW"] as const;
+/** Statuts d'une attestation délivrée — encore conditionnée à `isLocked`. */
+export const DELIVERED_ATTESTATION_STATUSES = ["VALIDATED", "CLAIMED"] as const;
+/** Statuts d'une attestation refusée ou retirée. */
+export const REFUSED_ATTESTATION_STATUSES = ["REJECTED", "REVOKED"] as const;
+
+const hasStatus = (status: string | undefined, allowed: readonly string[]): boolean =>
+  typeof status === "string" && allowed.includes(status);
+
+/** Une copie soumise prouve que l'étape Examen est franchie. */
+export function examSubmitted(exams: readonly JourneyExamSignal[]): boolean {
+  return exams.some((e) => hasStatus(e.status, SUBMITTED_STATUSES));
+}
+
+/** Une copie soumise est en attente de correction. */
+export function examAwaitingCorrection(exams: readonly JourneyExamSignal[]): boolean {
+  return exams.some((e) => hasStatus(e.status, AWAITING_CORRECTION_STATUSES));
+}
+
+/**
+ * Résultat effectivement corrigé ET publié : ni `PENDING_REVIEW`/`SUBMITTED`,
+ * ni un résultat corrigé dont les notes restent masquées au candidat.
+ */
+export function resultPublished(exams: readonly JourneyExamSignal[]): boolean {
+  return exams.some((e) => e.resultsHidden !== true && isCorrected(e.status));
+}
+
+/** Attestation délivrée ET disponible (non verrouillée). */
+export function attestationAvailable(
+  attestations: readonly JourneyAttestationSignal[],
+): boolean {
+  return attestations.some(
+    (a) => !a.isLocked && hasStatus(a.status, DELIVERED_ATTESTATION_STATUSES),
+  );
+}
+
+/** Première attestation refusée/révoquée, s'il y en a une. */
+export function refusedAttestation(
+  attestations: readonly JourneyAttestationSignal[],
+): JourneyAttestationSignal | undefined {
+  return attestations.find((a) => hasStatus(a.status, REFUSED_ATTESTATION_STATUSES));
+}
+
 export function buildJourney(input: JourneyInput): JourneyStep[] {
-  const examTaken = input.exams.some(
-    (e) => e.status === "COMPLETED" || e.status === "SUBMITTED",
+  // Les deux listes sont fusionnées : l'API fournit `past` (tronqué à 5) mais
+  // un appelant peut aussi passer les statuts bruts dans `exams`.
+  const sessions = [...input.exams, ...input.past];
+  const examTaken = examSubmitted(sessions);
+  const correcting = examAwaitingCorrection(sessions);
+  const resultDone = resultPublished(sessions);
+  const resultHidden = sessions.some(
+    (e) => e.resultsHidden === true && isCorrected(e.status),
   );
-  const resultDone = input.past.some((e) => e.status === "COMPLETED");
-  const resultPending = input.past.some((e) => e.status === "SUBMITTED");
-  const attestationDone = input.attestations.some(
-    (a) => a.status === "VALIDATED" || a.status === "CLAIMED",
+
+  const availableAttestation = attestationAvailable(input.attestations);
+  const refused = refusedAttestation(input.attestations);
+  const lockedAttestation = input.attestations.find(
+    (a) => a.isLocked && hasStatus(a.status, DELIVERED_ATTESTATION_STATUSES),
   );
-  const attestationPending = input.attestations.some((a) => a.status === "PENDING");
+  const pendingAttestation = input.attestations.find((a) => a.status === "PENDING");
 
   const step = (
     id: JourneyStep["id"],
     label: string,
     state: JourneyState,
-    hint?: string,
-  ): JourneyStep => (hint ? { id, label, state, hint } : { id, label, state });
+    extra: Partial<Pick<JourneyStep, "hint" | "status" | "locked">> = {},
+  ): JourneyStep => ({ id, label, state, ...extra });
+
+  const examState: JourneyState = examTaken
+    ? "done"
+    : input.nextExamAction === "resume"
+      ? "current"
+      : input.nextExamAction === "start"
+        ? "available"
+        : "pending";
+
+  const resultState: JourneyState = resultDone
+    ? "done"
+    : correcting
+      ? "current"
+      : "pending";
+
+  const attestationStepState: JourneyState = availableAttestation
+    ? "done"
+    : refused
+      ? "rejected"
+      : pendingAttestation || lockedAttestation
+        ? "current"
+        : input.identityVerified
+          ? "pending"
+          : "blocked";
 
   return [
     step("signup", "Inscription", input.hasAccount ? "done" : "pending"),
@@ -126,42 +243,53 @@ export function buildJourney(input: JourneyInput): JourneyStep[] {
     step(
       "exam",
       "Examen",
+      examState,
       examTaken
-        ? "done"
-        : input.nextExamAction === "resume"
-          ? "current"
-          : input.nextExamAction === "start"
-            ? "available"
-            : "pending",
-      !examTaken && input.nextExamAction === "resume"
-        ? "En cours"
-        : !examTaken && input.nextExamAction === "start"
-          ? "Ouvert"
-          : !examTaken && input.hasScheduled
-            ? "Session annoncée"
-            : undefined,
+        ? {}
+        : examState === "current"
+          ? { hint: examSessionStatusLabel("IN_PROGRESS").label, status: "IN_PROGRESS" }
+          : examState === "available"
+            ? { hint: "Ouvert" }
+            : input.hasScheduled
+              ? { hint: "Session annoncée" }
+              : {},
     ),
     step(
       "result",
       "Résultat",
-      resultDone ? "done" : resultPending ? "current" : "pending",
-      !resultDone && resultPending ? "En correction" : undefined,
+      resultState,
+      resultDone
+        ? {}
+        : correcting
+          ? {
+              // `SUBMITTED` est l'alias d'affichage de `PENDING_REVIEW` : la
+              // table des libellés ne connaît que le statut métier.
+              hint: examSessionStatusLabel("PENDING_REVIEW").label,
+              status: "PENDING_REVIEW",
+            }
+          : resultHidden
+            ? { hint: "En délibération" }
+            : {},
     ),
     step(
       "attestation",
       "Attestation",
-      attestationDone
-        ? "done"
-        : attestationPending
-          ? "current"
-          : !input.identityVerified
-            ? "blocked"
-            : "pending",
-      !attestationDone && !attestationPending && !input.identityVerified
-        ? "Identité à vérifier"
-        : !attestationDone && attestationPending
-          ? "En validation"
-          : undefined,
+      attestationStepState,
+      availableAttestation
+        ? {}
+        : refused
+          ? { hint: attestationStatusLabel(refused.status).label, status: refused.status }
+          : lockedAttestation
+            ? {
+                hint: attestationStatusLabel("VALIDATED", { locked: true }).label,
+                status: lockedAttestation.status,
+                locked: true,
+              }
+            : pendingAttestation
+              ? { hint: attestationStatusLabel("PENDING").label, status: "PENDING" }
+              : input.identityVerified
+                ? {}
+                : { hint: "Identité à vérifier" },
     ),
   ];
 }

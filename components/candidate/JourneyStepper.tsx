@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Lock } from "lucide-react";
+import { CheckCircle2, Lock, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { JourneyState, JourneyStep } from "@/lib/candidate/dashboard";
 import {
@@ -25,6 +25,10 @@ const STATE_STYLE: Record<JourneyState, { circle: string; label: string }> = {
     circle: "border-amber-600 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
     label: "text-amber-800 dark:text-amber-300",
   },
+  rejected: {
+    circle: "border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+    label: "text-rose-700 dark:text-rose-300",
+  },
   pending: {
     circle: "border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-400",
     label: "text-slate-600 dark:text-slate-400",
@@ -36,6 +40,7 @@ const STATE_NAME: Record<JourneyState, string> = {
   current: "en cours",
   available: "disponible",
   blocked: "bloquée",
+  rejected: "refusée",
   pending: "en attente",
 };
 
@@ -47,16 +52,23 @@ const GLOSSARY_LABEL: Partial<Record<JourneyStep["id"], string>> = {
 };
 
 /**
- * Les états affichés sous une étape sont ceux de la table partagée ; les
- * indications qui ne sont pas des statuts (« Ouvert », « Session annoncée »)
- * restent telles quelles.
+ * Les états affichés sous une étape sont ceux de la table partagée, lus depuis
+ * le statut métier fourni par `buildJourney` : une attestation verrouillée est
+ * en délibération (pas « en validation ») et un document refusé porte son vrai
+ * libellé. Les indications qui ne sont pas des statuts (« Ouvert », « Session
+ * annoncée », « Identité à vérifier ») restent telles quelles.
  */
 function statusHint(step: JourneyStep): string | undefined {
-  if (!step.hint) return undefined;
-  if (step.state === "current") {
-    if (step.id === "exam") return examSessionStatusLabel("IN_PROGRESS").label;
-    if (step.id === "result") return examSessionStatusLabel("PENDING_REVIEW").label;
-    if (step.id === "attestation") return attestationStatusLabel("PENDING").label;
+  if (step.state === "current" || step.state === "rejected") {
+    if (step.id === "exam" || step.id === "result") {
+      if (step.status) {
+        const label = examSessionStatusLabel(step.status);
+        if (label.label !== "Statut inconnu") return label.label;
+      }
+    } else if (step.id === "attestation" && step.status) {
+      const label = attestationStatusLabel(step.status, { locked: step.locked });
+      if (label.label !== "Statut inconnu") return label.label;
+    }
   }
   return step.hint;
 }
@@ -92,6 +104,7 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
               key={step.id}
               className="flex min-w-0 flex-col items-center gap-1.5 text-center"
               aria-label={`${label} : ${STATE_NAME[step.state]}`}
+              data-state={step.state}
             >
               <span
                 className={cn(
@@ -104,6 +117,8 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 ) : step.state === "blocked" ? (
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : step.state === "rejected" ? (
+                  <XCircle className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <span aria-hidden="true">{i + 1}</span>
                 )}
