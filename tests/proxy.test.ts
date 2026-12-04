@@ -37,6 +37,25 @@ function makeRequest(
   });
 }
 
+describe("proxy - contrôle d'origine des mutations (#11)", () => {
+  const mutation = (origin?: string) =>
+    new NextRequest("http://localhost:3000/api/user/fsa-code/reveal", {
+      method: "POST",
+      headers: origin ? { origin } : {},
+    });
+
+  it("refuse une mutation dont l'Origin est hostile", async () => {
+    const res = await proxy(mutation("https://evil.example"));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("Origine non autorisée");
+  });
+
+  it("laisse passer une mutation sans Origin (client non-navigateur)", async () => {
+    const res = await proxy(mutation());
+    expect(res.status).not.toBe(403);
+  });
+});
+
 describe("isPlausibleSessionToken - garde-fou sans DB", () => {
   it("rejette les valeurs absentes, vides ou manifestement fausses", () => {
     expect(isPlausibleSessionToken(null)).toBe(false);
