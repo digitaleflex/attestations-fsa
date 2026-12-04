@@ -52,6 +52,8 @@ export function isCorrectableStatus(
 export type PartGradingMode = "AUTO" | "MANUAL";
 
 export interface GradingPartConfig {
+  /** Identifiant optionnel : utile aux appels qui raisonnent par partie. */
+  id?: string;
   type?: string | null;
 }
 

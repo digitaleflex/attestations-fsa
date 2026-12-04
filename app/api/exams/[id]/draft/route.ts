@@ -241,6 +241,8 @@ export async function POST(
         {
           error: 'Brouillon non sauvegardé',
           code: 'DRAFT_STORAGE_UNAVAILABLE',
+          // Contrat conservé pour les clients qui lisent `saved` (#482).
+          saved: false,
         },
         { status: 503 },
       );
