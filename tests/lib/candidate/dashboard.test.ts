@@ -8,6 +8,7 @@ import {
   examAwaitingCorrection,
   examSubmitted,
   isTabActive,
+  journeyProgress,
   noteOn20,
   pastExams,
   pickNextExam,
@@ -350,6 +351,26 @@ describe("transitions métier Examen → Résultat → Attestation", () => {
       "code",
       "exam",
     ]);
+  });
+});
+
+describe("journeyProgress — fil du parcours", () => {
+  const ids = ["signup", "code", "exam", "result", "attestation"] as const;
+  const states = (...values: ("done" | "current" | "available" | "blocked" | "pending")[]) =>
+    values.map((state, i) => ({ id: ids[i], label: ids[i], state }));
+
+  it("trois étapes terminées remplissent deux segments sur quatre", () => {
+    expect(journeyProgress(states("done", "done", "done", "blocked", "pending"))).toBe(0.5);
+  });
+
+  it("aucune étape ou une seule terminée : fil vide", () => {
+    expect(journeyProgress(states("pending", "pending", "pending", "pending", "pending"))).toBe(0);
+    expect(journeyProgress(states("done", "current", "pending", "pending", "pending"))).toBe(0);
+  });
+
+  it("ne franchit jamais une étape non terminée", () => {
+    expect(journeyProgress(states("done", "pending", "done", "done", "done"))).toBe(0);
+    expect(journeyProgress(states("done", "done", "done", "done", "done"))).toBe(1);
   });
 });
 

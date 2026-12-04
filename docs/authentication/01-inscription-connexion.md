@@ -26,7 +26,7 @@ Système d'authentification unifié utilisant Better Auth avec support hybride p
 
 ### 4. Gestion de session
 
-- Session expire après 30 jours
+- Session expire après 14 jours (`SESSION_MAX_AGE_SECONDS` dans `lib/auth.ts`, depuis 2026-12-04)
 - Mise à jour automatique après 1 jour
 
 ### 5. Origins信任s (Trusted Origins)

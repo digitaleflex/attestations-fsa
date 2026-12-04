@@ -27,27 +27,27 @@ const html = (steps: JourneyStep[]) =>
 describe("états visuels du stepper candidat", () => {
   it("une copie en correction annonce Résultat en cours, pas terminé", () => {
     const out = html(buildJourney({ ...base, past: [{ status: "SUBMITTED" }] }));
-    expect(out).toContain('aria-label="Résultat : en cours"');
+    expect(out).toContain('aria-label="Étape 4 : Résultat — En cours — En correction"');
     expect(out).toMatch(
-      /<li[^>]*aria-label="Résultat : en cours"[^>]*data-state="current"/,
+      /<li[^>]*aria-label="Étape 4 : Résultat — En cours — En correction"[^>]*data-state="current"/,
     );
     expect(out).toContain("En correction");
-    expect(out).not.toContain('aria-label="Résultat : terminée"');
+    expect(out).not.toContain('aria-label="Étape 4 : Résultat — Terminée"');
   });
 
   it("un résultat corrigé et publié marque Résultat terminé", () => {
     const out = html(buildJourney({ ...base, past: [{ status: "GRADED" }] }));
-    expect(out).toContain('aria-label="Résultat : terminée"');
-    expect(out).not.toContain('aria-label="Résultat : en cours"');
+    expect(out).toContain('aria-label="Étape 4 : Résultat — Terminée"');
+    expect(out).not.toContain('aria-label="Étape 4 : Résultat — En cours"');
   });
 
   it("un résultat corrigé mais non publié reste en attente", () => {
     const out = html(
       buildJourney({ ...base, past: [{ status: "GRADED", resultsHidden: true }] }),
     );
-    expect(out).toContain('aria-label="Résultat : en attente"');
+    expect(out).toContain('aria-label="Étape 4 : Résultat — En attente — En délibération"');
     expect(out).toContain("En délibération");
-    expect(out).not.toContain('aria-label="Résultat : terminée"');
+    expect(out).not.toContain('aria-label="Étape 4 : Résultat — Terminée"');
   });
 
   it("une attestation verrouillée affiche la délibération, pas « en validation »", () => {
@@ -59,21 +59,21 @@ describe("états visuels du stepper candidat", () => {
     );
     expect(out).toContain("Délibération en cours");
     expect(out).not.toContain("En validation");
-    expect(out).toContain('aria-label="Attestation : en cours"');
-    expect(out).not.toContain('aria-label="Attestation : terminée"');
+    expect(out).toContain('aria-label="Étape 5 : Attestation — En cours — Délibération en cours"');
+    expect(out).not.toContain('aria-label="Étape 5 : Attestation — Terminée"');
   });
 
   it("une attestation refusée est visuellement distincte d'une attente", () => {
     const out = html(
       buildJourney({ ...base, attestations: [{ status: "REVOKED" }] }),
     );
-    expect(out).toContain('aria-label="Attestation : refusée"');
+    expect(out).toContain('aria-label="Étape 5 : Attestation — Refusée — Révoquée"');
     expect(out).toMatch(
-      /<li[^>]*aria-label="Attestation : refusée"[^>]*data-state="rejected"/,
+      /<li[^>]*aria-label="Étape 5 : Attestation — Refusée — Révoquée"[^>]*data-state="rejected"/,
     );
     expect(out).toContain("border-rose-600");
     expect(out).toContain("Révoquée");
-    expect(out).not.toContain('aria-label="Attestation : en attente"');
+    expect(out).not.toContain('aria-label="Étape 5 : Attestation — En attente"');
   });
 
   it("le compteur de terminées suit les états dérivés des statuts", () => {

@@ -159,13 +159,15 @@ describe("issue #481 — consultation intégrale des réponses ouvertes", () => 
     expect(detailRoute).toContain(
       "Les corrigés type / consignes de notation ne sont renvoyés qu'ici",
     );
-    // Aucune route candidat n'expose les champs internes des questions.
+    // La route candidat lit les champs internes côté serveur (construction
+    // du corrigé), mais ne les expose qu'après publication explicite DE CETTE
+    // copie (`resultsPublishedAt`) — jamais sur le seul `showResults`.
     const resultsDetail = readFileSync(
       join(root, "app/api/user/results/[id]/route.ts"),
       "utf8",
     );
-    expect(resultsDetail).not.toContain("modelAnswer");
-    expect(resultsDetail).not.toContain("gradingNotes");
+    expect(resultsDetail).toContain("resultsPublishedForSession");
+    expect(resultsDetail).toContain("resultsPublishedAt != null");
   });
 
   it("identifie la partie 1 comme correction manuelle", () => {

@@ -156,6 +156,23 @@ describe("GET /api/admin/identity — file de revue", () => {
     expect(body.total).toBeDefined();
   });
 
+  it("file Non soumis : comptes PENDING sans date de dépôt", async () => {
+    db.userFindMany.mockResolvedValue([] as never);
+
+    const res = await callGet("NOT_SUBMITTED");
+    expect(res.status).toBe(200);
+    expect(db.userFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          identityStatus: "PENDING",
+          identitySubmittedAt: null,
+        }),
+      }),
+    );
+    const body = await res.json();
+    expect(body.total).toBeDefined();
+  });
+
   it("recherche par nom ou e-mail", async () => {
     db.userFindMany.mockResolvedValue([] as never);
 

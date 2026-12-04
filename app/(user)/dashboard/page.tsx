@@ -12,6 +12,7 @@ import { CandidateErrorState, CandidateLoading } from "@/components/CandidateSta
 import { JourneyStepper } from "@/components/candidate/JourneyStepper";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
+import { revealFsaCode } from "@/lib/candidate/fsa-code-client";
 import {
   buildJourney,
   buildTodo,
@@ -34,7 +35,9 @@ type Profile = {
   id?: string | null;
   name?: string | null;
   email?: string | null;
-  fsaCode?: string | null;
+  /** Le code complet reste côté serveur : l'API n'envoie que le masque. */
+  hasFsaCode?: boolean;
+  fsaCodeMasked?: string | null;
   birthDate?: string | null;
   birthPlace?: string | null;
   identityStatus?: string | null;
@@ -113,18 +116,45 @@ function Pill({ tone, children }: { tone: StatusTone | ResultTone; children: Rea
 export default function UserDashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [revealCode, setRevealCode] = useState(false);
+  const [revealedCode, setRevealedCode] = useState<string | null>(null);
+  const [revealingCode, setRevealingCode] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
 
-  const handleCopyCode = async () => {
-    if (!profile.fsaCode) return;
+  /** Le code complet n'arrive dans le navigateur qu'après une révélation explicite. */
+  const fetchFsaCode = async (): Promise<string> => {
+    if (revealedCode) return revealedCode;
+    setRevealingCode(true);
     try {
-      await navigator.clipboard.writeText(profile.fsaCode);
+      const code = await revealFsaCode();
+      setRevealedCode(code);
+      return code;
+    } finally {
+      setRevealingCode(false);
+    }
+  };
+
+  const handleToggleReveal = async () => {
+    if (revealedCode) {
+      setRevealedCode(null);
+      return;
+    }
+    try {
+      await fetchFsaCode();
+    } catch {
+      toast.error("Impossible d'afficher le code FSA. Réessayez.");
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!profile.hasFsaCode) return;
+    try {
+      const code = await fetchFsaCode();
+      await navigator.clipboard.writeText(code);
       setCodeCopied(true);
       toast.success("Code FSA copié");
       window.setTimeout(() => setCodeCopied(false), 2000);
     } catch {
-      toast.error("Impossible de copier le code. Sélectionnez-le manuellement.");
+      toast.error("Impossible de copier le code. Réessayez.");
     }
   };
 
@@ -167,6 +197,11 @@ export default function UserDashboardPage() {
     },
     staleTime: 60 * 1000,
   });
+
+  // Si le profil change (nouveau code), on ne garde pas l'ancien en mémoire.
+  useEffect(() => {
+    setRevealedCode(null);
+  }, [dashboardData?.profile?.fsaCodeMasked]);
 
   if (isLoading)
     return (
@@ -241,7 +276,7 @@ export default function UserDashboardPage() {
   // explicites (voir lib/candidate/dashboard.ts) aux statuts réels reçus.
   const journey = buildJourney({
     hasAccount: Boolean(profile.id),
-    fsaCode: Boolean(profile.fsaCode),
+    fsaCode: Boolean(profile.hasFsaCode),
     exams,
     past,
     attestations,
@@ -259,23 +294,26 @@ export default function UserDashboardPage() {
         <h1 className="text-2xl font-bold text-brand-ink">Tableau de bord</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           <span className="font-semibold text-slate-800">{profile.name || "Candidat"}</span>
-          {profile.fsaCode && (
+          {profile.hasFsaCode && (
             <>
               <span className="text-slate-600" aria-hidden="true">·</span>
               <span>Votre code FSA</span>
               <span className="inline-flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setRevealCode((v) => !v)}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm font-semibold text-slate-800 hover:border-brand/30 hover:bg-slate-50"
-                  aria-label={revealCode ? "Masquer le code FSA" : "Révéler le code FSA"}
+                  onClick={() => void handleToggleReveal()}
+                  disabled={revealingCode}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm font-semibold text-slate-800 hover:border-brand/30 hover:bg-slate-50 disabled:opacity-60"
+                  aria-label={revealedCode ? "Masquer le code FSA" : "Révéler le code FSA"}
+                  aria-busy={revealingCode}
                 >
-                  {revealCode ? profile.fsaCode : "•••••" + profile.fsaCode.slice(-5)}
+                  {revealedCode ?? profile.fsaCodeMasked ?? "•••••"}
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-brand/30 hover:bg-slate-50"
+                  disabled={revealingCode}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-brand/30 hover:bg-slate-50 disabled:opacity-60"
                   aria-label={codeCopied ? "Code FSA copié" : "Copier mon code FSA"}
                   title={codeCopied ? "Copié" : "Copier le code FSA"}
                 >
@@ -291,8 +329,19 @@ export default function UserDashboardPage() {
         </div>
       </header>
 
-      {/* 2. Progression du parcours FSA */}
-      <JourneyStepper steps={journey} />
+      {/* 2. Progression du parcours FSA — l'étape 2 peut révéler/masquer le
+          code FSA via le même endpoint audité que l'en-tête. */}
+      <JourneyStepper
+        steps={journey}
+        codeControl={{
+          masked: profile.fsaCodeMasked ?? null,
+          revealed: revealedCode,
+          loading: revealingCode,
+          copied: codeCopied,
+          onToggle: handleToggleReveal,
+          onCopy: handleCopyCode,
+        }}
+      />
 
       {profile.formation?.name && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-none dark:border-slate-800 dark:bg-slate-900">

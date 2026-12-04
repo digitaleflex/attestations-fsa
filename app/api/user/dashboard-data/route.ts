@@ -17,6 +17,7 @@ import {
   getCustomBaremeMaxScores,
   getAttestationShowResults,
 } from '@/lib/exams/dashboard-queries';
+import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
 
 /**
  * #475 — bornes explicites. L'historique et les examens publiés sont lus en
@@ -140,6 +141,7 @@ export async function GET(request: Request) {
           totalScore: true,
           finalScore: true,
           status: true,
+          resultsPublishedAt: true,
           submittedAt: true,
           exam: {
             select: {
@@ -193,6 +195,9 @@ export async function GET(request: Request) {
         take: AVAILABLE_EXAMS_LIMIT,
       }),
       // 5. Notifications
+      // #475 — la seconde lecture complète des sessions (avec `answers`) a
+      // été supprimée : `historySessions` porte déjà `resultsPublishedAt`
+      // et les champs nécessaires à la publication par copie.
       // Seules les notifications non lues alimentent la section « importantes ».
       prisma.notification.findMany({
         where: { userId, isRead: false },
@@ -315,7 +320,11 @@ export async function GET(request: Request) {
         : null;
       const passingScore = exam.passingScore ?? 65;
       // Même règle que /api/user/results : délibération en cours = notes masquées.
-      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
+      const gradesVisible = isGradesVisible(
+        sub.status,
+        exam.showResults,
+        sub.resultsPublishedAt,
+      );
 
       return {
         id: sub.examId,
@@ -386,10 +395,10 @@ export async function GET(request: Request) {
     // Seules les sessions corrigées comptent comme réussies/échouées.
     // Un examen `showResults=false` ne révèle ni note ni réussite : ses
     // sessions sont exclues des statistiques affichées au candidat.
-    // #475 : ces compteurs sont désormais calculés PAR LA BASE (une ligne
-    // transférée) avec exactement les mêmes règles que `resolveExamMax`,
-    // `computeFinalScore` et `isPassed` de lib/exams/scoring.ts, mais sur
-    // TOUT l'historique — l'historique affiché, lui, est borné à 100 sessions.
+    // #475 : ces compteurs sont calculés PAR LA BASE (une ligne transférée),
+    // sur TOUT l'historique — l'historique affiché est borné à 100 sessions.
+    // La règle SQL inclut désormais la publication par copie
+    // (`resultsPublishedAt`), conformément à `isGradesVisible`.
     const {
       totalExams: examsCompletedCount,
       examsPassed: examsPassedCount,
@@ -427,8 +436,16 @@ export async function GET(request: Request) {
     if (mockExamsPassedCount >= 1) badges.push({ id: 'first_mock', name: 'Entraînement Actif', icon: '🧠' });
     if (averageScore >= 90) badges.push({ id: 'excellence', name: 'Excellence', icon: '⭐' });
 
+    // Le code FSA personnel ne quitte jamais le serveur : seul son masque et
+    // sa présence sont exposés. La révélation passe par /api/user/fsa-code/reveal.
+    const { fsaCode, ...safeProfile } = profile;
+
     return NextResponse.json({
-      profile,
+      profile: {
+        ...safeProfile,
+        hasFsaCode: Boolean(fsaCode),
+        fsaCodeMasked: maskUserFsaCode(fsaCode),
+      },
       attestations: {
         // Liste courte pour l'affichage ; les statistiques portent sur toutes
         // les attestations (plus de `take: 5` qui les tronquait).

@@ -9,6 +9,7 @@ import {
   isPassed,
   readPartScores,
 } from "@/lib/exams/scoring";
+import { isGradesVisible } from "@/lib/exams/grades-visibility";
 
 interface CustomBareme {
   totalMax?: number;
@@ -46,6 +47,8 @@ interface ExamResult {
   completedAt: Date | string | null;
   submittedAt: Date | string | null;
   showResults: boolean;
+  /** Publication globale (examen) OU publication de cette copie. */
+  gradesVisible: boolean;
 }
 
 export async function GET(request: Request) {
@@ -71,6 +74,7 @@ export async function GET(request: Request) {
         internshipScore: true,
         finalScore: true,
         status: true,
+        resultsPublishedAt: true,
         gradedAt: true,
         submittedAt: true,
         answers: true,
@@ -125,7 +129,11 @@ export async function GET(request: Request) {
         : null;
 
       const showResults = sub.exam?.showResults !== false;
-      const gradesVisible = isDone && showResults;
+      const gradesVisible = isGradesVisible(
+        sub.status,
+        sub.exam?.showResults,
+        sub.resultsPublishedAt,
+      );
 
       return {
         sub,
@@ -180,6 +188,7 @@ export async function GET(request: Request) {
         completedAt: sub.gradedAt || sub.submittedAt,
         submittedAt: sub.submittedAt,
         showResults,
+        gradesVisible,
       };
     });
 
@@ -187,7 +196,7 @@ export async function GET(request: Request) {
     // Les statistiques ne doivent pas révéler ce que les lignes masquent :
     // un examen `showResults=false` entre dans `correctedExams` (statut public)
     // mais pas dans les comptages/notes de réussite.
-    const withGrades = corrected.filter((entry) => entry.showResults);
+    const withGrades = corrected.filter((entry) => entry.gradesVisible);
     const stats = {
       totalExams: results.length,
       correctedExams: corrected.length,

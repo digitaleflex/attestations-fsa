@@ -155,7 +155,7 @@ twoFactorClient({
 ### Session
 - **Cookie temporaire 2FA** : 10 minutes pour compléter
 - **Appareil de confiance** : 30 jours
-- **Session finale** : 30 jours (après vérification)
+- **Session finale** : 14 jours (après vérification, depuis 2026-12-04)
 
 ---
 

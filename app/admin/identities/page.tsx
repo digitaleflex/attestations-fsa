@@ -62,8 +62,13 @@ type IdentityRow = {
 
 type IdentityResponse = { users: IdentityRow[]; count: number; total: number };
 
-const FILTERS: Array<{ value: IdentityStatus; label: string }> = [
+// `NOT_SUBMITTED` est un filtre d'affichage côté API : ce sont des comptes
+// PENDING sans date de dépôt (aucune pièce à vérifier pour l'instant).
+type IdentityFilter = IdentityStatus | "NOT_SUBMITTED";
+
+const FILTERS: Array<{ value: IdentityFilter; label: string }> = [
   { value: "PENDING", label: "À vérifier" },
+  { value: "NOT_SUBMITTED", label: "Non soumis" },
   { value: "VERIFIED", label: "Vérifiées" },
   { value: "REJECTED", label: "Rejetées" },
 ];
@@ -79,6 +84,19 @@ const STATUS_LABELS: Record<IdentityStatus, string> = {
   VERIFIED: "Vérifiée",
   REJECTED: "Rejetée",
 };
+
+function displayedStatus(row: IdentityRow): { label: string; className: string } {
+  if (row.identityStatus === "PENDING" && !row.identitySubmittedAt) {
+    return {
+      label: "Non soumis",
+      className: "border-slate-200 bg-slate-100 text-slate-700",
+    };
+  }
+  return {
+    label: STATUS_LABELS[row.identityStatus],
+    className: STATUS_STYLES[row.identityStatus],
+  };
+}
 
 function IdentityCard({
   row,
@@ -108,8 +126,8 @@ function IdentityCard({
             {row.email || "E-mail indisponible"}
           </p>
         </div>
-        <Badge className={cn("w-fit border font-semibold", STATUS_STYLES[row.identityStatus])}>
-          {STATUS_LABELS[row.identityStatus]}
+        <Badge className={cn("w-fit border font-semibold", displayedStatus(row).className)}>
+          {displayedStatus(row).label}
         </Badge>
       </div>
 
@@ -163,10 +181,14 @@ function IdentityCard({
             Aperçu indisponible (erreur de lecture du document)
           </span>
         ) : (
-          <span className="text-xs font-medium text-slate-500">Aucune pièce déposée</span>
+          <span className="text-xs font-medium text-slate-500">
+            {row.identityStatus === "PENDING"
+              ? "En attente du dépôt de la pièce"
+              : "Aucune pièce déposée"}
+          </span>
         )}
 
-        {row.identityStatus === "PENDING" && (
+        {row.identityStatus === "PENDING" && row.identitySubmittedAt && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
               onClick={() => onVerify(row)}
@@ -194,7 +216,7 @@ function IdentityCard({
 
 export default function AdminIdentitiesPage() {
   const queryClient = useQueryClient();
-  const [status, setStatus] = React.useState<IdentityStatus>("PENDING");
+  const [status, setStatus] = React.useState<IdentityFilter>("PENDING");
   const [search, setSearch] = React.useState("");
   const [q, setQ] = React.useState("");
   const [rejecting, setRejecting] = React.useState<IdentityRow | null>(null);
@@ -295,6 +317,12 @@ export default function AdminIdentitiesPage() {
         </p>
       </div>
 
+      {status === "NOT_SUBMITTED" && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          Ces candidats ont un dossier en attente mais n'ont pas encore déposé de pièce. Aucune vérification n'est possible avant le dépôt.
+        </p>
+      )}
+
       {query.isLoading ? (
         <div className="grid gap-4 lg:grid-cols-2" role="status" aria-busy="true">
           <span className="sr-only">Chargement des identités…</span>
@@ -313,12 +341,18 @@ export default function AdminIdentitiesPage() {
         <Card className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" aria-hidden="true" />
           <p className="mt-3 font-bold text-slate-900">
-            {status === "PENDING" ? "Aucune identité en attente" : "Aucun dossier dans cette catégorie"}
+            {status === "PENDING"
+              ? "Aucune identité en attente"
+              : status === "NOT_SUBMITTED"
+                ? "Aucun dossier en attente de dépôt"
+                : "Aucun dossier dans cette catégorie"}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             {status === "PENDING"
               ? "Les nouvelles pièces déposées apparaîtront ici."
-              : "Changez de filtre pour consulter les autres dossiers."}
+              : status === "NOT_SUBMITTED"
+                ? "Les candidats qui n'ont pas encore soumis leur pièce apparaîtront ici."
+                : "Changez de filtre pour consulter les autres dossiers."}
           </p>
         </Card>
       ) : (

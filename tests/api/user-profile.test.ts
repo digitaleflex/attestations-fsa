@@ -111,6 +111,22 @@ describe("GET /api/user/profile", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).identityLocked).toBe(true);
   });
+
+  it("ne renvoie jamais le code FSA en clair, seulement son masque", async () => {
+    db.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      name: "Alice",
+      email: "alice@example.com",
+      role: "user",
+      fsaCode: "FSA-2026-M11-00042-f0f9a",
+    } as never);
+    const res = await callGet();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.fsaCode).toBeUndefined();
+    expect(body.hasFsaCode).toBe(true);
+    expect(body.fsaCodeMasked).toBe("•••••f0f9a");
+  });
 });
 
 describe("PATCH /api/user/profile", () => {

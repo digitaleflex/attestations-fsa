@@ -11,6 +11,7 @@ import {
 } from '@/lib/exams/scoring';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { resolveDocumentAccess } from '@/lib/documents/access';
+import { buildCorrection } from '@/lib/exams/correction';
 
 interface CustomBareme {
   totalMax?: number;
@@ -50,7 +51,27 @@ export async function GET(
             type: true,
             name: true, // legacy field probably
             parts: {
-              select: { id: true, order: true, title: true, type: true, points: true },
+              select: {
+                id: true,
+                order: true,
+                title: true,
+                type: true,
+                points: true,
+                questions: {
+                  select: {
+                    id: true,
+                    text: true,
+                    points: true,
+                    order: true,
+                    modelAnswer: true,
+                    gradingNotes: true,
+                    options: {
+                      select: { id: true, text: true, isCorrect: true, feedback: true },
+                    },
+                  },
+                  orderBy: { order: "asc" as const },
+                },
+              },
               orderBy: { order: "asc" as const },
             },
           }
@@ -91,7 +112,16 @@ export async function GET(
     // `showResults` seul ne suffit pas : une session en délibération
     // (PENDING_REVIEW) ne publie aucune note, même si l'examen les autorise.
     const showResults = exam?.showResults !== false;
-    const gradesVisible = isGradesVisible(submission.status, exam?.showResults);
+    const gradesVisible = isGradesVisible(
+      submission.status,
+      exam?.showResults,
+      submission.resultsPublishedAt,
+    );
+
+    // Le corrigé type n'est communicable qu'après publication explicite de
+    // CETTE copie, jamais sur le seul réglage global `showResults`.
+    const resultsPublishedForSession =
+      isCorrected(submission.status) && submission.resultsPublishedAt != null;
 
     // L'attestation n'est émise qu'après vérification d'identité : le
     // candidat voit ici ce qui bloque sa réception (et non plus l'épreuve).
@@ -137,6 +167,9 @@ export async function GET(
         session: submission as never,
         identityStatus: owner?.identityStatus,
       }),
+      // Vrai si l'examen publie ses résultats OU si cette copie a été publiée
+      // par le bouton admin. Source de vérité pour l'interface.
+      gradesVisible,
       // `score` est l'alias legacy de scorePart1 : il ne doit pas fuir quand
       // les notes sont masquées, pas plus que les observations de correction.
       score: gradesVisible ? submission.score : null,
@@ -166,6 +199,15 @@ export async function GET(
             score: storedPartScores?.[String(part.order)] ?? null,
           }))
         : [],
+      // Corrigé détaillé : uniquement après publication explicite DE CETTE
+      // COPIE (`resultsPublishedAt`). Le réglage global `showResults=true`
+      // seul ne suffit pas : tant que la délibération n'est pas publiée pour
+      // cette copie, aucun corrigé type ni consigne ne sort (anti-fuite #482).
+      correction: buildCorrection(
+        exam?.parts ?? [],
+        resultsPublishedForSession ? (submission.answers as Record<string, unknown> | null) : null,
+        resultsPublishedForSession,
+      ),
       maxScore,
       passingScore,
       scorePercent: gradesVisible ? finalScoreValue : null,

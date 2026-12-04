@@ -184,6 +184,21 @@ export function refusedAttestation(
   return attestations.find((a) => hasStatus(a.status, REFUSED_ATTESTATION_STATUSES));
 }
 
+/**
+ * Part du fil du parcours à remplir. Seules les étapes terminées consécutives
+ * depuis la première comptent : un fil plein jusqu'à une étape en attente
+ * laisserait croire qu'elle est franchie. Valeur entre 0 et 1.
+ */
+export function journeyProgress(steps: readonly JourneyStep[]): number {
+  let donePrefix = 0;
+  for (const step of steps) {
+    if (step.state !== "done") break;
+    donePrefix += 1;
+  }
+  if (steps.length <= 1) return 0;
+  return Math.max(0, Math.min(1, (donePrefix - 1) / (steps.length - 1)));
+}
+
 export function buildJourney(input: JourneyInput): JourneyStep[] {
   // Les deux listes sont fusionnées : l'API fournit `past` (tronqué à 5) mais
   // un appelant peut aussi passer les statuts bruts dans `exams`.

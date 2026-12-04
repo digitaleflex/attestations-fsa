@@ -101,7 +101,10 @@ export async function getDashboardSessionStats(
       JOIN "Exam" e ON e."id" = s."examId"
       WHERE s."userId" = ${userId}
         AND s."status" IN ('COMPLETED', 'GRADED')
-        AND e."showResults" IS NOT FALSE
+        AND (
+          e."showResults" IS NOT FALSE
+          OR s."resultsPublishedAt" IS NOT NULL
+        )
     ),
     scored AS (
       SELECT

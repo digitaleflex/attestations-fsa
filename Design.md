@@ -51,3 +51,34 @@ charte ne les modifie pas. L'aperçu à l'écran (`OfficialDocument`) suit les j
 
 Le moins possible : la seule photo du site est celle de l'accueil. Le logo
 officiel est `public/logo-fsa.png`.
+
+## Minimal Academic Design (décembre 2026)
+
+Direction appliquée en premier à l'espace candidat (`/exams`) et destinée à
+s'étendre à la plateforme. On conserve le rouge du logo : la palette proposée
+`#D91010` est écartée au profit de `brand = #D2100F`, teinte exacte du logo et
+déjà vérifiée en contraste. Le reste de la palette est adopté tel quel.
+
+| Jeton | Valeur | Rôle |
+|---|---|---|
+| `app-bg` | `#F8FAFC` | Fond des pages |
+| `app-surface` | `#FFFFFF` | Surfaces, listes |
+| `app-ink` | `#172033` | Texte principal |
+| `app-muted` | `#64748B` | Texte secondaire |
+| `app-line` | `#E2E8F0` | Bordures et séparateurs |
+
+États : `app-success` `#059669`, `app-warning` `#D97706`, `app-error` `#DC2626`.
+Le rouge `brand` reste réservé aux actions principales, à la navigation active
+et aux éléments institutionnels.
+
+Règles de composition : pas d'ombre décorative, pas de carte imbriquée, pas de
+dégradé ni de glassmorphism ; rayons 8–12 px ; séparateurs fins plutôt que
+multiples bordures. Typographie visée : Inter ou Geist (pile CSS `Inter, Geist,
+sans-serif`, à self-héberger) ; titres de page 24–32 px, sections 18–22 px,
+composants 15–17 px, corps 14–16 px, secondaires 12–13 px.
+
+Mobile d'abord : une colonne, navigation basse existante conservée, tableaux
+transformés en listes, cibles ≥ 44 px. Les états normaux, de chargement, vides
+et d'erreur sont fournis par `components/candidate/exams/ExamParts.tsx` et
+`components/CandidateStates.tsx`.
+

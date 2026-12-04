@@ -52,6 +52,8 @@ interface ExamResult {
   passed: boolean;
   completedAt: string | null;
   showResults: boolean;
+  /** Publication globale ou propre à cette copie. */
+  gradesVisible?: boolean;
 }
 
 interface ResultsResponse {
@@ -224,7 +226,8 @@ export default function UserResultsPage() {
                 const session = examSessionStatusLabel(result.status);
                 const isGraded =
                   result.status === "GRADED" || result.status === "COMPLETED";
-                const gradesVisible = isGraded && result.showResults !== false;
+                const gradesVisible =
+                  result.gradesVisible ?? (isGraded && result.showResults !== false);
                 const rawPercent =
                   result.scorePercent ?? result.finalScore ?? null;
                 const pct =

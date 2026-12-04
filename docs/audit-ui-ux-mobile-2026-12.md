@@ -244,7 +244,7 @@ Les liens de navigation font **20 px** de haut, les liens légaux **16 px** (`co
 
 ### 5.4 Dashboard candidat
 
-- **Stepper tronqué.** `components/candidate/JourneyStepper.tsx:21` : `overflow-x-auto` sur un `ol`, avec des étapes `min-w-[7rem]`. À 390 px, seules 3 étapes sur 5 sont visibles ; aucune indication de scroll. Axe signale aussi que la zone scrollable n’est pas focusable (`scrollable-region-focusable`). Ajouter un dégradé/indicateur, `tabIndex={0}` + `aria-label`, ou une version compacte à points.
+- **Stepper tronqué — CORRIGÉ le 2026-12-04.** `components/candidate/JourneyStepper.tsx` n'a plus de `overflow-x-auto` ni d'étapes `min-w-[7rem]` : les 5 étapes sont sur une seule rangée compacte et toujours visibles (numéro + libellé), avec une seule ligne de détail mobile. Aucune indication de scroll n'est nécessaire et la zone n'est plus une région scrollable non focusable.
 - **En-tête de section qui casse.** `app/(user)/dashboard/page.tsx:83` : `flex items-center justify-between gap-3` sans wrap. « Toutes les épreuves » passe sur deux lignes à 390 px. Passer en `flex-col items-start sm:flex-row` ou raccourcir le libellé.
 - **Titre dupliqué.** Le header candidat affiche déjà « Tableau de bord » ; la page répète un `<h1>Tableau de bord</h1>`. Sur mobile, cela consomme de la hauteur sans apporter d’information.
 - **Bandeau de consentement** : très grand sur le dashboard (5 lignes + bouton pleine largeur). C’est un état first-run ; prévoir une version plus compacte ou un report après la première action.
@@ -311,7 +311,7 @@ Correctif : 2 colonnes sur mobile avec `line-clamp-2` sur le titre, ou une seule
 | Problème | Preuve | Correctif |
 |---|---|---|
 | `definition-list` / `dlitem` | axe, `/exams` | structure `dl` correcte |
-| `scrollable-region-focusable` | axe, stepper dashboard et tableau analytics | `tabIndex={0}` + nom accessible, ou éviter le scroll |
+| `scrollable-region-focusable` | axe, tableau analytics (stepper dashboard corrigé le 2026-12-04 : plus de scroll) | `tabIndex={0}` + nom accessible, ou éviter le scroll |
 | `button-name` | axe, pager Codes FSA | `aria-label="Page précédente/suivante"` |
 | `label` | axe, settings admin | `htmlFor`/`id` sur les 7 champs |
 | `target-size` | axe, lien de suppression du profil | ne pas imbriquer `<Button>` dans `<Link>` ; cible 44 px |

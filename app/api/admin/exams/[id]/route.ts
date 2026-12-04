@@ -311,7 +311,8 @@ export async function PATCH(
     // Plusieurs parties peuvent partager le même type (ex. 4 parties OPEN) :
     // les champs récapitulatifs doivent SOMMER toutes les parties du type,
     // pas prendre la première (sinon 20 pts / 9 questions deviennent 6 / 2).
-    const enabledParts = (parts && Array.isArray(parts)) ? parts.filter((p: ExamPartPayload) => p.enabled) : [];
+    const hasParts = Array.isArray(parts);
+    const enabledParts = hasParts ? (parts as ExamPartPayload[]).filter((p) => p.enabled) : [];
     const totalPoints = enabledParts.reduce((sum: number, p: ExamPartPayload) => sum + (parseFloat(p.points?.toString() || "0")), 0);
     const pointsFor = (type: string) => Math.round(
       enabledParts
@@ -348,20 +349,24 @@ export async function PATCH(
         internshipEnabled: internshipEnabled === undefined ? undefined : internshipEnabled === true,
         part1AutoGrade: part1AutoGrade === undefined ? undefined : part1AutoGrade !== false,
         type: type || undefined,
-        totalPoints: Math.round(totalPoints),
-        part1Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "QCM"),
-        part2Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "OPEN"),
-        part3Enabled: enabledParts.some((p: ExamPartPayload) => p.type === "CASE_STUDY"),
-        part1Questions: questionsFor("QCM"),
-        part2Questions: questionsFor("OPEN"),
-        part1Points: pointsFor("QCM"),
-        part2Points: pointsFor("OPEN"),
-        part3Points: pointsFor("CASE_STUDY"),
-        part3Mode: (enabledParts.find((p: ExamPartPayload) => p.type === "CASE_STUDY")?.mode as string) || "digital",
-        part3Subject: enabledParts.find((p: ExamPartPayload) => p.type === "CASE_STUDY")?.scenario,
-        
+        // Un PATCH sans `parts` ne doit pas écraser les champs récapitulatifs :
+        // ils ne sont recalculés QUE quand un tableau de parties est fourni.
+        ...(hasParts ? {
+          totalPoints: Math.round(totalPoints),
+          part1Enabled: enabledParts.some((p) => p.type === "QCM"),
+          part2Enabled: enabledParts.some((p) => p.type === "OPEN"),
+          part3Enabled: enabledParts.some((p) => p.type === "CASE_STUDY"),
+          part1Questions: questionsFor("QCM"),
+          part2Questions: questionsFor("OPEN"),
+          part1Points: pointsFor("QCM"),
+          part2Points: pointsFor("OPEN"),
+          part3Points: pointsFor("CASE_STUDY"),
+          part3Mode: (enabledParts.find((p) => p.type === "CASE_STUDY")?.mode as string) || "digital",
+          part3Subject: enabledParts.find((p) => p.type === "CASE_STUDY")?.scenario,
+        } : {}),
+
         // 🔄 Replace parts and questions in one go if provided
-        ...(parts && Array.isArray(parts) ? {
+        ...(hasParts ? {
           parts: {
             deleteMany: {},
             create: parts.map((p: ExamPartPayload, pIdx: number) => ({

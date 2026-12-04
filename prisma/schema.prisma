@@ -391,6 +391,8 @@ model ExamSession {
   // bascule les sessions IN_PROGRESS dont l'échéance est atteinte vers le
   // statut EXPIRED. NULL = session héritée non expirable (repli historique).
   expiresAt       DateTime?
+  // Publication des notes et du corrigé PAR COPIE (bouton admin).
+  resultsPublishedAt DateTime?
   reclamations    Reclamation[]
   type            ExamType      @default(OFFICIAL)
   exam            Exam          @relation(fields: [examId], references: [id])

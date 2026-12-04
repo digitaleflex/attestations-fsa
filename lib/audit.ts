@@ -21,6 +21,13 @@ export type AuditAction =
   // métadonnées de composition et (surtout) au contenu du brouillon.
   | "ADMIN_LIVE_SESSIONS_VIEWED"
   | "ADMIN_LIVE_DRAFT_VIEWED"
+  // Traçabilité de l'accès du candidat à ses documents probants.
+  | "ATTESTATION_VIEWED"
+  | "TRANSCRIPT_DOWNLOADED"
+  // #T-EXT — prolongation de l'échéance d'une session par un administrateur.
+  | "EXAM_SESSION_TIME_EXTENDED"
+  // Publication des résultats d'une copie corrigée par l'administrateur.
+  | "PUBLISH_RESULTS"
   | "CORRECTION_APPROVED"
   | "CORRECTION_REJECTED"
   | "ATTESTATION_REVOKED"
@@ -34,9 +41,6 @@ export type AuditAction =
   // idempotente. Le journal porte une raison stable (jamais le message brut).
   | "ATTESTATION_ISSUE_STATE"
   | "ATTESTATION_ISSUE_RETRY"
-  // Traçabilité de l'accès du candidat à ses documents probants.
-  | "ATTESTATION_VIEWED"
-  | "TRANSCRIPT_DOWNLOADED"
   | "USER_RETROGRADED"
   | "BULK_ACTION"
   | "RESOURCE_CREATED"
@@ -62,6 +66,9 @@ export type AuditAction =
   | "IDENTITY_VERIFY"
   | "IDENTITY_REJECT"
   | "IDENTITY_INVALIDATED"
+  // Révélation du Code FSA personnel par le candidat lui-même : la valeur
+  // n'est jamais journalisée, seulement le fait de l'avoir révélée.
+  | "FSA_CODE_REVEALED"
   | "AVATAR_UPDATED"
   | "AVATAR_DELETED";
 

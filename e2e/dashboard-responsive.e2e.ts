@@ -44,6 +44,18 @@ test.describe("Tableau de bord candidat — responsive et accessibilité", () =>
       ]) {
         await expect(page.getByText(title, { exact: true })).toBeVisible();
       }
+
+      // Les cinq étapes restent présentes et numérotées, y compris l'étape 2
+      // « Code FSA », même sur le plus petit viewport.
+      for (const label of [
+        "Inscription",
+        "Code FSA",
+        "Examen",
+        "Résultat",
+        "Attestation",
+      ]) {
+        await expect(page.getByText(label, { exact: true })).toBeVisible();
+      }
     });
   }
 

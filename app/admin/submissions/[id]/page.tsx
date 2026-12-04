@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   User,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
@@ -94,6 +95,7 @@ interface Submission {
   startedAt: string;
   submittedAt: string | null;
   gradedAt: string | null;
+  resultsPublishedAt: string | null;
   answers: Record<string, unknown> | null;
   observations: string | null;
   candidate: {
@@ -201,6 +203,7 @@ export default function AdminSubmissionDetailPage() {
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   const [part1Score, setPart1Score] = useState("");
   const [part2Score, setPart2Score] = useState("");
@@ -335,6 +338,25 @@ export default function AdminSubmissionDetailPage() {
     setConfirmFinal(true);
   };
 
+  const handlePublishNotes = async () => {
+    if (!id || !submission) return;
+    setPublishing(true);
+    try {
+      await apiFetch(
+        `/api/admin/submissions/${id}/publish-notes`,
+        { method: "POST" },
+        false,
+      );
+      toast.success("Notes et corrigé publiés pour ce candidat.");
+      await fetchSubmission();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erreur inconnue";
+      toast.error(message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-20 text-slate-500 dark:text-slate-400">
@@ -362,6 +384,10 @@ export default function AdminSubmissionDetailPage() {
   }
 
   const { exam, candidate } = submission;
+  const isCorrectedCopy =
+    submission.status === "GRADED" || submission.status === "COMPLETED";
+  const notesPublished =
+    exam.showResults || submission.resultsPublishedAt !== null;
   // Le barème réel de chaque partie peut venir des ExamPart (somme) plutôt que
   // du champ récapitulatif (exams legacy / multi-parties). Une partie sans
   // barème reste saisissable manuellement : pas de `max=0` bloquant.
@@ -404,6 +430,26 @@ export default function AdminSubmissionDetailPage() {
         description={`${candidate.name || "Candidat"} · ${candidate.email}`}
         action={
           <div className="flex flex-wrap items-center gap-4">
+            {isCorrectedCopy && !notesPublished && (
+              <Button
+                onClick={handlePublishNotes}
+                disabled={publishing}
+                className="gap-2 bg-brand hover:bg-brand-dark text-white font-bold rounded-xl min-h-11"
+              >
+                {publishing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+                Publier les notes
+              </Button>
+            )}
+            {notesPublished && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Notes publiées
+              </span>
+            )}
             {statusBadge(submission.status)}
             <Card className="px-5 py-3 border-slate-100 dark:border-slate-800 shadow-sm">
               <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Score total</p>

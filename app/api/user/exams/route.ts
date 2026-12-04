@@ -120,6 +120,7 @@ export async function GET(request: Request) {
             finalScore: true,
             submittedAt: true,
             status: true,
+            resultsPublishedAt: true,
             answers: true,
             exam: {
               select: {
@@ -190,7 +191,11 @@ export async function GET(request: Request) {
       // Le statut reste toujours visible ; la note, le pourcentage et la
       // réussite ne le sont qu'après correction ET publication (sentinelle
       // `PENDING_REVIEW` incluse), comme sur /api/user/results.
-      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
+      const gradesVisible = isGradesVisible(
+        sub.status,
+        exam.showResults,
+        sub.resultsPublishedAt,
+      );
 
       return {
         id: sub.examId,
