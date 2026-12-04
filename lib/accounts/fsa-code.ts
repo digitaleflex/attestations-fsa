@@ -20,6 +20,15 @@ const suffix = customAlphabet("1234567890abcdef", 5);
 
 const MAX_ATTEMPTS = 5;
 
+/**
+ * Forme publique d'un code personnel : la queue suffit à le reconnaître,
+ * sans exposer la séquence ni le préfixe. Pure : aucun accès base.
+ */
+export function maskUserFsaCode(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return `•••••${code.slice(-5)}`;
+}
+
 /** Construit la chaîne du code. Pure : aucun accès base. */
 export function formatUserFsaCode(sequence: number, now: Date, randomSuffix: string): string {
   const year = now.getFullYear();

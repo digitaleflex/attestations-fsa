@@ -55,6 +55,8 @@ import {
   FileText,
   Copy,
   Check,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -65,6 +67,7 @@ import {
   CandidateLoading,
 } from "@/components/CandidateStates";
 import { IdentityVerificationCard } from "@/components/profile/IdentityVerificationCard";
+import { revealFsaCode } from "@/lib/candidate/fsa-code-client";
 
 /**
  * #303 — Contrat de saisie du formulaire de réclamation.
@@ -86,6 +89,8 @@ export default function UserProfilePage() {
   const [isExporting, setIsExporting] = useState(false);
   const [isMarketingSaving, setIsMarketingSaving] = useState(false);
   const [copiedFsaCode, setCopiedFsaCode] = useState(false);
+  const [revealedFsaCode, setRevealedFsaCode] = useState<string | null>(null);
+  const [revealingFsaCode, setRevealingFsaCode] = useState(false);
 
   // « Mes données » (RGPD) : l'état des consentements pilote l'interrupteur
   // marketing. Même clé de cache que `ConsentBanner` (tableau de bord).
@@ -210,18 +215,48 @@ export default function UserProfilePage() {
     oldPassword: "",
   });
 
-  // Code FSA personnel : une copie en un clic, directement depuis l'en-tête.
-  const handleCopyFsaCode = async () => {
-    if (!user?.fsaCode) return;
+  // Code FSA personnel : masqué par défaut, révélé/copiable à la demande.
+  // Le code complet n'arrive dans le navigateur qu'après l'appel audité.
+  const loadFsaCode = async (): Promise<string> => {
+    if (revealedFsaCode) return revealedFsaCode;
+    setRevealingFsaCode(true);
     try {
-      await navigator.clipboard.writeText(user.fsaCode);
+      const code = await revealFsaCode();
+      setRevealedFsaCode(code);
+      return code;
+    } finally {
+      setRevealingFsaCode(false);
+    }
+  };
+
+  const handleToggleFsaCode = async () => {
+    if (revealedFsaCode) {
+      setRevealedFsaCode(null);
+      return;
+    }
+    try {
+      await loadFsaCode();
+    } catch {
+      toast.error("Impossible d'afficher le code FSA. Réessayez.");
+    }
+  };
+
+  const handleCopyFsaCode = async () => {
+    if (!user?.hasFsaCode) return;
+    try {
+      const code = await loadFsaCode();
+      await navigator.clipboard.writeText(code);
       setCopiedFsaCode(true);
       toast.success("Code FSA copié");
       window.setTimeout(() => setCopiedFsaCode(false), 2000);
     } catch {
-      toast.error("Impossible de copier le code. Sélectionnez-le manuellement.");
+      toast.error("Impossible de copier le code. Réessayez.");
     }
   };
+
+  useEffect(() => {
+    setRevealedFsaCode(null);
+  }, [user?.fsaCodeMasked]);
 
   useEffect(() => {
     const a = (user as any)?.avatarUrl as string | undefined;
@@ -489,23 +524,40 @@ export default function UserProfilePage() {
               Candidat FSA
             </Badge>
 
-            {/* Code FSA personnel : affiché et copiable dès l'en-tête. */}
-            {user?.fsaCode && (
+            {/* Code FSA personnel : masqué par défaut, révélé à la demande. */}
+            {user?.hasFsaCode && (
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <p className="text-sm font-semibold text-slate-700">
                   Votre code FSA personnel
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <code className="select-all rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-800">
-                    {user.fsaCode}
+                    {revealedFsaCode ?? user?.fsaCodeMasked ?? "•••••"}
                   </code>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    onClick={() => void handleToggleFsaCode()}
+                    disabled={revealingFsaCode}
+                    aria-label={revealedFsaCode ? "Masquer mon code FSA personnel" : "Révéler mon code FSA personnel"}
+                    className="h-11 gap-1.5 px-3 text-xs"
+                  >
+                    {revealedFsaCode ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {revealedFsaCode ? "Masquer" : "Révéler"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => void handleCopyFsaCode()}
+                    disabled={revealingFsaCode}
                     aria-label={copiedFsaCode ? "Code FSA copié" : "Copier mon code FSA personnel"}
-                    className="h-9 gap-1.5 px-3 text-xs"
+                    className="h-11 gap-1.5 px-3 text-xs"
                   >
                     {copiedFsaCode ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />

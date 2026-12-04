@@ -27,6 +27,7 @@ import { SkeletonCard, SkeletonStats } from "@/components/SkeletonLoader";
 import { SecondCountdown } from "@/components/SecondCountdown";
 import { CandidateErrorState } from "@/components/CandidateStates";
 import type { CandidateExam, CandidateExamStats } from "@/lib/candidate/types";
+import { visibleScorePercent } from "@/lib/candidate/score";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import {
   Select,
@@ -392,6 +393,11 @@ export default function UserExamsPage() {
             // Une seule source de vérité pour le verrouillage de la carte.
             const schedule = getSchedule(exam);
             const locked = isLockedCard(exam);
+            // Un score masqué (null côté API) n'est pas un 0 % : la carte
+            // affiche alors « Notes masquées » au lieu d'une note inventée.
+            const scorePercent = visibleScorePercent(exam);
+            const hasVisibleScore = scorePercent !== null;
+            const displayedScore = hasVisibleScore ? Math.round(scorePercent) : 0;
             return (
             <Card
               key={exam.id}
@@ -478,25 +484,30 @@ export default function UserExamsPage() {
                   </div>
                 )}
 
-                {/* Score if completed */}
+                {/* Score if completed — jamais de 0 % fabriqué à partir d'un
+                    score masqué (null côté API). */}
                 {exam.status === "COMPLETED" && (
                   <div className="p-3 bg-slate-50 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-5 h-5 text-emerald-600" />
-                        <span className="text-sm font-medium text-slate-700">
-                          Score obtenu
+                    {hasVisibleScore ? (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="w-5 h-5 text-emerald-600" />
+                          <span className="text-sm font-medium text-slate-700">
+                            Score obtenu
+                          </span>
+                        </div>
+                        <span
+                          className={`text-2xl font-bold ${displayedScore >= (exam.passingScore ?? 65) ? "text-emerald-600" : "text-rose-600"}`}
+                        >
+                          {displayedScore}%
                         </span>
                       </div>
-                      <span
-                        className={`text-2xl font-bold ${((exam.maxScore ?? 0) > 0 ? (exam.score / (exam.maxScore ?? 1)) * 100 : 0) >= (exam.passingScore ?? 65) ? "text-emerald-600" : "text-rose-600"}`}
-                      >
-                        {(exam.maxScore ?? 0) > 0
-                          ? Math.round((exam.score / (exam.maxScore ?? 1)) * 100)
-                          : 0}
-                        %
-                      </span>
-                    </div>
+                    ) : (
+                      <p className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                        <EyeOff className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                        Notes masquées
+                      </p>
+                    )}
                   </div>
                 )}
 

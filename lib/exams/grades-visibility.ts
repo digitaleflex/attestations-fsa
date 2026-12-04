@@ -12,6 +12,10 @@ import { isCorrected } from "./scoring";
 export function isGradesVisible(
   status: string | null | undefined,
   showResults: boolean | null | undefined,
+  /** Date de publication propre à la copie (override du réglage global). */
+  resultsPublishedAt?: Date | string | null,
 ): boolean {
-  return showResults === true && isCorrected(status);
+  const publishedForSession =
+    resultsPublishedAt != null && String(resultsPublishedAt).trim().length > 0;
+  return (showResults === true || publishedForSession) && isCorrected(status);
 }

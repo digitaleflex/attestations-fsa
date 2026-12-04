@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { revokeUserSessions } from '@/lib/account-status';
 import { createAuditLog } from '@/lib/audit';
 import { createNotification } from '@/lib/notifications';
+import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
 
 // Schéma de validation pour la modification du profil
 const UserProfileSchema = z.object({
@@ -75,7 +76,17 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ ...user, avatarUrl, identityLocked: hasOfficialHistory });
+    // Même règle que le tableau de bord : le code complet reste côté serveur,
+    // sa révélation est un endpoint dédié et audité.
+    const { fsaCode, ...safeUser } = user;
+
+    return NextResponse.json({
+      ...safeUser,
+      hasFsaCode: Boolean(fsaCode),
+      fsaCodeMasked: maskUserFsaCode(fsaCode),
+      avatarUrl,
+      identityLocked: hasOfficialHistory,
+    });
   } catch (error: unknown) {
     console.error('Erreur profil user:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

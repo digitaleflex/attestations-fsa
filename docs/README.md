@@ -112,8 +112,8 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 - **Authentification & Comptes** : [AUTH-COMPTES.md](AUTH-COMPTES.md)
 - **Système Anti-Triche** : [ANTI_CHEAT_SYSTEM.md](ANTI_CHEAT_SYSTEM.md)
 - **Monitoring d'Examens** : [EXAM_MONITORING.md](EXAM_MONITORING.md)
-- **Routes de l'API** : [API_ROUTES_ANALYSIS.md](API_ROUTES_ANALYSIS.md) (analyse détaillée par criticité ; l'ancien inventaire `API-ROUTES.md` listait des routes supprimées — voir note d'entretien ci-dessous)
-- **Sécurité et Corrections** : [SECURITY_FIX_GUIDE.md](SECURITY_FIX_GUIDE.md)
+- **Routes de l'API** : l'inventaire vivant est le code sous `app/api/**` (les anciens inventaires figés `API-ROUTES.md` et `API_ROUTES_ANALYSIS.md` ont été supprimés — voir note d'entretien ci-dessous)
+- **Sécurité et Corrections** : [AUDIT_COMPLET.md](AUDIT_COMPLET.md) § « Problèmes de Sécurité », [ROADMAP.md](ROADMAP.md) et [user-stories-map.md](user-stories-map.md) ; contrôles réels dans `lib/auth.ts`, `lib/origin-guard.ts` et `proxy.ts` (l'ancien `SECURITY_FIX_GUIDE.md` a été supprimé)
 - **Plan d'Élimination des `any`** : [PLAN_CORRECTION_TYPES.md](PLAN_CORRECTION_TYPES.md)
 - **Audit UI/UX mobile (décembre 2026)** : [audit-ui-ux-mobile-2026-12.md](audit-ui-ux-mobile-2026-12.md) — 74 chargements (390/360/320 px), axe-core, priorités et plan d'action
 
@@ -133,12 +133,20 @@ auth (`b63daed`), pages publiques (`5bc2b8a`), documents (`8a2035a`).
 Fichiers supprimés (contenu contredit par le code, 0 référence — `git rm`) :
 - `docs/API-ROUTES.md` — inventaire citant 6 routes mortes (`/api/candidates/exams`,
   `/api/public/alumni`, `/api/settings`, `/api/submissions/submit`, `/api/auth/login`,
-  `/api/auth/register`) ; remplacé par `API_ROUTES_ANALYSIS.md`.
+  `/api/auth/register`) ; l'inventaire vivant est désormais le code sous `app/api/**`.
 - `docs/stage_request_flow.md` — décrivait un envoi CV en Base64 (`cvUrl` JSON, route
   « à créer si absent ») ; le flux réel utilise `lib/storage` (R2 + URL signée, Zod).
 - `docs/technical_report.md` — rapport ponctuel d'avril 2026 (« ne pas modifier
   `lib/auth.ts` » alors que 8+ commits l'ont fait depuis : 2FA, `trustedOrigins`, OTP).
 - `docs/public_tools.md`, `docs/tool_recommendations.md` — listes génériques d'outils
   (Clerk, Stripe, Auth0…) dont aucun n'est dans les dépendances (stack réelle : Better Auth).
+
+Supprimés le 2026-12-04 (instantanés périmés ou remplacés par des documents vivants) :
+- `docs/ISSUE-TRIAGE.md` — photographie GitHub du 17/10/2026 ; l'état courant est dans `docs/ROADMAP.md`.
+- `docs/implementation_roadmap.md` — ancien rapport de stabilisation (citait le modèle `PortfolioMission` supprimé).
+- `docs/audit-securite-phase2.md` — audit partiel du 19/11/2026, remplacé par `docs/audit-securite-complet.md`.
+- `docs/audit-complet-phase3.md` — compte-rendu de phase, remplacé par `docs/ROADMAP.md` et les rapports spécialisés.
+- `docs/API_ROUTES_ANALYSIS.md` — inventaire figé à 51 routes, désormais faux ; source de vérité = `app/api/**`.
+- `docs/SECURITY_FIX_GUIDE.md` — plan v0.1.0 (Next.js 15, 28,5 jours) dont de nombreuses sections étaient marquées caduques ; état réel dans `docs/AUDIT_COMPLET.md`, `docs/ROADMAP.md` et le code.
 - Tous les liens absolus `file:///c:/Users/PC/...` (illisibles hors poste d'origine)
   ont été convertis en liens relatifs.

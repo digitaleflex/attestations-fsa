@@ -15,7 +15,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { formatUserFsaCode, generateUserFsaCode, ensureUserFsaCode } from "@/lib/accounts/fsa-code";
+import { formatUserFsaCode, generateUserFsaCode, ensureUserFsaCode, maskUserFsaCode } from "@/lib/accounts/fsa-code";
 import { isFsaCode } from "@/lib/attestations/code-guard";
 
 const now = new Date(2026, 10, 29); // novembre 2026
@@ -36,6 +36,20 @@ describe("formatUserFsaCode", () => {
 
   it("remplit le mois et le compteur sur la largeur officielle", () => {
     expect(formatUserFsaCode(7, new Date(2026, 0, 5), "abcde")).toBe("FSA-2026-M01-00007-abcde");
+  });
+});
+
+describe("maskUserFsaCode", () => {
+  it("ne garde que la queue du code et jamais la séquence", () => {
+    const masked = maskUserFsaCode("FSA-2026-M11-00042-f0f9a");
+    expect(masked).toBe("•••••f0f9a");
+    expect(masked).not.toContain("00042");
+    expect(masked).not.toContain("FSA-");
+  });
+
+  it("absent ou vide : null, pas un masque trompeur", () => {
+    expect(maskUserFsaCode(null)).toBeNull();
+    expect(maskUserFsaCode("")).toBeNull();
   });
 });
 

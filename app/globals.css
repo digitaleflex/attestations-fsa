@@ -185,6 +185,14 @@
   }
 }
 
+/* Parcours candidat : l'anneau de l'étape en cours respire doucement pour
+   signaler « vous êtes ici ». La règle globale `prefers-reduced-motion`
+   ci-dessous le fige ; le libellé « En cours » porte l'information. */
+@keyframes journey-current {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.15; transform: scale(1.12); }
+}
+
 /* #144 A3 — Skip link a11y (WCAG 2.4.1) : visible uniquement au focus clavier */
 .skip-link {
   position: absolute;
@@ -363,6 +371,10 @@
 }
 
 @layer utilities {
+  .journey-current-ring {
+    animation: journey-current 2.4s ease-in-out infinite;
+  }
+
   .glass-panel {
     @apply bg-white/70 backdrop-blur-lg border border-white/20 shadow-xl;
   }

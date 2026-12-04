@@ -6,7 +6,8 @@ export interface CandidateExam {
   examName: string;
   examDescription: string | null;
   status: CandidateExamStatus;
-  score: number;
+  /** `null` tant que les notes sont masquées (showResults=false / délibération). */
+  score: number | null;
   maxScore: number | null;
   finalScore?: number | null;
   passingScore: number | null;

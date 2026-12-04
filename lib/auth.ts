@@ -25,6 +25,9 @@ export type SessionData = {
   };
 };
 
+/** Durée de vie maximale d'une session, en secondes (#10, ex-30 jours). */
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
+
 // Vérification de la clé secrète
 const authSecret = process.env.BETTER_AUTH_SECRET || process.env.AUTH_SECRET;
 if (!authSecret && process.env.NODE_ENV === "production") {
@@ -530,7 +533,10 @@ export const auth = betterAuth({
     useSecureCookies: process.env.NODE_ENV === "production",
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // 30 jours
+    // #10 (AUDIT_COMPLET) — une session de 30 jours sans réauthentification
+    // laissait une fenêtre trop longue après vol de cookie. 14 jours, avec
+    // prolongation journalière sur activité (`updateAge`).
+    expiresIn: SESSION_MAX_AGE_SECONDS,
     updateAge: 60 * 60 * 24 * 1, // 1 jour
   },
   pages: {

@@ -25,6 +25,17 @@ import {
 } from "@/components/CandidateStates";
 import { cn } from "@/lib/utils";
 
+interface CorrectionEntry {
+  part: string;
+  order: number;
+  question: string;
+  points: number;
+  answer: string[];
+  expected: string | null;
+  gradingNotes: string | null;
+  options: Array<{ text: string; isCorrect: boolean; feedback: string | null }>;
+}
+
 interface ExamBareme {
   maxPart1?: number;
   maxPart2?: number;
@@ -46,6 +57,8 @@ interface ExamSessionDetail {
     points: number;
     score: number | null;
   }>;
+  /** Corrigé détaillé, vide tant que les notes ne sont pas publiées. */
+  correction?: CorrectionEntry[];
   totalScore: number | null;
   internshipScore: number | null;
   finalScore: number | null;
@@ -54,6 +67,8 @@ interface ExamSessionDetail {
   passingScore: number;
   passed: boolean | null;
   showResults: boolean;
+  /** Publication globale ou propre à cette copie. */
+  gradesVisible?: boolean;
   gradedAt: string | null;
   startedAt: string;
   submittedAt: string | null;
@@ -239,7 +254,9 @@ export default function ResultDetailPage() {
   const isCorrected =
     data.status === "GRADED" || data.status === "COMPLETED";
   const showResults = data.showResults !== false;
-  const gradesVisible = isCorrected && showResults;
+  // Une copie publiée par le bouton admin l'est même si l'examen reste en
+  // `showResults: false` : l'API fait foi, pas le réglage global.
+  const gradesVisible = data.gradesVisible ?? (isCorrected && showResults);
   // Notes fournies par l'API (null tant que masquées / non corrigées).
   const scorePercent = data.scorePercent ?? data.finalScore ?? null;
   const displayScore =
@@ -328,7 +345,7 @@ export default function ResultDetailPage() {
                     "rounded-full border-none text-xs font-bold",
                     !isCorrected
                       ? "bg-slate-100 text-slate-600"
-                      : !showResults
+                      : !gradesVisible
                         ? "bg-slate-100 text-slate-600"
                         : passed
                           ? "bg-emerald-50 text-emerald-700"
@@ -337,7 +354,7 @@ export default function ResultDetailPage() {
                 >
                   {!isCorrected
                     ? "Non corrigé"
-                    : !showResults
+                    : !gradesVisible
                       ? "Notes masquées"
                       : passed
                         ? "Réussi"
@@ -373,7 +390,7 @@ export default function ResultDetailPage() {
                 <div className="flex flex-col items-center text-slate-500">
                   <Hourglass className="w-10 h-10 mb-1" aria-hidden="true" />
                   <p className="text-xs font-bold">
-                    {isCorrected && !showResults
+                    {isCorrected && !gradesVisible
                       ? "Notes masquées"
                       : "En correction"}
                   </p>
@@ -480,6 +497,69 @@ export default function ResultDetailPage() {
             </Card>
           )}
         </div>
+      )}
+
+      {/* Corrigé détaillé — présent uniquement après publication des notes.
+          Les observations privées du correcteur ne sont jamais envoyées. */}
+      {gradesVisible && (data.correction?.length ?? 0) > 0 && (
+        <Card className="rounded-xl border border-slate-200 bg-white shadow-none">
+          <CardContent className="p-6 lg:p-8">
+            <h2 className="text-lg font-bold text-slate-800 mb-1">Corrigé détaillé</h2>
+            <p className="text-sm text-slate-600 mb-5">
+              Vos réponses, les réponses attendues et les consignes de notation.
+            </p>
+            <ol className="space-y-4">
+              {data.correction?.map((entry, index) => (
+                <li
+                  key={`${entry.part}-${entry.order}-${index}`}
+                  className="rounded-xl border border-slate-100 bg-slate-50/70 p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-800">
+                      {entry.part} · Question {entry.order}
+                    </p>
+                    <span className="text-xs font-bold text-slate-500">
+                      {entry.points} pt{entry.points > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-700">{entry.question}</p>
+                  <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs font-bold text-slate-500">Votre réponse</dt>
+                      <dd className="mt-0.5 font-medium text-slate-800">
+                        {entry.answer.length > 0 ? entry.answer.join(" · ") : "Sans réponse"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold text-slate-500">Réponse attendue</dt>
+                      <dd className="mt-0.5 font-medium text-slate-800">
+                        {entry.expected ?? "—"}
+                      </dd>
+                    </div>
+                  </dl>
+                  {entry.gradingNotes && (
+                    <p className="mt-3 text-sm text-slate-700">
+                      <span className="font-bold">Barème : </span>
+                      {entry.gradingNotes}
+                    </p>
+                  )}
+                  {entry.options.some((o) => o.feedback) && (
+                    <ul className="mt-3 space-y-1 border-t border-slate-200 pt-3 text-sm text-slate-700">
+                      {entry.options
+                        .filter((o) => o.feedback)
+                        .map((o) => (
+                          <li key={o.text}>
+                            <span className="font-bold">{o.isCorrect ? "✓ " : "✗ "}</span>
+                            {o.text} — {o.feedback}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
       )}
 
       {/* Dates */}

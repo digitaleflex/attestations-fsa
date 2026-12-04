@@ -35,6 +35,20 @@ function isoDate(value: Date | string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? "-" : date.toISOString().slice(0, 10);
 }
 
+/** Titre du document : le type imprimé doit être celui de l'attestation. */
+function attestationTitle(type: string | null | undefined): string {
+  switch (type) {
+    case "FORMATION":
+      return "ATTESTATION DE FORMATION";
+    case "STAGE":
+      return "ATTESTATION DE STAGE";
+    case "CERTIFICATION":
+      return "ATTESTATION DE CERTIFICATION";
+    default:
+      return "ATTESTATION FSA";
+  }
+}
+
 function mentionLabel(mention: string | null | undefined): string {
   const map: Record<string, string> = {
     PASSABLE: "Passable",
@@ -153,7 +167,7 @@ async function buildPdf(input: CanonicalPdfGeneratorInput): Promise<Buffer> {
 
   // ── Contenu texte ──
   const textLines = [
-    "ATTESTATION DE CERTIFICATION",
+    attestationTitle(input.type),
     "",
     `Autorité émettrice : ${issuingAuthority}`,
     `Code : ${input.code}`,

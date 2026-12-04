@@ -13,12 +13,12 @@
 
 ## Epic 1 — Parcours guidé (stepper global)
 
-### Issue 1.1 — Stepper global du parcours candidat
+### Issue 1.1 — Stepper global du parcours candidat — LIVRÉ (révisé 2026-12-04)
 - **Justification** : aujourd’hui les étapes sont dispersées ; le candidat ne sait pas où il en est.
-- **Fichiers** : `app/(user)/dashboard/page.tsx`, `components/CandidateTabBar.tsx`, `lib/candidate/dashboard.ts`.
-- **Implémentation** : composant `JourneyStepper` avec 5 étapes (Inscription, Code FSA, Examen, Résultat, Attestation), état dérivé du profil (emailVerified, fsaCodeConfirmedAt, examSessions, attestations).
+- **Fichiers** : `components/candidate/JourneyStepper.tsx`, `lib/candidate/dashboard.ts`, `app/(user)/dashboard/page.tsx`.
+- **Implémentation** : `JourneyStepper` avec 5 étapes toujours numérotées et visibles (Inscription, Code FSA, Examen, Résultat, Attestation), états dérivés de `buildJourney` (profil, code FSA, sessions, attestations, identité). Fil de progression animé et respect de `prefers-reduced-motion`.
 - **Impact** : réduction des abandons, meilleure orientation.
-- **Mobile** : stepper horizontal scrollable + indicateur compact (icône + numéro) sous 640px.
+- **Mobile** : une seule rangée compacte de 5 pastilles (pas de carrousel, aucune étape masquée) + une ligne de détail pour l’action en cours ; ≈170 px de haut à 390 px.
 
 ### Issue 1.2 — Dashboard : carte formation visée avec CTA
 - **Justification** : la formation est déjà stockée (`User.formationId`) mais peu mise en valeur.
@@ -31,17 +31,18 @@
 
 ## Epic 2 — Code FSA & sécurité
 
-### Issue 2.1 — Masquer le code FSA par défaut côté candidat
+### Issue 2.1 — Masquer le code FSA par défaut côté candidat — LIVRÉ (2026-12-04)
 - **Justification** : cohérence avec l’admin ; évite l’exposition accidentelle.
-- **Fichiers** : `app/(user)/dashboard/page.tsx`, `app/(user)/profile/page.tsx`.
-- **Implémentation** : afficher `•••••xxxxx` + bouton révéler (state local, pas de refetch).
-- **Impact** : protection contre le shoulder-surfing.
-- **Mobile** : bouton 44px, révélation au tap.
+- **Fichiers** : `app/(user)/dashboard/page.tsx`, `app/(user)/profile/page.tsx`, `lib/accounts/fsa-code.ts`.
+- **Implémentation** : masquage **côté serveur** (`fsaCodeMasked` = `•••••xxxxx`, `hasFsaCode`) dans `/api/user/dashboard-data` et `/api/user/profile` ; le code complet ne quitte le serveur qu'à la demande.
+- **Impact** : protection contre le shoulder-surfing **et** contre l'exposition du code dans le payload JSON.
+- **Mobile** : boutons 44px, révélation au tap.
 
-### Issue 2.2 — Endpoint dédié « révéler code FSA » avec audit
+### Issue 2.2 — Endpoint dédié « révéler code FSA » avec audit — LIVRÉ (2026-12-04)
 - **Justification** : tracer les révélations (RGPD / preuve).
-- **Fichiers** : `app/api/user/attestations/[id]/...` (nouveau `app/api/user/fsa-code/reveal/route.ts`), `lib/audit.ts`.
-- **Impact** : traçabilité.
+- **Fichiers** : `app/api/user/fsa-code/reveal/route.ts`, `lib/candidate/fsa-code-client.ts`, `lib/audit.ts` (`FSA_CODE_REVEALED`).
+- **Implémentation** : POST authentifié, quota par IP + utilisateur, réponse `Cache-Control: no-store`, journal d'audit sans la valeur du code.
+- **Impact** : traçabilité et secret non mis en cache.
 - **Mobile** : N/A (backend).
 
 ---

@@ -12,6 +12,7 @@ import {
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
 import { hasOpened } from '@/lib/exams/time';
 import { isExamAvailable } from '@/lib/exams/availability';
+import { maskUserFsaCode } from '@/lib/accounts/fsa-code';
 
 type DisplayStatus =
   | 'COMPLETED'
@@ -140,6 +141,7 @@ export async function GET(request: Request) {
           totalScore: true,
           finalScore: true,
           status: true,
+          resultsPublishedAt: true,
           submittedAt: true,
           exam: {
             select: {
@@ -189,6 +191,7 @@ export async function GET(request: Request) {
           finalScore: true,
           submittedAt: true,
           status: true,
+          resultsPublishedAt: true,
           answers: true,
           exam: {
             select: {
@@ -322,7 +325,11 @@ export async function GET(request: Request) {
         : null;
       const passingScore = exam.passingScore ?? 65;
       // Même règle que /api/user/results : délibération en cours = notes masquées.
-      const gradesVisible = isGradesVisible(sub.status, exam.showResults);
+      const gradesVisible = isGradesVisible(
+        sub.status,
+        exam.showResults,
+        sub.resultsPublishedAt,
+      );
 
       return {
         id: sub.examId,
@@ -396,11 +403,11 @@ export async function GET(request: Request) {
     // Seules les sessions corrigées comptent comme réussies/échouées.
     // Un examen `showResults=false` ne révèle ni note ni réussite : ses
     // sessions sont exclues des statistiques affichées au candidat.
-    const officialCorrected = officialExams.filter(
-      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    const officialCorrected = officialExams.filter((s) =>
+      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
     );
-    const mockCorrected = mockExams.filter(
-      (s) => isCorrected(s.status) && s.exam?.showResults !== false,
+    const mockCorrected = mockExams.filter((s) =>
+      isGradesVisible(s.status, s.exam?.showResults, s.resultsPublishedAt),
     );
 
     const examsCompletedCount = officialCorrected.length;
@@ -447,8 +454,16 @@ export async function GET(request: Request) {
     if (mockExamsPassedCount >= 1) badges.push({ id: 'first_mock', name: 'Entraînement Actif', icon: '🧠' });
     if (averageScore >= 90) badges.push({ id: 'excellence', name: 'Excellence', icon: '⭐' });
 
+    // Le code FSA personnel ne quitte jamais le serveur : seul son masque et
+    // sa présence sont exposés. La révélation passe par /api/user/fsa-code/reveal.
+    const { fsaCode, ...safeProfile } = profile;
+
     return NextResponse.json({
-      profile,
+      profile: {
+        ...safeProfile,
+        hasFsaCode: Boolean(fsaCode),
+        fsaCodeMasked: maskUserFsaCode(fsaCode),
+      },
       attestations: {
         // Liste courte pour l'affichage ; les statistiques portent sur toutes
         // les attestations (plus de `take: 5` qui les tronquait).

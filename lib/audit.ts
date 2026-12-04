@@ -17,6 +17,10 @@ export type AuditAction =
   | "EXAM_STARTED"
   | "EXAM_AUTO_OPENED"
   | "EXAM_SESSION_EXPIRED"
+  // #T-EXT — prolongation de l'échéance d'une session par un administrateur.
+  | "EXAM_SESSION_TIME_EXTENDED"
+  // Publication des résultats d'une copie corrigée par l'administrateur.
+  | "PUBLISH_RESULTS"
   | "CORRECTION_APPROVED"
   | "CORRECTION_REJECTED"
   | "ATTESTATION_REVOKED"
@@ -51,6 +55,9 @@ export type AuditAction =
   | "IDENTITY_VERIFY"
   | "IDENTITY_REJECT"
   | "IDENTITY_INVALIDATED"
+  // Révélation du Code FSA personnel par le candidat lui-même : la valeur
+  // n'est jamais journalisée, seulement le fait de l'avoir révélée.
+  | "FSA_CODE_REVEALED"
   | "AVATAR_UPDATED"
   | "AVATAR_DELETED";
 

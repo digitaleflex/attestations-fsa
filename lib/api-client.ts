@@ -28,7 +28,7 @@ export async function apiFetch<T = unknown>(
   // jamais posé ni validé côté serveur. La protection réelle est double :
   // allowlist `trustedOrigins` (en-tête Origin, contrôlé par Better Auth sur
   // /api/auth/*) et SameSite=Lax du cookie de session. Voir #285 et
-  // docs/SECURITY_FIX_GUIDE.md §2.5.
+  // lib/auth.ts (trustedOrigins) et lib/origin-guard.ts (mutations d'API).
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) || {}),

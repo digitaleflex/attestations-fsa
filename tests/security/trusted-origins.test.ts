@@ -18,12 +18,18 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),
 }));
 
-import { parseTrustedOrigin, resolveTrustedOrigins } from "@/lib/auth";
+import { parseTrustedOrigin, resolveTrustedOrigins, SESSION_MAX_AGE_SECONDS } from "@/lib/auth";
 
 const PROD_ENV = {
   NODE_ENV: "production",
   NEXT_PUBLIC_APP_URL: "https://fsa.eurin.tech",
 };
+
+describe("#10 — durée de session", () => {
+  it("une session expire au plus après 14 jours", () => {
+    expect(SESSION_MAX_AGE_SECONDS).toBe(14 * 24 * 60 * 60);
+  });
+});
 
 describe("#283 — parseTrustedOrigin", () => {
   it("accepte une origine absolue https", () => {

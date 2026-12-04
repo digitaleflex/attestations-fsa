@@ -132,9 +132,9 @@ Une evil story représente une menace distincte et l’exigence de maîtrise cor
 
 - **EVIL-DAT-01** : l’API publique de vérification sélectionne et retourne des PII internes (`email`, `birthDate`, `birthPlace`, `gender`, `userId`, `sessionId`).
 - **EVIL-AUT-03** : existence d’un secret de session fallback en développement et risque de l’utiliser en production.
-- **EVIL-AUT-04** : `trustedOrigins` contient des jokers trop larges (`*.vercel.app`, tunnels et réseau local).
+- **EVIL-AUT-04** *(traité — 2026-12-04)* : les jokers (`*.vercel.app`, tunnels, LAN) sont désormais réservés au développement ; en production `resolveTrustedOrigins()` n'accepte que des origines exactes en HTTPS (`lib/auth.ts`, `tests/security/trusted-origins.test.ts`).
 - **EVIL-INJ-06** : `next/image` autorise des hôtes `**` et `http`, ouvrant un risque SSRF.
-- **EVIL-AUT-05** *(partiel — suivi #285)* : le contrôle d’origine `trustedOrigins` ne couvre que `/api/auth/*` (méthodes de mutation, requêtes déjà porteuses de cookies) ; les autres routes applicatives (`/api/user`, `/api/admin`, …) ne reposent que sur `SameSite=Lax`. Aucun jeton anti-CSRF n’existe et il n’y en aura pas. Le cadrage antérieur — « la page publique promet un jeton CSRF » — est caduc : la page cookies a été alignée et ne promet plus de jeton.
+- **EVIL-AUT-05** *(traité — 2026-12-04, suite #285)* : Better Auth couvre `/api/auth/*` via `trustedOrigins` ; les autres mutations d’API (`/api/user`, `/api/admin`, …) sont désormais filtrées par `lib/origin-guard.ts` dans `proxy.ts` (403 sur origine hostile, requêtes sans `Origin` autorisées). Aucun jeton anti-CSRF n’existe et il n’y en aura pas — la page cookies reste alignée sur ce dispositif.
 - **EVIL-ACC-06** : absence de RBAC et de super admin ; tous les admins ont les mêmes pouvoirs.
 - **EVIL-FIL-03** : `/api/upload` n’a pas de rate limit.
 - **EVIL-AUT-02** : certains flux auth limitent uniquement par IP, et l’en-tête `x-forwarded-for` doit être fiable.

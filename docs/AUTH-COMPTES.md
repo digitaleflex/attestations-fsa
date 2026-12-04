@@ -103,7 +103,7 @@ npm run db:seed
 
 - **Hashage** : Les mots de passe sont hashés à l'aide de l'algorithme `bcrypt` (12 rounds) via Better Auth.
 - **Cookies** : Les jetons de session sont stockés dans des cookies sécurisés `httpOnly`, avec le flag `SameSite` configuré sur `Lax` ou `Strict`.
-- **Expiration** : Les sessions candidats et admins expirent après 30 jours (renouvellement de la validité de session toutes les 24 heures en cas d'activité).
+- **Expiration** : Les sessions candidats et admins expirent après 14 jours (`SESSION_MAX_AGE_SECONDS`, depuis 2026-12-04), avec renouvellement de la validité toutes les 24 heures en cas d'activité. La mémorisation de l'appareil 2FA reste à 30 jours (réglage distinct).
 
 **Dernière mise à jour** : Juin 2026  
 **Technologie** : Better Auth integration  

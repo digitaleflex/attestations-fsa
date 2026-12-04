@@ -8,6 +8,7 @@ import {
   applyRateLimitByUser,
   getSessionBucket,
 } from "@/lib/rate-limit";
+import { isAllowedMutationOrigin } from "@/lib/origin-guard";
 
 // #287 — Rate limit des endpoints d'authentification.
 /**
@@ -184,6 +185,23 @@ export default async function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
+
+  // #11 (AUDIT_COMPLET) — contrôle d'origine des mutations hors `/api/auth/*`.
+  // Better Auth couvre déjà ses routes ; ici on comble le vide sur les autres
+  // endpoints authentifiés, qui ne reposaient que sur `SameSite=Lax`.
+  // Une requête sans en-tête Origin (cron, serveur, tests) reste autorisée.
+  if (
+    pathname.startsWith("/api/") &&
+    !pathname.startsWith("/api/auth/") &&
+    ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) &&
+    !isAllowedMutationOrigin(
+      request.headers.get("origin"),
+      process.env,
+      request.headers.get("host"),
+    )
+  ) {
+    return NextResponse.json({ error: "Origine non autorisée" }, { status: 403 });
+  }
 
   // 0. Rate limit des endpoints d'authentification (#287).
   // Bloc autonome et strictement local : il ne touche ni à la classification
