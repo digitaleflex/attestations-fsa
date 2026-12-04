@@ -47,9 +47,26 @@ couleur.
   sans souris.
 
 ### Badges de statut (`StatusBadge`, `TypeBadge`)
-`À venir` (neutre), `Disponible` / `En cours` (marque), `Soumis` /
-`En correction` (avertissement), `Résultat publié` / `Terminé` (succès).
-Chaque badge garde son libellé textuel : la couleur n'est jamais le seul signal.
+Décision du 2026-12-04 : le vocabulaire vient de la table unique
+`lib/candidate/status-labels.ts` (`examDisplayStatusLabel`). Mapping retenu
+pour les statuts d'affichage de `/api/user/exams` :
+
+| Statut API | Libellé | Ton |
+|---|---|---|
+| `AVAILABLE` | Disponible | info → marque |
+| `PENDING` | À venir | neutre |
+| `IN_PROGRESS` | En cours | info → marque |
+| `SUBMITTED` | En correction | avertissement |
+| `COMPLETED` | Terminé | succès |
+| `EXPIRED` / `ARCHIVED` | Expirée / Archivée | erreur / neutre |
+
+Les états « Soumis » et « Résultat publié » du brief ne sont pas des statuts
+distincts côté API : `SUBMITTED` est affiché « En correction », et un
+`COMPLETED` avec score visible porte le libellé « Terminé » + le score. Aucun
+statut backend n'a été inventé pour la refonte. `ExamParts` ne duplique plus de
+table de libellés : il traduit seulement les tons canoniques vers les jetons
+`app-*`. Chaque badge garde son libellé textuel : la couleur n'est jamais le
+seul signal.
 
 ### Listes (`ExamRow`)
 - Une ligne = un séparateur bas, pas de carte.

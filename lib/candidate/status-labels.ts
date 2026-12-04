@@ -39,6 +39,32 @@ export function attestationStatusLabel(
   }
 }
 
+/**
+ * Statuts d'AFFICHAGE renvoyés par `/api/user/exams` (page « Mes examens »).
+ * Ce sont des états de liste, pas des statuts de session : `AVAILABLE` et
+ * `PENDING` n'ont pas d'équivalent dans `examSessionStatusLabel`.
+ */
+export function examDisplayStatusLabel(status: string | null | undefined): StatusLabel {
+  switch (status) {
+    case "AVAILABLE":
+      return { label: "Disponible", tone: "info" };
+    case "PENDING":
+      return { label: "À venir", tone: "neutral" };
+    case "IN_PROGRESS":
+      return { label: "En cours", tone: "info" };
+    case "SUBMITTED":
+      return { label: "En correction", tone: "warning" };
+    case "COMPLETED":
+      return { label: "Terminé", tone: "positive" };
+    case "EXPIRED":
+      return { label: "Expirée", tone: "negative" };
+    case "ARCHIVED":
+      return { label: "Archivée", tone: "neutral" };
+    default:
+      return { ...UNKNOWN };
+  }
+}
+
 /** Statut d'une session d'examen (les alias historiques sont couverts). */
 export function examSessionStatusLabel(status: string | null | undefined): StatusLabel {
   switch (status) {

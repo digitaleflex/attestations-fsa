@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   attestationStatusLabel,
+  examDisplayStatusLabel,
   examSessionStatusLabel,
   identityStatusLabel,
   type StatusLabel,
@@ -93,6 +94,29 @@ describe("examSessionStatusLabel", () => {
       label: "Statut inconnu",
       tone: "neutral",
     });
+  });
+});
+
+describe("examDisplayStatusLabel — liste Mes examens", () => {
+  it("couvre les statuts d'affichage avec le vocabulaire de la refonte", () => {
+    const cases: Array<[string, StatusLabel]> = [
+      ["AVAILABLE", { label: "Disponible", tone: "info" }],
+      ["PENDING", { label: "À venir", tone: "neutral" }],
+      ["IN_PROGRESS", { label: "En cours", tone: "info" }],
+      ["SUBMITTED", { label: "En correction", tone: "warning" }],
+      ["COMPLETED", { label: "Terminé", tone: "positive" }],
+      ["EXPIRED", { label: "Expirée", tone: "negative" }],
+      ["ARCHIVED", { label: "Archivée", tone: "neutral" }],
+    ];
+    for (const [status, expected] of cases) {
+      expect(examDisplayStatusLabel(status), status).toEqual(expected);
+    }
+  });
+
+  it("ne confond pas les états de liste avec les statuts de session", () => {
+    expect(examDisplayStatusLabel("PENDING").label).toBe("À venir");
+    expect(examSessionStatusLabel("PENDING").label).toBe("En cours");
+    expect(examDisplayStatusLabel(null).label).toBe("Statut inconnu");
   });
 });
 

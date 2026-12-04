@@ -12,6 +12,7 @@ import {
   Play,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { examDisplayStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 import type { CandidateExam } from "@/lib/candidate/types";
 import { formatAppDateTime, type ScheduleView } from "@/lib/exams/schedule-ui";
 
@@ -25,22 +26,21 @@ const TONE_CLASS: Record<ExamTone, string> = {
   error: "border-app-error/30 bg-app-error/5 text-app-error",
 };
 
-const STATUS_META: Record<string, { label: string; tone: ExamTone }> = {
-  AVAILABLE: { label: "Disponible", tone: "brand" },
-  IN_PROGRESS: { label: "En cours", tone: "brand" },
-  SUBMITTED: { label: "En correction", tone: "warning" },
-  COMPLETED: { label: "Terminé", tone: "success" },
-  PENDING: { label: "À venir", tone: "neutral" },
-  EXPIRED: { label: "Indisponible", tone: "neutral" },
-  ARCHIVED: { label: "Indisponible", tone: "neutral" },
+/** Traduction des tons canoniques vers les jetons Minimal Academic. */
+const TONE_BY_STATUS: Record<StatusTone, ExamTone> = {
+  positive: "success",
+  info: "brand",
+  warning: "warning",
+  negative: "error",
+  neutral: "neutral",
 };
 
 export function statusLabel(status: string): string {
-  return STATUS_META[status]?.label ?? status;
+  return examDisplayStatusLabel(status).label;
 }
 
 export function statusTone(status: string): ExamTone {
-  return STATUS_META[status]?.tone ?? "neutral";
+  return TONE_BY_STATUS[examDisplayStatusLabel(status).tone];
 }
 
 export function StatusBadge({
