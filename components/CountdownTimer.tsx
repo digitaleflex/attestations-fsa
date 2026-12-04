@@ -215,13 +215,13 @@ export function CountdownTimer({
       )}
       <div className="space-y-5">
         {/* En-tête : titre, statut, et ce que l'on a le droit de montrer. */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-bold leading-tight text-slate-800">
+            <h3 className="min-w-0 break-words text-lg font-bold leading-tight text-slate-800">
               {examName}
             </h3>
             {schedule.revealDetails && examDescription ? (
-              <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-500">
+              <p className="mt-1.5 break-words text-sm leading-relaxed text-slate-500 line-clamp-2">
                 {examDescription}
               </p>
             ) : (
@@ -238,7 +238,7 @@ export function CountdownTimer({
 
           <span
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold",
+              "inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold",
               TONE_STYLES[tone].chip,
             )}
           >
