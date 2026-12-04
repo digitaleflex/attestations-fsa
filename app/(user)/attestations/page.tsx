@@ -188,6 +188,8 @@ export default function CandidateAttestationsPage() {
 
   if (isLoading) {
     return (
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-6xl space-y-4">
       <div
         className="space-y-4"
         // Zone en cours de mise à jour : annoncée poliment, jamais en
@@ -198,9 +200,11 @@ export default function CandidateAttestationsPage() {
       >
         <span className="sr-only">Chargement de vos attestations…</span>
         <SkeletonStats />
-        <div className="h-16 animate-pulse rounded-2xl border border-brand-line bg-white" aria-hidden="true" />
+        <div className="h-16 animate-pulse rounded-2xl border border-app-line bg-app-surface" aria-hidden="true" />
         <div className="space-y-3" aria-hidden="true">
           {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
+        </div>
+      </div>
         </div>
       </div>
     );
@@ -209,12 +213,14 @@ export default function CandidateAttestationsPage() {
   // Échec de chargement : message d'erreur + relance, jamais « zéro document ».
   if (isError) {
     return (
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-6xl space-y-6">
       <div className="space-y-6">
         <header>
-          <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
+          <h1 className="text-2xl font-semibold text-app-ink sm:text-3xl">
             Mes attestations
           </h1>
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className="mt-1 text-sm text-app-muted">
             Vos documents officiels.
           </p>
         </header>
@@ -232,7 +238,7 @@ export default function CandidateAttestationsPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             aria-busy={isFetching}
-            className="min-h-11 gap-2 rounded-xl border-brand-line font-semibold text-brand-dark"
+            className="min-h-11 gap-2 rounded-xl border-app-line font-semibold text-brand-dark"
           >
             <RefreshCw
               className={cn("h-4 w-4", isFetching && "animate-spin")}
@@ -242,17 +248,20 @@ export default function CandidateAttestationsPage() {
           </Button>
         </div>
       </div>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
+          <h1 className="text-2xl font-semibold text-app-ink sm:text-3xl">
             Mes attestations
           </h1>
-          <p className="mt-1 text-sm text-brand-muted">{summaryText}</p>
+          <p className="mt-1 text-sm text-app-muted">{summaryText}</p>
         </div>
         <Link
           href="/results"
@@ -266,24 +275,24 @@ export default function CandidateAttestationsPage() {
       {/* Résumé : une seule bande, valeurs narrées par le texte, pas par la couleur. */}
       <section
         aria-label="Résumé de vos attestations"
-        className="rounded-2xl border border-brand-line bg-white p-4"
+        className="rounded-xl border border-app-line bg-app-surface p-4"
       >
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
-            <dt className="text-sm text-brand-muted">Totales</dt>
-            <dd className="mt-1 text-base font-semibold text-brand-ink">{totalCount}</dd>
+            <dt className="text-sm text-app-muted">Totales</dt>
+            <dd className="mt-1 text-base font-semibold text-app-ink">{totalCount}</dd>
           </div>
           <div>
-            <dt className="text-sm text-brand-muted">Prêtes à télécharger</dt>
-            <dd className="mt-1 text-base font-semibold text-brand-ink">{readyCount}</dd>
+            <dt className="text-sm text-app-muted">Prêtes à télécharger</dt>
+            <dd className="mt-1 text-base font-semibold text-app-ink">{readyCount}</dd>
           </div>
           <div>
-            <dt className="text-sm text-brand-muted">En validation</dt>
-            <dd className="mt-1 text-base font-semibold text-brand-ink">{pendingCount}</dd>
+            <dt className="text-sm text-app-muted">En validation</dt>
+            <dd className="mt-1 text-base font-semibold text-app-ink">{pendingCount}</dd>
           </div>
           <div>
-            <dt className="text-sm text-brand-muted">Refusées</dt>
-            <dd className="mt-1 text-base font-semibold text-brand-ink">{rejectedCount}</dd>
+            <dt className="text-sm text-app-muted">Refusées</dt>
+            <dd className="mt-1 text-base font-semibold text-app-ink">{rejectedCount}</dd>
           </div>
         </dl>
       </section>
@@ -296,7 +305,7 @@ export default function CandidateAttestationsPage() {
           onClick={() => setFiltersOpen((open) => !open)}
           aria-expanded={filtersOpen}
           aria-controls="filtres-attestations"
-          className="min-h-11 w-full justify-between gap-2 rounded-xl border-brand-line bg-white font-semibold text-brand-ink sm:w-auto"
+          className="min-h-11 w-full justify-between gap-2 rounded-xl border-app-line bg-app-surface font-semibold text-app-ink sm:w-auto"
         >
           <span className="inline-flex items-center gap-2">
             <Filter className="h-4 w-4 text-brand" aria-hidden="true" />
@@ -316,7 +325,7 @@ export default function CandidateAttestationsPage() {
         <div
           id="filtres-attestations"
           hidden={!filtersOpen}
-          className="space-y-3 rounded-2xl border border-brand-line bg-white p-4"
+          className="space-y-3 rounded-xl border border-app-line bg-app-surface p-4"
         >
           <div className="relative">
             <Search
@@ -329,14 +338,14 @@ export default function CandidateAttestationsPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nom, code FSA ou formation"
               aria-label="Rechercher une attestation"
-              className="h-12 rounded-xl border-brand-line pl-10 text-base md:text-base"
+              className="h-12 rounded-xl border-app-line pl-10 text-base md:text-base"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
                 aria-label="Filtrer par statut"
-                className="h-11 rounded-xl border-brand-line text-base md:text-base"
+                className="h-11 rounded-xl border-app-line text-base md:text-base"
               >
                 <SelectValue placeholder="Tous les statuts" />
               </SelectTrigger>
@@ -352,7 +361,7 @@ export default function CandidateAttestationsPage() {
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger
                 aria-label="Filtrer par type"
-                className="h-11 rounded-xl border-brand-line text-base md:text-base"
+                className="h-11 rounded-xl border-app-line text-base md:text-base"
               >
                 <SelectValue placeholder="Tous les types" />
               </SelectTrigger>
@@ -365,7 +374,7 @@ export default function CandidateAttestationsPage() {
             </Select>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-brand-muted">
+            <p className="text-sm text-app-muted">
               {filteredAttestations?.length ?? 0} document(s)
             </p>
             {hasActiveFilters && (
@@ -435,17 +444,17 @@ export default function CandidateAttestationsPage() {
             const isDownloadable = att.status === "VALIDATED" || att.status === "CLAIMED";
 
             return (
-              <article key={att.id} className="rounded-2xl border border-brand-line bg-white p-4">
+              <article key={att.id} className="rounded-xl border border-app-line bg-app-surface p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
                     <TypeIcon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start gap-2">
-                      <h2 className="min-w-0 flex-1 break-words text-base font-semibold text-brand-ink">
+                      <h2 className="min-w-0 flex-1 break-words text-base font-semibold text-app-ink">
                         {att.fullName}
                       </h2>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-line px-2.5 py-1 text-sm font-semibold text-brand-ink">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-app-line px-2.5 py-1 text-sm font-semibold text-app-ink">
                         {att.isLocked ? (
                           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                         ) : (
@@ -457,33 +466,33 @@ export default function CandidateAttestationsPage() {
                         {status.label}
                       </span>
                     </div>
-                    <p className="mt-1 break-words text-sm text-brand-muted">
+                    <p className="mt-1 break-words text-sm text-app-muted">
                       {att.formation?.name || "Formation non précisée"}
                     </p>
-                    <p className="mt-0.5 text-sm text-brand-muted">{typeLabel}</p>
+                    <p className="mt-0.5 text-sm text-app-muted">{typeLabel}</p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                       {att.isLocked ? (
-                        <p className="text-sm text-brand-muted">
+                        <p className="text-sm text-app-muted">
                           Disponible après la délibération finale
                         </p>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <span className="break-all font-mono text-sm text-brand-ink">
+                          <span className="break-all font-mono text-sm text-app-ink">
                             {att.code}
                           </span>
                           <button
                             type="button"
                             onClick={() => void copyCode(att.code)}
                             aria-label="Copier le code"
-                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-app-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                           >
                             <Copy className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       )}
                       {att.issuedAt && (
-                        <p className="inline-flex items-center gap-1.5 text-sm text-brand-muted">
+                        <p className="inline-flex items-center gap-1.5 text-sm text-app-muted">
                           <Clock className="h-4 w-4" aria-hidden="true" />
                           Obtenue le {new Date(att.issuedAt).toLocaleDateString("fr-FR")}
                         </p>
@@ -502,7 +511,7 @@ export default function CandidateAttestationsPage() {
                       >
                         Ouvrir l'attestation
                       </Button>
-                      <p className="text-sm font-medium leading-relaxed text-brand-muted">
+                      <p className="text-sm font-medium leading-relaxed text-app-muted">
                         {documentLockMessage((att.lockReason ?? null) as DocumentLockReason) ||
                           "Cette attestation sera disponible après la délibération finale."}
                       </p>
@@ -552,7 +561,7 @@ export default function CandidateAttestationsPage() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-11 w-11 rounded-xl border-brand-line text-brand"
+                      className="h-11 w-11 rounded-xl border-app-line text-brand"
                       onClick={() => {
                         setSelectedAttestation(att);
                         setQrDialogOpen(true);
@@ -573,7 +582,7 @@ export default function CandidateAttestationsPage() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-11 w-11 rounded-xl border-brand-line text-brand"
+                      className="h-11 w-11 rounded-xl border-app-line text-brand"
                       onClick={() => {
                         if (!att.isLocked && isDownloadable) void handleDownloadClick(att);
                       }}
@@ -619,15 +628,15 @@ export default function CandidateAttestationsPage() {
 
       {/* QR Code Dialog */}
       <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
-        <DialogContent className="max-w-sm rounded-2xl border-brand-line">
+        <DialogContent className="max-w-sm rounded-2xl border-app-line">
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-brand-ink">
+            <DialogTitle className="text-lg font-semibold text-app-ink">
               Code de vérification
             </DialogTitle>
           </DialogHeader>
           {selectedAttestation && (
             <div className="space-y-4">
-              <div className="flex justify-center rounded-2xl border border-brand-line bg-white p-4">
+              <div className="flex justify-center rounded-2xl border border-app-line bg-app-surface p-4">
                 <QRCodeSVG
                   value={`${typeof window !== 'undefined' ? window.location.origin : ''}${attestationVerificationPath(selectedAttestation.code)}`}
                   size={200}
@@ -636,22 +645,22 @@ export default function CandidateAttestationsPage() {
                 />
               </div>
               <div>
-                <p className="text-sm text-brand-muted">Code de l'attestation</p>
+                <p className="text-sm text-app-muted">Code de l'attestation</p>
                 <div className="mt-1 flex items-center gap-2">
-                  <p className="min-w-0 flex-1 break-all font-mono text-base text-brand-ink sm:text-xl">
+                  <p className="min-w-0 flex-1 break-all font-mono text-base text-app-ink sm:text-xl">
                     {selectedAttestation.code}
                   </p>
                   <button
                     type="button"
                     onClick={() => void copyCode(selectedAttestation.code)}
                     aria-label="Copier le code"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-app-line text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Copy className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
-              <p className="text-sm text-brand-muted">
+              <p className="text-sm text-app-muted">
                 Vérifiez cette attestation avec son code FSA.
               </p>
             </div>
@@ -661,9 +670,9 @@ export default function CandidateAttestationsPage() {
 
       {/* Demande de duplicata */}
       <Dialog open={reportLostOpen} onOpenChange={setReportLostOpen}>
-        <DialogContent className="rounded-2xl border-brand-line">
+        <DialogContent className="rounded-2xl border-app-line">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-brand-ink">
+            <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-app-ink">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
                 <AlertCircle className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -671,23 +680,23 @@ export default function CandidateAttestationsPage() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-brand-muted">
+            <p className="text-sm text-app-muted">
               Vous avez besoin d'un duplicata ou vous rencontrez un problème avec l'attestation
-              <span className="font-semibold text-brand-ink"> {reportingAtt?.fullName}</span> ?
+              <span className="font-semibold text-app-ink"> {reportingAtt?.fullName}</span> ?
             </p>
             <div className="space-y-2">
-              <label htmlFor="motif-duplicata" className="block text-sm font-semibold text-brand-ink">
+              <label htmlFor="motif-duplicata" className="block text-sm font-semibold text-app-ink">
                 Expliquez votre situation
               </label>
               <textarea
                 id="motif-duplicata"
-                className="min-h-[120px] w-full rounded-xl border border-brand-line bg-white p-4 text-base text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-h-[120px] w-full rounded-xl border border-app-line bg-app-surface p-4 text-base text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 placeholder="Précisez ce dont vous avez besoin."
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
               />
             </div>
-            <p className="rounded-xl border border-brand-line bg-brand/5 p-4 text-sm text-brand-ink">
+            <p className="rounded-xl border border-app-line bg-brand/5 p-4 text-sm text-app-ink">
               L'administration recevra votre demande.
             </p>
           </div>
@@ -696,7 +705,7 @@ export default function CandidateAttestationsPage() {
               type="button"
               variant="outline"
               onClick={() => setReportLostOpen(false)}
-              className="min-h-11 rounded-xl border-brand-line font-semibold text-brand-dark"
+              className="min-h-11 rounded-xl border-app-line font-semibold text-brand-dark"
             >
               Annuler
             </Button>
@@ -740,6 +749,7 @@ export default function CandidateAttestationsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
