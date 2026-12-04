@@ -12,6 +12,12 @@ import {
   computeFinalScore,
   isPassed,
 } from "@/lib/exams/scoring";
+import {
+  CANDIDATE_PAGE_SIZE,
+  getCustomBaremeMaxScores,
+  getUserExamsListStats,
+} from "@/lib/exams/dashboard-queries";
+import { privateNoStoreHeaders } from "@/lib/http-cache";
 import { isGradesVisible } from "@/lib/exams/grades-visibility";
 
 /** Mapping d'affichage canonique des statuts de session. */
@@ -29,13 +35,14 @@ const ExamsQuerySchema = z.object({
   category: z.string().optional(),
   type: z.enum(["OFFICIAL", "MOCK"]).optional(),
   limit: z.coerce.number().min(1).max(50).optional(),
+  cursor: z.string().min(1).max(64).optional(),
 });
 
 export async function GET(request: Request) {
   try {
     const userAuth = await getCurrentUser(request);
     if (!userAuth) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+      return NextResponse.json({ error: "Non autorisé" }, { status: 401, headers: privateNoStoreHeaders() });
     }
 
     const userId = userAuth.id;
@@ -52,12 +59,13 @@ export async function GET(request: Request) {
       category: searchParams.get("category") || undefined,
       type: (searchParams.get("type") as any) || undefined,
       limit: searchParams.get("limit") || undefined,
+      cursor: searchParams.get("cursor") || undefined,
     });
 
     if (!params.success) {
       return NextResponse.json(
         { error: "Paramètres invalides", details: params.error.format() },
-        { status: 400 },
+        { status: 400, headers: privateNoStoreHeaders() },
       );
     }
 
@@ -68,8 +76,12 @@ export async function GET(request: Request) {
     // #256 m9 — la route publique ne déclenche AUCUNE mutation (lazy-open
     // retiré) : la bascule SCHEDULED -> PUBLISHED appartient au cron interne.
 
+    // Page bornée côté serveur (#489) : 25 sessions par défaut, 50 au
+    // maximum. Le curseur est l'identifiant (ordre déterministe ci-dessous).
+    const take = params.data.limit ?? CANDIDATE_PAGE_SIZE;
+
     // Requêtes PARALLÈLES (Gain de temps massif)
-    const [user, availableExams, enrollments, submissions] =
+    const [user, availableExams, enrollments, submissions, listStats] =
       await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
@@ -97,7 +109,9 @@ export async function GET(request: Request) {
             scheduledAt: true,
             opensOn: true,
           },
-          ...(params.data.limit ? { take: params.data.limit } : {}),
+          // Catalogue : borné haut (précédent #475 : 100) mais large,
+          // car le filtrage par inscription se fait après lecture.
+          take: 100,
         }),
         prisma.examEnrollment.findMany({
           // #256 : seules les inscriptions ACTIVES ouvrent un OFFICIAL ; une
@@ -113,6 +127,12 @@ export async function GET(request: Request) {
               type: params.data.type || undefined,
             },
           },
+          // Ordre déterministe exigé par la pagination par curseur.
+          orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+          ...(params.data.cursor
+            ? { cursor: { id: params.data.cursor }, skip: 1 }
+            : {}),
+          take,
           select: {
             id: true,
             examId: true,
@@ -121,7 +141,6 @@ export async function GET(request: Request) {
             submittedAt: true,
             status: true,
             resultsPublishedAt: true,
-            answers: true,
             exam: {
               select: {
                 title: true,
@@ -147,14 +166,22 @@ export async function GET(request: Request) {
             },
           },
         }),
+        // Compteurs globaux exacts en une ligne SQL, même paginée (#489).
+        getUserExamsListStats(prisma, userId, params.data.type ?? null),
       ]);
 
     if (!user) {
       return NextResponse.json(
         { error: "Utilisateur non trouvé" },
-        { status: 404 },
+        { status: 404, headers: privateNoStoreHeaders() },
       );
     }
+
+    // Seul scalaire utile du JSONB, pour les sessions affichées (#489).
+    const baremeMaxScores = await getCustomBaremeMaxScores(
+      prisma,
+      submissions.map((sub: { id: string }) => sub.id),
+    );
 
     // Formater les données pour le Frontend
     const submittedExamIds = new Set(
@@ -171,14 +198,9 @@ export async function GET(request: Request) {
       const qCount =
         exam.part1Questions + exam.part2Questions + (exam.part3Enabled ? 1 : 0);
 
-      // Récupérer le barème personnalisé s'il existe
-      const customBareme =
-        sub.answers && typeof sub.answers === "object"
-          ? (sub.answers as { _customBareme?: { totalMax?: number } })
-              ._customBareme
-          : null;
-
-      const maxScore = customBareme?.totalMax ?? resolveExamMax(exam);
+      // Barème personnalisé éventuel, lu en scalaire ciblé (#489).
+      const maxScore =
+        baremeMaxScores.get(sub.id) ?? resolveExamMax(exam);
       const isDone = isCorrected(sub.status);
       const hasFinalScore =
         typeof sub.finalScore === "number" && sub.finalScore > 0;
@@ -272,23 +294,20 @@ export async function GET(request: Request) {
 
     const examsResult = [...completedExams, ...availableResult];
 
-    // Statistiques pour le header des candidats
-    const stats = {
-      total: examsResult.length,
-      completed: examsResult.filter((e) => e.status === "COMPLETED").length,
-      inProgress: examsResult.filter((e) => e.status === "IN_PROGRESS").length,
-      available: examsResult.filter((e) => e.status === "AVAILABLE").length,
-      passed: examsResult.filter(
-        (e) => e.status === "COMPLETED" && e.passed === true,
-      ).length,
-    };
-
-    return NextResponse.json({
-      exams: examsResult,
-      stats,
-    });
+    return NextResponse.json(
+      {
+        exams: examsResult,
+        // Compteurs globaux calculés en base : exacts même paginée (#489).
+        stats: listStats,
+        nextCursor:
+          submissions.length === take
+            ? submissions[submissions.length - 1].id
+            : null,
+      },
+      { headers: privateNoStoreHeaders() },
+    );
   } catch (error: unknown) {
     console.error("Erreur examens user:", error);
-    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500, headers: privateNoStoreHeaders() });
   }
 }

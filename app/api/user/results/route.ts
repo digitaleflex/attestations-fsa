@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { z } from "zod";
+import {
+  CANDIDATE_PAGE_SIZE,
+  getCustomBaremes,
+  getStoredPartScores,
+  getUserResultsStats,
+} from "@/lib/exams/dashboard-queries";
+import { privateNoStoreHeaders } from "@/lib/http-cache";
 import {
   round2,
   isCorrected,
@@ -55,10 +63,30 @@ export async function GET(request: Request) {
   try {
     const userAuth = await getCurrentUser(request);
     if (!userAuth) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+      return NextResponse.json({ error: "Non autorisé" }, { status: 401, headers: privateNoStoreHeaders() });
     }
 
     const userId = userAuth.id;
+
+    // Page bornée côté serveur (#489) : 25 copies par défaut, 100 au
+    // maximum, curseur stable sur l'identifiant.
+    const searchParams = new URL(request.url).searchParams;
+    const parsed = z
+      .object({
+        limit: z.coerce.number().min(1).max(100).optional(),
+        cursor: z.string().min(1).max(64).optional(),
+      })
+      .safeParse({
+        limit: searchParams.get("limit") || undefined,
+        cursor: searchParams.get("cursor") || undefined,
+      });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Paramètres invalides" },
+        { status: 400, headers: privateNoStoreHeaders() },
+      );
+    }
+    const take = parsed.data.limit ?? CANDIDATE_PAGE_SIZE;
 
     const submissions = await prisma.examSession.findMany({
       where: {
@@ -77,7 +105,6 @@ export async function GET(request: Request) {
         resultsPublishedAt: true,
         gradedAt: true,
         submittedAt: true,
-        answers: true,
         exam: {
           select: {
             id: true,
@@ -101,14 +128,33 @@ export async function GET(request: Request) {
           },
         },
       },
-      orderBy: { submittedAt: "desc" },
+      // Ordre déterministe exigé par la pagination par curseur.
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      ...(parsed.data.cursor
+        ? { cursor: { id: parsed.data.cursor }, skip: 1 }
+        : {}),
+      take,
     });
 
+    // Barèmes et scores par partie (seuls chemins JSONB utiles, #489) et
+    // compteurs globaux exacts : lectures parallèles sur les IDs affichés.
+    const sessionIds = submissions.map((sub) => sub.id);
+    const [customBaremes, storedPartScoresRaw, resultsStats] =
+      await Promise.all([
+        getCustomBaremes(prisma, sessionIds),
+        getStoredPartScores(prisma, sessionIds),
+        getUserResultsStats(prisma, userId),
+      ]);
+
     const scored = submissions.map((sub) => {
-      // Barème personnalisé éventuel stocké au niveau de la session
-      const answers = sub.answers as { _customBareme?: CustomBareme } | null;
-      const customBareme = answers?._customBareme ?? null;
-      const storedPartScores = readPartScores(sub.answers);
+      // Barème et scores lus en chemins JSONB ciblés, jamais en entier.
+      const customBareme =
+        (customBaremes.get(sub.id) as CustomBareme | undefined) ?? null;
+      const storedPartScores = readPartScores(
+        storedPartScoresRaw.has(sub.id)
+          ? { _partScores: storedPartScoresRaw.get(sub.id) }
+          : null,
+      );
 
       const maxPart1 = customBareme?.maxPart1 ?? sub.exam?.part1Points ?? 20;
       const maxPart2 = customBareme?.maxPart2 ?? sub.exam?.part2Points ?? 40;
@@ -192,45 +238,23 @@ export async function GET(request: Request) {
       };
     });
 
-    const corrected = scored.filter((entry) => entry.isDone);
-    // Les statistiques ne doivent pas révéler ce que les lignes masquent :
-    // un examen `showResults=false` entre dans `correctedExams` (statut public)
-    // mais pas dans les comptages/notes de réussite.
-    const withGrades = corrected.filter((entry) => entry.gradesVisible);
-    const stats = {
-      totalExams: results.length,
-      correctedExams: corrected.length,
-      passedExams: withGrades.filter((entry) =>
-        isPassed(entry.finalScore ?? 0, entry.sub.exam?.passingScore),
-      ).length,
-      failedExams: withGrades.filter(
-        (entry) =>
-          !isPassed(entry.finalScore ?? 0, entry.sub.exam?.passingScore),
-      ).length,
-      pendingReview: results.filter((r) => r.status === "PENDING_REVIEW").length,
-      // `null` (et non 0) quand aucune note n'est publiée : 0 % serait un
-      // score FABRIQUÉ, affiché comme moyenne réelle côté candidat.
-      averageScore:
-        withGrades.length > 0
-          ? Math.round(
-              withGrades.reduce(
-                (sum, entry) => sum + (entry.finalScore ?? 0),
-                0,
-              ) / withGrades.length,
-            )
-          : null,
-      bestScore:
-        withGrades.length > 0
-          ? Math.max(...withGrades.map((entry) => entry.finalScore ?? 0))
-          : 0,
-    };
-
-    return NextResponse.json({ results, stats });
+    return NextResponse.json(
+      {
+        results,
+        // Compteurs globaux calculés en base : exacts même paginée (#489).
+        stats: resultsStats,
+        nextCursor:
+          submissions.length === take
+            ? submissions[submissions.length - 1].id
+            : null,
+      },
+      { headers: privateNoStoreHeaders() },
+    );
   } catch (error: unknown) {
     console.error("Erreur résultats user:", error);
     return NextResponse.json(
       { error: "Erreur lors de la récupération des résultats" },
-      { status: 500 },
+      { status: 500, headers: privateNoStoreHeaders() },
     );
   }
 }
