@@ -8,6 +8,7 @@ import {
 } from "@/lib/exams/eligibility";
 import { applyRateLimit, applyRateLimitByUser } from "@/lib/rate-limit";
 import { validateExamStatusTransition } from "@/lib/exams/transitions";
+import { candidateParts } from "@/lib/exams/candidate-exam";
 
 export async function GET(
   request: NextRequest,
@@ -121,7 +122,15 @@ export async function GET(
       }
     }
 
-    return NextResponse.json(exam);
+    // Dernière barrière avant le candidat : le `select` ci-dessus exclut déjà
+    // les champs de correction, mais la projection garantit aussi qu'aucune
+    // lecture historique / mock ne peut faire sortir `modelAnswer`,
+    // `gradingNotes`, `isCorrect`, `feedback`, ni d'option sur une question
+    // OPEN. Elle trie parties et questions par leur `order` configuré.
+    return NextResponse.json({
+      ...exam,
+      parts: candidateParts(exam.parts),
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
