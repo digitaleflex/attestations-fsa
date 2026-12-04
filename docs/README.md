@@ -116,6 +116,7 @@ La plateforme FSA est structurée en modules fonctionnels indépendants et haute
 - **Sécurité et Corrections** : [AUDIT_COMPLET.md](AUDIT_COMPLET.md) § « Problèmes de Sécurité », [ROADMAP.md](ROADMAP.md) et [user-stories-map.md](user-stories-map.md) ; contrôles réels dans `lib/auth.ts`, `lib/origin-guard.ts` et `proxy.ts` (l'ancien `SECURITY_FIX_GUIDE.md` a été supprimé)
 - **Plan d'Élimination des `any`** : [PLAN_CORRECTION_TYPES.md](PLAN_CORRECTION_TYPES.md)
 - **Audit UI/UX mobile (décembre 2026)** : [audit-ui-ux-mobile-2026-12.md](audit-ui-ux-mobile-2026-12.md) — 74 chargements (390/360/320 px), axe-core, priorités et plan d'action
+- **Minimal Academic Design** : [design/minimal-academic-spec.md](design/minimal-academic-spec.md) — tokens, composants, états, responsive et interactions · [design/frontend-analysis.md](design/frontend-analysis.md) — analyse de l'existant et risques de régression
 
 *Note : Les anciens rapports d'audit ponctuels ont été archivés dans le sous-dossier `docs/archive_audits/`.*
 
