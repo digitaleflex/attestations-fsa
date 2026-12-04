@@ -251,6 +251,10 @@ export function ExamRow({
               <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               Détails disponibles dès l&apos;ouverture
             </p>
+          ) : exam.type === "MOCK" ? (
+            <p className="mt-3 text-sm leading-relaxed text-app-muted">
+              Énoncé et chiffres communiqués uniquement au démarrage de l&apos;épreuve.
+            </p>
           ) : (
             <p className="mt-3 text-sm leading-relaxed text-app-muted">
               {exam.examDescription || "Aucune description disponible pour cette épreuve."}

@@ -169,4 +169,11 @@ describe("ExamParts — lignes d'épreuve", () => {
   it("aucune ombre décorative dans le rendu", () => {
     expect(row()).not.toContain("shadow-");
   });
+
+  // Les énoncés BLANC se découvrent au démarrage, pas dans la liste.
+  it("ne divulgue pas l'énoncé d'un examen BLANC", () => {
+    const html = row({ exam: exam({ type: "MOCK" }) });
+    expect(html).not.toContain("Élevage et qualité de l'eau.");
+    expect(html).toContain("communiqués uniquement au démarrage");
+  });
 });
