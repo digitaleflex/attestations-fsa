@@ -50,7 +50,12 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
 
   const updateQuestion = (qIndex: number, updates: Partial<Question>) => {
     const newQuestions = [...part.questions];
-    newQuestions[qIndex] = { ...newQuestions[qIndex], ...updates };
+    const updated = { ...newQuestions[qIndex], ...updates };
+    // Invariant #478 : une question OPEN ne porte jamais d'option. Sans ce
+    // nettoyage, recommuter un QCM en ouverte laisserait des options
+    // historiques qui pourraient être rendues comme un QCM côté candidat.
+    if (updated.type === "OPEN") updated.options = [];
+    newQuestions[qIndex] = updated;
     onUpdatePart({ questions: newQuestions });
   };
 
@@ -207,8 +212,12 @@ export function StepPartBuilder({ part, onUpdatePart }: Props) {
                           onChange={(e) => updateQuestion(qIdx, { type: e.target.value as Question["type"] })}
                           className="bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded-lg border-none outline-none font-semibold text-slate-600 dark:text-slate-300"
                         >
-                          <option value="SINGLE_CHOICE">Choix Unique</option>
-                          <option value="MULTIPLE_CHOICE">Choix Multiples</option>
+                          {part.type !== "OPEN" && (
+                            <>
+                              <option value="SINGLE_CHOICE">Choix Unique</option>
+                              <option value="MULTIPLE_CHOICE">Choix Multiples</option>
+                            </>
+                          )}
                           <option value="OPEN">Question Ouverte</option>
                         </select>
                       </div>

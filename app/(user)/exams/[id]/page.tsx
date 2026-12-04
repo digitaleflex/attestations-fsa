@@ -37,12 +37,23 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
 import { ExamInstructions } from "./_components/ExamInstructions";
+import {
+  OpenQuestions,
+  OpenQuestionField,
+  RequiredMark,
+} from "./_components/OpenQuestions";
 import type { ExamData, ExamPart, Question, QuestionOption } from "./_components/types";
 import {
   findMissingRequired,
   missingRequiredPoints,
   type CompletenessPart,
 } from "@/lib/exams/completeness";
+import {
+  candidateAnswerKeysForPart,
+  isOpenPartType,
+  usesQcmRenderer,
+  type OpenQuestionView,
+} from "@/lib/exams/candidate-exam";
 
 type SaveState = "idle" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
@@ -67,12 +78,11 @@ function isQcmQuestion(question: Question) {
 }
 
 function partAnswerKeys(part: ExamPart) {
-  if (isCaseStudyPart(part)) {
-    // Legacy case-study composition uses a single "part3" key.
-    const questionIds = part.questions.map((q) => q.id);
-    return questionIds.length > 0 ? questionIds : ["part3"];
-  }
-  return part.questions.map((q) => q.id);
+  // Une seule convention pour le résumé et la sauvegarde : les identifiants
+  // des questions configurées, dans l'ordre. Le repli `part3` ne concerne que
+  // l'étude de cas legacy sans question ; `part2` n'est jamais réintroduit
+  // pour une partie OPEN dont les questions sont rendues (#478).
+  return candidateAnswerKeysForPart(part);
 }
 
 export default function ExamSessionPage() {
@@ -507,7 +517,7 @@ export default function ExamSessionPage() {
                   onSubmit={requestSubmitConfirmation}
                 />
               </>
-            ) : activePart.type === "QCM" || (activePart.questions.length > 0 && activePart.questions.every(isQcmQuestion)) ? (
+            ) : usesQcmRenderer(activePart) ? (
               <QcmQuestions
                 questions={activePart.questions}
                 answers={answers}
@@ -520,17 +530,25 @@ export default function ExamSessionPage() {
               />
             ) : (
               <>
-                <div className="space-y-6">
-                  {activePart.questions.map((question, idx) => (
-                    <QuestionField
-                      key={question.id}
-                      question={question}
-                      index={idx}
-                      value={answers[question.id] || ""}
-                      onChange={(value) => handleAnswerChange(question.id, value)}
-                    />
-                  ))}
-                </div>
+                {isOpenPartType(activePart.type) ? (
+                  <OpenQuestions
+                    part={activePart}
+                    answers={answers}
+                    onAnswerChange={handleAnswerChange}
+                  />
+                ) : (
+                  <div className="space-y-6">
+                    {activePart.questions.map((question, idx) => (
+                      <QuestionField
+                        key={question.id}
+                        question={question}
+                        index={idx}
+                        value={answers[question.id] || ""}
+                        onChange={(value) => handleAnswerChange(question.id, value)}
+                      />
+                    ))}
+                  </div>
+                )}
                 <PartNavigation
                   currentPartIndex={currentPartIndex}
                   totalParts={totalParts}
@@ -631,21 +649,6 @@ export default function ExamSessionPage() {
   );
 }
 
-function RequiredMark({ required }: { required?: boolean | null }) {
-  if (required === false) {
-    return (
-      <span className="ml-2 inline-block rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-bold text-slate-500">
-        Facultatif
-      </span>
-    );
-  }
-  return (
-    <span className="ml-2 inline-block rounded-full bg-brand/10 px-2 py-0.5 align-middle text-xs font-bold text-brand-dark">
-      Obligatoire
-    </span>
-  );
-}
-
 function QuestionField({
   question,
   index,
@@ -657,6 +660,20 @@ function QuestionField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  // Garde absolue : même si des options historiques sont restées attachées à
+  // une question OPEN, elle est rendue comme question rédactionnelle, jamais
+  // comme QCM (#478).
+  if (question.type === "OPEN") {
+    const view: OpenQuestionView = {
+      id: question.id,
+      text: question.text,
+      number: index + 1,
+      order: question.order ?? index + 1,
+      isRequired: question.isRequired !== false,
+    };
+    return <OpenQuestionField question={view} value={value} onChange={onChange} />;
+  }
+
   if (isQcmQuestion(question)) {
     return (
       <fieldset id={`q-${question.id}`} tabIndex={-1} className="p-4 bg-slate-50 rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-brand scroll-mt-24">
