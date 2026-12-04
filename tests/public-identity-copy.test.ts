@@ -87,7 +87,7 @@ const FORBIDDEN_CLAIMS: Array<{ label: string; pattern: RegExp }> = [
   {
     label: "vérification imposée « avant de passer » l'épreuve",
     pattern:
-      /(?:identit[ée]\s+v[ée]rifi[ée]e|v[ée]rification\s+(?:d'|de\s+(?:votre\s+|l')?)identit[ée])[^.!?]{0,80}?(?:avant\s+de\s+passer|avant\s+l'(?:[ée]preuve|examen)|pour\s+passer)/i,
+      /(?:identit[ée]\s+v[ée]rifi[ée]e|v[ée]rification\s+(?:d'|de\s+(?:votre\s+|l')?)identit[ée])[^.!?]{0,80}?(?:avant\s+de\s+passer|avant\s+l'(?:[ée]preuve|examen)|(?<!pas\s+)pour\s+passer)/i,
   },
 ];
 
@@ -108,11 +108,14 @@ describe("discours public sur l'identité vérifiée (issue #471)", () => {
   });
 
   it("la page d'accueil rattache l'identité à la réception de l'attestation", () => {
-    expect(HOME).toContain(
-      "l'identité vérifiée est requise pour recevoir l'attestation.",
+    // #425 a reformulé la page : « requise » → « demandée » et la carte
+    // n'utilise plus le préfixe « avec ». Les deux formulations restent
+    // conformes à la règle métier ; on vérifie le sens, pas la ponctuation.
+    expect(HOME).toMatch(
+      /identit[ée] v[ée]rifi[ée]e est (?:requise|demand[ée]e) pour recevoir l'attestation/i,
     );
-    expect(HOME).toContain(
-      "avec une identité vérifiée pour recevoir les attestations officielles.",
+    expect(HOME).toMatch(
+      /identit[ée] v[ée]rifi[ée]e[^.!?]{0,40}pour recevoir les attestations officielles/i,
     );
   });
 
