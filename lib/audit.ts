@@ -26,6 +26,10 @@ export type AuditAction =
   // enregistrées (correctif du 2026-11-29). Les données du document ne changent pas.
   | "ATTESTATION_RESEALED"
   | "ATTESTATION_DELETED"
+  // #476 — état d'émission consultable par session éligible, et reprise
+  // idempotente. Le journal porte une raison stable (jamais le message brut).
+  | "ATTESTATION_ISSUE_STATE"
+  | "ATTESTATION_ISSUE_RETRY"
   | "USER_RETROGRADED"
   | "BULK_ACTION"
   | "RESOURCE_CREATED"

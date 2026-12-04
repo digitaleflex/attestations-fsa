@@ -21,6 +21,10 @@ import {
   withScoringSnapshot,
 } from '@/lib/exams/scoring';
 import { issueExamAttestation } from '@/lib/attestations/issue';
+import {
+  classifyIssueResult,
+  recordIssueState,
+} from '@/lib/attestations/issue-state';
 import { canGrade } from '@/lib/exams/session-status';
 
 const CorrectBodySchema = z.object({
@@ -302,6 +306,17 @@ export async function POST(
       const result = await issueExamAttestation(id);
       attestationGenerated = result?.created ?? false;
       attestationError = result?.error;
+      // #476 — la correction admin est aussi une voie d'émission : le même
+      // état stable est journalisé, sinon le candidat resterait bloqué sur
+      // l'état « en attente » de la soumission initiale.
+      await recordIssueState({
+        sessionId: id,
+        candidateUserId: submission.userId ?? '',
+        origin: 'ADMIN',
+        classification: classifyIssueResult(result),
+        actorId: adminUser.id ?? '',
+        ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+      });
     }
 
     // `showResults=false` : la note et la réussite ne doivent fuir ni par

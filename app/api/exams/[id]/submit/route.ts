@@ -15,8 +15,10 @@ import {
 } from '@/lib/exams/scoring';
 import { canSubmit } from '@/lib/exams/session-status';
 import { isGradesVisible } from '@/lib/exams/grades-visibility';
-import { createNotification, notifyAllAdmins } from '@/lib/notifications';
-import { issueExamAttestation } from '@/lib/attestations/issue';
+import {
+  handleSubmissionIssue,
+  type AttestationIssueState,
+} from '@/lib/attestations/issue-state';
 import {
   findMissingRequired,
   type CompletenessPart,
@@ -33,37 +35,6 @@ const MAX_ANSWERS_BYTES = 1_000_000;
 const MAX_ANSWER_ENTRIES = 1_000;
 const MAX_TEXT_LENGTH = 20_000;
 const MAX_SELECTED_OPTIONS = 100;
-
-/**
- * Refus d'émission lié à l'identité : le rattrapage post-vérification
- * informera le candidat, aucune notification immédiate ici.
- */
-function isIdentityBlock(error: string | undefined): boolean {
-  return (
-    error === 'IDENTITY_NOT_VERIFIED' ||
-    error?.startsWith('IDENTITY_NOT_VERIFIED') === true
-  );
-}
-
-/**
- * Code de raison transmis aux admins — jamais le message technique brut :
- * celui-ci peut contenir des chemins, des identifiants ou des données civiles.
- */
-function attestationFailureReason(error: string | undefined): string {
-  if (!error) return 'UNKNOWN';
-  const value = error.toLowerCase();
-  if (value.includes('identity_not_verified')) return 'IDENTITY_NOT_VERIFIED';
-  if (value.includes('pdf')) return 'PDF_GENERATION';
-  if (value.includes('scellement') || value.includes('seal')) return 'SEAL';
-  if (value.includes('formation')) return 'FORMATION';
-  if (
-    value.includes('identité incomplète') ||
-    value.includes('identite incomplete')
-  ) {
-    return 'IDENTITY_INCOMPLETE';
-  }
-  return 'TECHNICAL';
-}
 
 type AnswerValue = string | string[];
 type AnswerMap = Record<string, AnswerValue>;
@@ -434,10 +405,11 @@ export async function POST(
       },
     });
 
-    // 2.5 — l'échec d'émission n'est plus avalé dans un console.error. Une
-    // attestation non émise reste visible comme « en attente » pour le
-    // candidat et remontée aux admins, SAUF quand le refus est intentionnel
-    // (identité non vérifiée, attestation récupérée/révoquée).
+    // #476 — toute session éligible reçoit un état d'émission explicite dans
+    // le journal d'audit. Le hub encapsule ses erreurs dans un résultat :
+    // `handleSubmissionIssue` l'inspecte, distingue refus métier / panne
+    // technique, journalise une raison stable et notifie sans exposer le détail.
+    let attestationState: AttestationIssueState | undefined;
     let attestationPending = false;
     if (
       finalStatus === 'GRADED' &&
@@ -446,36 +418,14 @@ export async function POST(
       exam.formationId &&
       updatedSession?.id
     ) {
-      let issueResult: Awaited<ReturnType<typeof issueExamAttestation>> | undefined;
-      try {
-        issueResult = await issueExamAttestation(updatedSession.id);
-      } catch {
-        // Une panne d'émission ne doit jamais transformer une soumission
-        // acceptée en erreur : le rattrapage administratif reprendra la main.
-        issueResult = { created: false, error: 'TECHNICAL' };
-      }
-      const issueError = issueResult?.error;
-      if (issueError && !isIdentityBlock(issueError) && !issueResult?.skipped) {
-        attestationPending = true;
-        await createNotification({
-          userId: user.id,
-          type: 'GENERAL',
-          title: 'Attestation en attente',
-          message:
-            'Votre réussite est enregistrée. Votre attestation sera disponible dans votre espace candidat dès que les conditions de délivrance seront réunies.',
-          link: '/attestations',
-        });
-        await notifyAllAdmins({
-          type: 'GENERAL',
-          title: "Émission d'attestation en échec",
-          message: `L'émission de l'attestation a échoué pour une session réussie (${updatedSession.id}).`,
-          link: '/admin/attestations',
-          metadata: {
-            sessionId: updatedSession.id,
-            reason: attestationFailureReason(issueError),
-          },
-        });
-      }
+      const issue = await handleSubmissionIssue({
+        sessionId: updatedSession.id,
+        userId: user.id,
+        examId: exam.id,
+        ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+      });
+      attestationState = issue.state;
+      attestationPending = issue.pending;
     }
 
     // `showResults=false` : même une soumission immédiatement corrigée
@@ -491,7 +441,9 @@ export async function POST(
         : null,
       maxScore: snapshot.totalMax,
       status: finalStatus,
-      // Aucun message technique brut côté candidat : seulement ce drapeau.
+      // Aucun message technique brut côté candidat : seulement un état stable
+      // et le drapeau de reprise. Le détail reste dans le journal serveur.
+      ...(attestationState ? { attestationState } : {}),
       ...(attestationPending ? { attestationPending: true } : {}),
     }, { status: 201 });
   } catch (error: unknown) {
