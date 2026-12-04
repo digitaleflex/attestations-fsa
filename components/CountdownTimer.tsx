@@ -338,7 +338,7 @@ export function CountdownTimer({
               href={`/exams/${examId}`}
               className={buttonVariants({
                 className:
-                  "h-12 w-full gap-2 rounded-xl bg-brand font-bold text-white shadow-lg transition-colors hover:bg-brand-dark",
+                  "h-auto min-h-12 w-full gap-2 whitespace-normal rounded-xl bg-brand py-3 text-center font-bold leading-snug text-white shadow-lg transition-colors hover:bg-brand-dark",
               })}
               // Le titre seul est ambigu : on nomme l'épreuve visée.
               aria-label={`Commencer l'épreuve « ${examName} »`}

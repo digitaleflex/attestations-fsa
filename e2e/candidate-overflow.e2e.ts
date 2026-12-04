@@ -51,6 +51,9 @@ async function findOverflowOffenders(page: Page): Promise<Offender[]> {
       // éléments masqués ne provoquent aucun débordement visible.
       if (html.closest(".sr-only")) continue;
       if (html.clientWidth <= 1) continue;
+      // Les champs éditables défilent nativement : leur scrollWidth reflète
+      // la valeur saisie, pas un défaut de mise en page.
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) continue;
       // Seuil de 4 px : les pastilles et anneaux décoratifs qui dépassent
       // du disque d'étape (`-bottom-1 -right-1`, anneau `-inset-1`) créent
       // un dépassement interne de 4 px sans aucun effet sur le viewport.
