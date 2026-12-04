@@ -432,8 +432,12 @@ export default function UserProfilePage() {
 
   if (isLoading) {
     return (
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-5xl">
       <div className="py-16 flex justify-center">
         <CandidateLoading label="Chargement de votre profil…" />
+      </div>
+        </div>
       </div>
     );
   }
@@ -442,7 +446,8 @@ export default function UserProfilePage() {
   // formulaire vide qui ferait croire à un compte sans données.
   if (isError || !user) {
     return (
-      <div className="space-y-6 max-w-3xl mx-auto py-10">
+      <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-3xl space-y-6 py-10">
         <CandidateErrorState
           onRetry={() => {
             void refetch();
@@ -451,6 +456,7 @@ export default function UserProfilePage() {
           title="Impossible de charger votre profil"
           description="Vos informations n'ont pas pu être récupérées. Vérifiez votre connexion internet puis relancez le chargement."
         />
+        </div>
       </div>
     );
   }
@@ -467,14 +473,15 @@ export default function UserProfilePage() {
   const identityLocked = Boolean((user as any)?.identityLocked);
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="min-h-dvh bg-app-bg px-4 py-6 text-app-ink sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-5xl space-y-8">
       {/* En-tête */}
-      <Card className="overflow-hidden border border-slate-200 bg-white shadow-none">
+      <Card className="overflow-hidden border border-app-line bg-app-surface shadow-none">
         {/* Filet de marque discret : fond clair, plus lisible et plus administratif. */}
         <div className="h-1 w-full bg-brand" aria-hidden="true" />
         <div className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
           <div className="flex flex-col items-center gap-2">
-            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 sm:h-20 sm:w-20">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-bg ring-1 ring-app-line sm:h-20 sm:w-20">
               {shownAvatar ? (
                 <img
                   src={shownAvatar}
@@ -512,26 +519,26 @@ export default function UserProfilePage() {
               />
             </label>
             {hasAvatar && (
-              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-slate-500 underline underline-offset-2 hover:text-rose-600">
+              <button type="button" onClick={() => { void handleAvatarRemove(); }} disabled={isAvatarSaving} className="text-xs font-semibold text-app-muted underline underline-offset-2 hover:text-app-error">
                 Supprimer
               </button>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{user?.name}</h1>
-            <p className="break-all text-sm text-slate-500 sm:text-base">{user?.email}</p>
+            <h1 className="break-words text-2xl font-bold text-app-ink sm:text-3xl">{user?.name}</h1>
+            <p className="break-all text-sm text-app-muted sm:text-base">{user?.email}</p>
             <Badge className="mt-3 border-none bg-brand/10 px-3 py-1 font-bold text-brand-dark hover:bg-brand/15">
               Candidat FSA
             </Badge>
 
             {/* Code FSA personnel : masqué par défaut, révélé à la demande. */}
             {user?.hasFsaCode && (
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                <p className="text-sm font-semibold text-slate-700">
+              <div className="mt-4 rounded-xl border border-app-line bg-app-bg p-3">
+                <p className="text-sm font-semibold text-app-ink">
                   Votre code FSA personnel
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <code className="select-all rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-800">
+                  <code className="select-all rounded-lg border border-app-line bg-app-surface px-3 py-1.5 font-mono text-sm font-semibold text-app-ink">
                     {revealedFsaCode ?? user?.fsaCodeMasked ?? "•••••"}
                   </code>
                   <Button
@@ -567,7 +574,7 @@ export default function UserProfilePage() {
                     {copiedFsaCode ? "Copié" : "Copier"}
                   </Button>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                <p className="mt-2 text-xs leading-relaxed text-app-muted">
                   À saisir à la place de votre e-mail sur la page de connexion. Ne le communiquez à personne.
                 </p>
               </div>
@@ -577,9 +584,9 @@ export default function UserProfilePage() {
       </Card>
 
       {/* Formulaire Informations Personnelles */}
-      <Card className="relative overflow-hidden border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+      <Card className="relative overflow-hidden border border-app-line bg-app-surface p-5 shadow-none sm:p-8">
         <div className="mb-8 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+          <h3 className="text-xl font-bold text-app-ink flex items-center gap-2">
             <User className="w-6 h-6 text-brand" />
             Détails du Profil
           </h3>
@@ -594,7 +601,7 @@ export default function UserProfilePage() {
                 <Button
                   onClick={handleSubmit}
                   disabled={updateMutation.isPending}
-                  className="bg-brand shadow-lg"
+                  className="bg-brand"
                 >
                   <Save className="w-4 h-4 mr-2" /> Enregistrer
                 </Button>
@@ -605,10 +612,10 @@ export default function UserProfilePage() {
 
         {/* Consigne administrative : les données d'identité doivent être
             reportées telles quelles, car elles servent à éditer les attestations. */}
-        <div className="mb-6 flex gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="mb-6 flex gap-3 rounded-xl border border-app-line bg-app-bg p-4">
           <FileText className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-slate-600">
-            <span className="font-semibold text-slate-800">Identité administrative.</span>{" "}
+          <p className="text-sm leading-relaxed text-app-muted">
+            <span className="font-semibold text-app-ink">Identité administrative.</span>{" "}
             Reportez votre nom, votre date et votre lieu de naissance exactement comme ils figurent sur votre pièce d&apos;identité (accents, noms composés et orthographe inclus). Ces informations servent à l&apos;édition de vos attestations : une différence peut empêcher leur délivrance.
           </p>
         </div>
@@ -616,8 +623,8 @@ export default function UserProfilePage() {
         {identityLocked && (
           <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-slate-700">
-              <span className="font-semibold text-slate-900">Identité verrouillée.</span>{" "}
+            <p className="text-sm leading-relaxed text-app-ink">
+              <span className="font-semibold text-app-ink">Identité verrouillée.</span>{" "}
               Vous avez déjà un historique officiel (examen ou attestation) : votre nom, votre date et votre lieu de naissance ne peuvent plus être modifiés directement. Utilisez le bouton « Corriger » placé devant chaque champ : un administrateur examinera votre demande. Vos autres coordonnées restent modifiables.
             </p>
           </div>
@@ -707,14 +714,14 @@ export default function UserProfilePage() {
 
       {/* Dossier FSA */}
       {!user?.attestations?.length && (
-        <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+        <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8">
           <div className="flex items-center gap-3 mb-6 border-b pb-4">
             <Link2 className="w-6 h-6 text-brand" />
-            <h3 className="text-xl font-bold text-slate-800">
+            <h3 className="text-xl font-bold text-app-ink">
               Récupérer mon dossier FSA
             </h3>
           </div>
-          <p className="text-sm text-slate-500 mb-4">
+          <p className="text-sm text-app-muted mb-4">
             Saisissez le code FSA complet figurant sur votre relevé ou
             attestation pour rattacher votre dossier à votre compte.
           </p>
@@ -755,9 +762,9 @@ export default function UserProfilePage() {
       )}
 
       {/* Section Sécurité */}
-      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
+      <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+          <h3 className="flex items-center gap-2 text-xl font-bold text-app-ink">
             <Lock className="h-6 w-6 text-brand" aria-hidden="true" /> Sécurité & Mot de passe
           </h3>
           <Button
@@ -798,8 +805,8 @@ export default function UserProfilePage() {
             </Button>
           </form>
         ) : (
-          <div className="p-4 bg-slate-50 rounded-xl flex items-center gap-4 text-slate-600 border border-slate-100 italic">
-            <Lock className="w-5 h-5 text-slate-600" aria-hidden="true" /> Vos accès sont protégés
+          <div className="p-4 bg-app-bg rounded-xl flex items-center gap-4 text-app-muted border border-app-line italic">
+            <Lock className="w-5 h-5 text-app-muted" aria-hidden="true" /> Vos accès sont protégés
             de bout en bout.
           </div>
         )}
@@ -810,20 +817,20 @@ export default function UserProfilePage() {
           d'accès, l'interrupteur vaut consentement ou révocation marketing,
           le lien de suppression pré-remplit la demande (le clic sur
           « Envoyer » dans le formulaire de contact vaut demande). */}
-      <Card className="border border-slate-200 bg-white p-5 shadow-none sm:p-8">
-        <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+      <Card className="border border-app-line bg-app-surface p-5 shadow-none sm:p-8">
+        <h3 className="text-xl font-bold text-app-ink flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-brand" aria-hidden="true" /> Mes données
         </h3>
-        <p className="text-sm text-slate-500 mt-1 mb-6">
+        <p className="text-sm text-app-muted mt-1 mb-6">
           Exportez vos données, réglez vos communications ou demandez la suppression de votre compte — en un clic, sans formulaire.
         </p>
         <div className="space-y-6 max-w-2xl">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-app-line bg-app-bg p-4">
             <div>
-              <p className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <p className="text-sm font-semibold text-app-ink flex items-center gap-2">
                 <Download className="w-4 h-4 text-brand" aria-hidden="true" /> Recevoir une copie de mes données
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-app-muted mt-1">
                 En cliquant, vous recevez toutes vos données (profil, attestations, examens, demandes) en format JSON.
               </p>
             </div>
@@ -838,12 +845,12 @@ export default function UserProfilePage() {
             </Button>
           </div>
 
-          <div className="flex items-center gap-4 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="flex items-center gap-4 justify-between rounded-xl border border-app-line bg-app-bg p-4">
             <div>
-              <Label htmlFor="marketing-switch" className="text-sm font-semibold text-slate-800 flex items-center gap-2 cursor-pointer">
+              <Label htmlFor="marketing-switch" className="text-sm font-semibold text-app-ink flex items-center gap-2 cursor-pointer">
                 <Megaphone className="w-4 h-4 text-brand" aria-hidden="true" /> Recevoir nos informations
               </Label>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-app-muted mt-1">
                 Formations et événements. Facultatif, modifiable ici à tout moment.
               </p>
             </div>
@@ -858,12 +865,12 @@ export default function UserProfilePage() {
 
           <PushOptIn />
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-app-line bg-app-bg p-4">
             <div>
-              <p className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <p className="text-sm font-semibold text-app-ink flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-rose-600" aria-hidden="true" /> Supprimer mon compte
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-app-muted mt-1">
                 Votre compte est anonymisé sur demande. Les attestations déjà délivrées sont conservées par obligation légale.
               </p>
             </div>
@@ -891,6 +898,7 @@ export default function UserProfilePage() {
         }
         isPending={correctionMutation.isPending}
       />
+      </div>
     </div>
   );
 }
@@ -935,7 +943,7 @@ function ProfileField({
     <div className="space-y-1.5 transition-all duration-200">
       <Label
         htmlFor={id}
-        className="text-sm font-semibold text-slate-600 flex items-center gap-1.5 ml-1"
+        className="text-sm font-semibold text-app-muted flex items-center gap-1.5 ml-1"
       >
         <Icon className="w-3.5 h-3.5" /> {label}
       </Label>
@@ -946,7 +954,7 @@ function ProfileField({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             aria-describedby={hint ? `${id}-hint` : undefined}
-            className="h-11 flex-1 bg-white border-brand/30 ring-brand/10 rounded-xl"
+            className="h-11 flex-1 bg-app-surface border-brand/30 ring-brand/10 rounded-xl"
           />
         ) : (
           <Input
@@ -958,15 +966,15 @@ function ProfileField({
             disabled={readOnly}
             title={locked ? "Identité verrouillée : utilisez la demande de correction" : undefined}
             aria-describedby={hint ? `${id}-hint` : undefined}
-            className={`h-11 flex-1 transition-colors ${readOnly ? "bg-slate-50/50 border-transparent text-slate-800 font-medium" : "bg-white border-brand/30 ring-brand/10"}`}
+            className={`h-11 flex-1 transition-colors ${readOnly ? "bg-app-bg border-transparent text-app-ink font-medium" : "bg-app-surface border-brand/30 ring-brand/10"}`}
           />
         )}
         {readOnly && onCorrection && (
           <Button
             variant="ghost"
             size="icon"
-            className={`w-11 h-11 shrink-0 rounded-lg text-slate-600 hover:text-brand hover:bg-brand/10 transition-all ${
-              locked ? "text-brand" : "opacity-0 group-hover:opacity-100"
+            className={`w-11 h-11 shrink-0 rounded-lg text-app-muted hover:text-brand hover:bg-brand/10 transition-all ${
+              locked ? "text-brand" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
             }`}
             onClick={onCorrection}
             aria-label={`Demander une correction pour ${label}`}
@@ -977,7 +985,7 @@ function ProfileField({
         )}
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="ml-1 text-xs leading-relaxed text-slate-500">
+        <p id={`${id}-hint`} className="ml-1 text-xs leading-relaxed text-app-muted">
           {hint}
         </p>
       )}
