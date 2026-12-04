@@ -178,7 +178,7 @@ export function JourneyStepper({
   return (
     <section
       aria-labelledby="journey-title"
-      className="rounded-2xl border border-brand-line bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      className="rounded-2xl border border-app-line bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
@@ -282,7 +282,7 @@ export function JourneyStepper({
                       disabled={codeControl.loading}
                       aria-label={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
                       title={codeControl.revealed ? "Masquer mon code FSA" : "Voir mon code FSA en clair"}
-                      className="mt-1.5 inline-flex min-h-11 w-full max-w-full items-center justify-center gap-1 rounded-lg border border-brand-line bg-white px-1 text-[11px] font-bold text-brand-ink hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100"
+                      className="mt-1.5 inline-flex min-h-11 w-full max-w-full items-center justify-center gap-1 rounded-lg border border-app-line bg-white px-1 text-[11px] font-bold text-brand-ink hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {codeControl.revealed ? (
                         <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -317,7 +317,7 @@ export function JourneyStepper({
       {codeControl?.revealed && (
         <div
           role="status"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-line bg-slate-50 px-3 py-2 dark:bg-slate-800"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-app-line bg-slate-50 px-3 py-2 dark:bg-slate-800"
         >
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Votre code FSA</p>
