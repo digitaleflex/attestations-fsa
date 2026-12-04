@@ -11,6 +11,7 @@ import {
   SearchCheck,
   ShieldCheck,
 } from "lucide-react";
+import HomeHighlights from "@/components/home-highlights";
 
 export const metadata: Metadata = {
   title: "Formations en pisciculture, élevage et agriculture — Saint André",
@@ -226,6 +227,9 @@ export default function Home() {
           </ol>
         </div>
       </section>
+
+      {/* #473 — bandeau distinct : formations et sessions réelles, rendu serveur. */}
+      <HomeHighlights />
 
       <section className="w-full px-5 py-14 sm:px-6 md:py-20" aria-labelledby="reassurance-title">
         <div className="mx-auto max-w-6xl">
