@@ -83,7 +83,7 @@ export function CandidateErrorState({
     >
       <div
         aria-hidden="true"
-        className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-rose-700 shadow-sm"
+        className="flex h-14 w-14 items-center justify-center rounded-2xl border border-app-line bg-app-surface text-app-error shadow-none"
       >
         <WifiOff className="h-6 w-6" />
       </div>
@@ -96,7 +96,7 @@ export function CandidateErrorState({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="mt-1 min-h-[44px] gap-2 rounded-xl bg-brand font-bold text-white shadow-md hover:bg-brand-dark"
+          className="mt-1 min-h-[44px] gap-2 rounded-xl bg-brand font-bold text-white shadow-none hover:bg-brand-dark"
         >
           <RefreshCw
             className={cn("h-4 w-4", isRetrying && "animate-spin")}
