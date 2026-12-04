@@ -35,6 +35,7 @@ interface Question {
   type: string;
   points: number;
   order: number;
+  isRequired?: boolean;
   modelAnswer?: string | null;
   gradingNotes?: string | null;
   options: QuestionOption[];
@@ -46,6 +47,7 @@ interface ExamPart {
   type: string;
   points: number;
   order: number;
+  scenario?: string | null;
   questions: Question[];
 }
 
@@ -71,6 +73,8 @@ interface Exam {
 interface Submission {
   id: string;
   status: string;
+  // Positionné par l'API admin après authentification : jamais exposé au candidat.
+  canViewGradingKeys?: boolean;
   scorePart1: number;
   scorePart2: number | null;
   scorePart3: number | null;
@@ -94,17 +98,70 @@ interface Submission {
 interface CorrectResponse {
   message?: string;
   success?: boolean;
+  finalized?: boolean;
   passed?: boolean;
   attestationGenerated?: boolean;
   attestationError?: string;
   error?: string;
 }
 
-function normalizeAnswer(value: unknown): string[] {
-  if (value === undefined || value === null) return [];
-  if (Array.isArray(value)) return value.map((item) => String(item)).filter(Boolean);
-  if (typeof value === "string") return value ? [value] : [];
-  return [String(value)];
+type AnswerState = "absent" | "empty" | "answered";
+
+/**
+ * Distingue une réponse jamais fournie, une réponse volontairement vide et
+ * une réponse rédigée. Le texte est renvoyé INTÉGRALement : les paragraphes et
+ * retours à ligne sont conservés tels quels par le `whitespace-pre-wrap`.
+ */
+function describeAnswer(
+  value: unknown,
+  question: Question,
+): { state: AnswerState; text: string } {
+  if (value === undefined || value === null) return { state: "absent", text: "" };
+  if (typeof value === "string") {
+    if (value.trim() === "") return { state: "empty", text: "" };
+    return { state: "answered", text: value };
+  }
+  if (Array.isArray(value)) {
+    const entries = value.filter(
+      (item) => item !== null && item !== undefined && String(item).trim() !== "",
+    );
+    if (entries.length === 0) return { state: "empty", text: "" };
+    const text = entries
+      .map((item) => {
+        const raw = String(item);
+        // QCM : on affiche le libellé de l'option, pas son identifiant technique.
+        return question.options.find((option) => option.id === raw)?.text ?? raw;
+      })
+      .join("\n");
+    return { state: "answered", text };
+  }
+  if (typeof value === "object") {
+    // Certains formulaires stockent la rédaction dans un objet ; on cherche
+    // le champ texte plutôt que d'afficher « [object Object] ».
+    const record = value as Record<string, unknown>;
+    for (const key of ["text", "value", "content"]) {
+      if (typeof record[key] === "string") {
+        const nested = record[key] as string;
+        return nested.trim() === ""
+          ? { state: "empty", text: "" }
+          : { state: "answered", text: nested };
+      }
+    }
+    const serialized = JSON.stringify(value, null, 2);
+    return serialized.trim() === ""
+      ? { state: "empty", text: "" }
+      : { state: "answered", text: serialized };
+  }
+  const text = String(value);
+  return text.trim() === "" ? { state: "empty", text: "" } : { state: "answered", text };
+}
+
+function answerStateLabel(state: AnswerState, required: boolean): string {
+  if (state === "answered") return "Réponse fournie";
+  if (state === "empty") {
+    return required ? "Réponse vide (obligatoire)" : "Réponse vide (facultative)";
+  }
+  return required ? "Réponse absente (obligatoire)" : "Réponse absente (facultative)";
 }
 
 // Pas de domaine « copie » dans lib/admin/status.ts : tons partagés, libellés locaux.
@@ -145,9 +202,27 @@ export default function AdminSubmissionDetailPage() {
   const [observations, setObservations] = useState("");
 
   const applyScores = useCallback((data: Submission) => {
-    setPart1Score(data.scorePart1 == null ? "" : String(data.scorePart1));
-    setPart2Score(data.scorePart2 == null ? "" : String(data.scorePart2));
-    setPart3Score(data.scorePart3 == null ? "" : String(data.scorePart3));
+    // Un brouillon legacy est repris depuis answers, sans écraser les notes
+    // déjà validées dans les colonnes scorePartN.
+    const draftLegacy =
+      data.answers && typeof data.answers === "object"
+        ? (data.answers as { _draftLegacyScores?: Record<string, number> })._draftLegacyScores
+        : undefined;
+    setPart1Score(
+      draftLegacy?.part1Score != null
+        ? String(draftLegacy.part1Score)
+        : data.scorePart1 == null ? "" : String(data.scorePart1),
+    );
+    setPart2Score(
+      draftLegacy?.part2Score != null
+        ? String(draftLegacy.part2Score)
+        : data.scorePart2 == null ? "" : String(data.scorePart2),
+    );
+    setPart3Score(
+      draftLegacy?.part3Score != null
+        ? String(draftLegacy.part3Score)
+        : data.scorePart3 == null ? "" : String(data.scorePart3),
+    );
     const stored =
       data.answers && typeof data.answers === "object"
         ? (data.answers as { _partScores?: Record<string, number> })._partScores
@@ -188,13 +263,15 @@ export default function AdminSubmissionDetailPage() {
     fetchSubmission();
   }, [fetchSubmission]);
 
-  const handleCorrect = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // `finalize=false` enregistre un brouillon : l'API garde les notes sans
+  // passer la copie en GRADED. Le bouton principal valide (finalise) toujours.
+  const submitCorrection = async (finalize: boolean) => {
     if (!id || !submission) return;
     setSaving(true);
     try {
       const payload: Record<string, unknown> = {
         observations: observations || null,
+        finalize: finalize,
       };
       if (submission.exam.internshipEnabled && internshipScore !== "") {
         // Pas de `|| 0` : une note non saisie reste absente de la requête.
@@ -221,7 +298,9 @@ export default function AdminSubmissionDetailPage() {
         false,
       );
 
-      if (data.attestationGenerated) {
+      if (data.finalized === false) {
+        toast.success("Brouillon enregistré — la copie n'est pas encore validée.");
+      } else if (data.attestationGenerated) {
         toast.success(
           "Correction enregistrée. Attestation générée."
         );
@@ -238,6 +317,11 @@ export default function AdminSubmissionDetailPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCorrect = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitCorrection(true);
   };
 
   if (loading) {
@@ -290,6 +374,11 @@ export default function AdminSubmissionDetailPage() {
     answers && typeof answers === "object"
       ? (answers as { _partScores?: Record<string, number> })._partScores
       : undefined;
+  const scoredPartsCount = exam.parts.filter((part) => {
+    const value = partScores[String(part.order)];
+    return value !== undefined && value !== "";
+  }).length;
+  const canViewGradingKeys = submission.canViewGradingKeys !== false;
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
@@ -338,10 +427,14 @@ export default function AdminSubmissionDetailPage() {
           {candidate.phone && (
             <p className="text-sm text-slate-500 dark:text-slate-400">{candidate.phone}</p>
           )}
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
-            Soumis le{" "}
-            {formatDateTime(submission.submittedAt)}
-          </p>
+          <div className="mt-3 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <p>Commencée le {formatDateTime(submission.startedAt)}</p>
+            <p>Soumis le {formatDateTime(submission.submittedAt)}</p>
+            {(submission.status === "GRADED" || submission.status === "COMPLETED") && (
+              <p>Corrigée le {formatDateTime(submission.gradedAt)}</p>
+            )}
+            <p>{statusBadge(submission.status)}</p>
+          </div>
         </Card>
 
         {/* Scores par partie */}
@@ -431,7 +524,21 @@ export default function AdminSubmissionDetailPage() {
 
       {/* Formulaire de correction */}
       <Card className="p-6 border-slate-100 dark:border-slate-800 shadow-sm">
-        <h2 className="font-bold text-slate-900 dark:text-slate-100 mb-6">Correction manuelle</h2>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-slate-900 dark:text-slate-100">Correction manuelle</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              {exam.parts.length > 0
+                ? `Notes saisies : ${scoredPartsCount}/${exam.parts.length} — toutes les parties obligatoires doivent être notées avant validation.`
+                : "Chaque partie obligatoire doit être notée avant validation."}
+            </p>
+          </div>
+          {exam.part1AutoGrade === false && (
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+              Partie 1 — correction manuelle
+            </span>
+          )}
+        </div>
         <form onSubmit={handleCorrect} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {exam.parts.length > 0 ? (
@@ -529,7 +636,16 @@ export default function AdminSubmissionDetailPage() {
             )}
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={() => void submitCorrection(false)}
+              className="h-11 rounded-xl font-bold"
+            >
+              Enregistrer le brouillon
+            </Button>
             <Button
               type="submit"
               disabled={saving}
@@ -559,11 +675,21 @@ export default function AdminSubmissionDetailPage() {
               .map((part) => (
                 <div key={part.id} className="space-y-4">
                   <h3 className="font-bold text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 pb-2">
-                    {part.order}. {part.title}
+                    Partie {part.order}. {part.title}
                     <span className="text-slate-500 dark:text-slate-400 font-medium text-sm ml-2">
                       ({part.points} pts)
                     </span>
+                    {part.order === 1 && (part.type !== "QCM" || exam.part1AutoGrade === false) && (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        Correction manuelle
+                      </span>
+                    )}
                   </h3>
+                  {part.scenario && (
+                    <p className="whitespace-pre-wrap break-words rounded-xl bg-white/70 dark:bg-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-200">
+                      {part.scenario}
+                    </p>
+                  )}
                   <div className="space-y-3">
                     {part.questions
                       .slice()
@@ -573,20 +699,14 @@ export default function AdminSubmissionDetailPage() {
                         // "part3" (une zone de rédaction pour tout le cas pratique),
                         // pas sous l'id de chaque question → fallback pour que
                         // l'admin voie la réponse à corriger.
+                        // Un `null` explicite est une réponse absente, pas une
+                        // chaîne vide : les deux cas sont distingués plus bas.
                         const rawAnswer =
-                          answers[question.id] ??
-                          (part.type === "CASE_STUDY" ? answers.part3 : undefined);
-                        const selectedIds = normalizeAnswer(rawAnswer);
-                        const answerText =
-                          selectedIds.length === 0
-                            ? "—"
-                            : selectedIds
-                                .map(
-                                  (optionId) =>
-                                    question.options.find((o) => o.id === optionId)?.text ??
-                                    optionId
-                                )
-                                .join(", ");
+                          answers[question.id] !== undefined
+                            ? answers[question.id]
+                            : (part.type === "CASE_STUDY" ? answers.part3 : undefined);
+                        const { state, text } = describeAnswer(rawAnswer, question);
+                        const required = question.isRequired !== false;
                         const correctText = question.options
                           .filter((o) => o.isCorrect)
                           .map((o) => o.text)
@@ -597,39 +717,57 @@ export default function AdminSubmissionDetailPage() {
                             key={question.id}
                             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700"
                           >
-                            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
-                              {question.text}
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1 whitespace-pre-wrap break-words">
+                              {question.order}. {question.text}
+                              <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                                ({question.points} pts)
+                              </span>
                             </p>
-                            {(question.modelAnswer || question.gradingNotes) && (
+                            {canViewGradingKeys && (question.modelAnswer || question.gradingNotes) && (
                               <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 text-xs space-y-1">
                                 <p className="font-bold text-emerald-800 dark:text-emerald-200">
                                   Corrigé type (admin) — {question.points} pts
                                 </p>
                                 {question.modelAnswer && (
-                                  <p className="text-emerald-900 dark:text-emerald-100 font-medium whitespace-pre-wrap">
+                                  <p className="text-emerald-900 dark:text-emerald-100 font-medium whitespace-pre-wrap break-words">
                                     {question.modelAnswer}
                                   </p>
                                 )}
                                 {question.gradingNotes && (
-                                  <p className="text-emerald-700 dark:text-emerald-300 italic whitespace-pre-wrap">
+                                  <p className="text-emerald-700 dark:text-emerald-300 italic whitespace-pre-wrap break-words">
                                     Notation : {question.gradingNotes}
                                   </p>
                                 )}
                               </div>
                             )}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-                              <span className="font-bold text-slate-500 dark:text-slate-400">
-                                Réponse :
+                            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                              <span
+                                className={cn(
+                                  "rounded-full border px-2 py-0.5 font-bold",
+                                  state === "answered"
+                                    ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+                                    : "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                                )}
+                              >
+                                {answerStateLabel(state, required)}
                               </span>
-                              <span className="text-slate-800 dark:text-slate-100 font-medium">
-                                {answerText}
-                              </span>
-                              {question.options.length > 0 && correctText && (
-                                <span className="sm:ml-auto text-emerald-700 dark:text-emerald-300 font-medium">
+                              {canViewGradingKeys && question.options.length > 0 && correctText && (
+                                <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                                   Attendu : {correctText}
                                 </span>
                               )}
                             </div>
+                            {state === "answered" ? (
+                              <p className="mt-2 rounded-xl bg-white dark:bg-slate-900/60 p-3 text-sm text-slate-800 dark:text-slate-100 font-medium whitespace-pre-wrap break-words">
+                                {text}
+                              </p>
+                            ) : (
+                              <p className="mt-2 text-sm italic text-slate-500 dark:text-slate-400">
+                                {state === "absent"
+                                  ? "Aucune réponse enregistrée pour cette question."
+                                  : "Réponse enregistrée mais vide."}
+                              </p>
+                            )}
                           </div>
                         );
                       })}

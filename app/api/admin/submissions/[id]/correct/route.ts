@@ -13,6 +13,7 @@ import {
   createScoringSnapshot,
   isPassed,
   aggregatePartScores,
+  findUnscoredRequiredParts,
   readPartScores,
   readSubmissionScoringSnapshot,
   round2,
@@ -37,6 +38,34 @@ const CorrectBodySchema = z.object({
   partScores: z.record(z.string(), z.coerce.number().min(0)).optional(),
   // Le formulaire admin envoie `null` quand observations est vide.
   observations: z.string().nullable().optional(),
+  // `false` = brouillon : on conserve les notes sans publier ni agréger.
+  // Par défaut `true` pour ne pas casser les appels historiques.
+  finalize: z.boolean().optional(),
+}).superRefine((value, ctx) => {
+  // `z.coerce.number()` accepte Infinity (Infinity >= 0) : rejet explicite.
+  const single = [
+    value.part1Score,
+    value.part2Score,
+    value.part3Score,
+    value.internshipScore,
+  ];
+  for (const score of single) {
+    if (score != null && !Number.isFinite(score)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Une note doit être un nombre fini',
+      });
+    }
+  }
+  for (const [key, score] of Object.entries(value.partScores ?? {})) {
+    if (!Number.isFinite(score)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['partScores', key],
+        message: 'Une note doit être un nombre fini',
+      });
+    }
+  }
 });
 
 // POST /api/admin/submissions/[id]/correct - Hub unique de correction
@@ -53,6 +82,23 @@ export async function POST(
     const { id } = await params;
     const body = await request.json();
 
+    // `z.coerce.number()` transforme `null` en 0 : refuser explicitement une
+    // note absente envoyée dans `partScores` (la sentinelle « non noté » est
+    // une clé manquante, pas un 0 implicite).
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const rawPartScores = (body as Record<string, unknown>).partScores;
+      if (rawPartScores && typeof rawPartScores === 'object' && !Array.isArray(rawPartScores)) {
+        const nullScore = Object.entries(rawPartScores as Record<string, unknown>)
+          .find(([, value]) => value === null);
+        if (nullScore) {
+          throw new ApiErrorImpl(
+            'VALIDATION',
+            `La note de la partie ${nullScore[0]} doit être un nombre`,
+          );
+        }
+      }
+    }
+
     const parsed = CorrectBodySchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiErrorImpl(
@@ -62,7 +108,10 @@ export async function POST(
       );
     }
 
-    const { part1Score, part2Score, part3Score, partScores, observations } = parsed.data;
+    const { part1Score, part2Score, part3Score, partScores, observations, finalize } = parsed.data;
+    // Un appel sans `finalize` valide la correction (comportement historique).
+    // `finalize: false` enregistre un brouillon récupérable sans publier de note.
+    const isFinal = finalize !== false;
 
     // Récupérer la soumission avec l'examen
     const submission = await prisma.examSession.findUnique({
@@ -93,13 +142,16 @@ export async function POST(
     }
 
     const { exam } = submission;
-    const parts = exam.parts;
+    // Les copies legacy n'ont pas de tableau `parts` : on retombe sur les
+    // champs Partie 1/2/3 (aucune lecture de `.length` sur `undefined`).
+    const parts = exam.parts ?? [];
     const storedPartScores = readPartScores(submission.answers);
-    // Dès que l'admin envoie des notes par partie réelle, elles priment sur
-    // les champs legacy (pas de double comptage) et sont agrégées par type.
-    const usesPartScores = partScores !== undefined && parts.length > 0;
+    // Dès que des notes par partie réelle existent (envoyées ou déjà brouillon),
+    // elles priment sur les champs legacy (pas de double comptage) et sont
+    // agrégées par type une seule fois.
+    const usesPartScores = parts.length > 0 && (partScores !== undefined || storedPartScores !== null);
     const effectivePartScores = usesPartScores
-      ? { ...(storedPartScores ?? {}), ...partScores }
+      ? { ...(storedPartScores ?? {}), ...(partScores ?? {}) }
       : null;
     if (usesPartScores && effectivePartScores) {
       const invalid = validatePartScores(parts, effectivePartScores);
@@ -135,47 +187,63 @@ export async function POST(
       }
     }
 
-    // Valeur fournie > valeur stockée > 0 — pour TOUTES les parties, y compris
-    // celles désactivées dans la configuration : elles doivent pouvoir être
-    // corrigées manuellement.
-    // Sentinelle « non corrigé » : null (ou undefined) sur une partie qui a un
-    // barème ou qui est activée, en PREMIÈRE correction → refus de passer GRADED
-    // (pas de fausse réussite). Une partie sans barème ni activation reste
-    // facultative.
+    // Reprise d'un brouillon legacy : les notes déjà saisies restent
+    // disponibles même si le navigateur ne les renvoie pas.
+    const draftLegacy =
+      submission.answers &&
+      typeof submission.answers === 'object' &&
+      !Array.isArray(submission.answers)
+        ? ((submission.answers as Record<string, unknown>)._draftLegacyScores as
+            | {
+                part1Score?: number | null;
+                part2Score?: number | null;
+                part3Score?: number | null;
+              }
+            | undefined)
+        : undefined;
+    const givenPart1 = part1Score ?? draftLegacy?.part1Score ?? undefined;
+    const givenPart2 = part2Score ?? draftLegacy?.part2Score ?? undefined;
+    const givenPart3 = part3Score ?? draftLegacy?.part3Score ?? undefined;
+
     const isFirstGrading = submission.status !== 'GRADED';
-    // Une copie historique sans `_partScores` doit être re-notée intégralement :
-    // sinon une re-correction partielle écraserait les colonnes agrégées.
-    if (usesPartScores && effectivePartScores && (isFirstGrading || !storedPartScores)) {
-      // Chaque partie portant des points doit être notée en première
-      // correction : c'est la seule façon de garantir que A, B, C et D
-      // correspondent bien au barème de l'épreuve.
-      const missing = parts.find(
-        (part) => (part.points ?? 0) > 0 && effectivePartScores[String(part.order ?? 0)] === undefined,
-      );
-      if (missing) {
+    // Une session déjà GRADED ne doit jamais perdre ses notes, même lors d'une
+    // re-correction progressive : on exige donc la complétude dans ce cas.
+    const requireComplete = isFinal || submission.status === 'GRADED';
+    if (parts.length > 0) {
+      // Une épreuve à parties réelles ne peut pas être validée avec seulement
+      // les colonnes legacy : ce serait noter 0 les parties non renseignées.
+      if (!usesPartScores && requireComplete) {
         throw new ApiErrorImpl(
           'VALIDATION',
-          `Partie ${missing.order} non corrigée : saisissez une note pour « ${missing.title} »`,
+          'Notes par partie manquantes : corrigez chaque partie de l’épreuve',
+        );
+      }
+      const missing = findUnscoredRequiredParts(parts, effectivePartScores);
+      if (requireComplete && missing.length > 0) {
+        const first = missing[0];
+        throw new ApiErrorImpl(
+          'VALIDATION',
+          `Partie ${first.order} non corrigée : saisissez une note pour « ${first.title ?? `Partie ${first.order}`} »`,
         );
       }
     }
     const part1Required =
       part1Enabled || mP1 > 0 ||
       (exam as { part1AutoGrade?: boolean | null }).part1AutoGrade === false;
-    if (!usesPartScores && isFirstGrading) {
-      if (part1Required && part1Score == null) {
+    if (!usesPartScores && isFirstGrading && requireComplete) {
+      if (part1Required && givenPart1 == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
           'Partie 1 non corrigée : saisissez un score avant de valider'
         );
       }
-      if ((part2Enabled || mP2 > 0) && part2Score == null) {
+      if ((part2Enabled || mP2 > 0) && givenPart2 == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
           'Partie 2 non corrigée : saisissez un score avant de valider'
         );
       }
-      if ((part3Enabled || mP3 > 0) && part3Score == null) {
+      if ((part3Enabled || mP3 > 0) && givenPart3 == null) {
         throw new ApiErrorImpl(
           'VALIDATION',
           'Partie 3 non corrigée : saisissez un score avant de valider'
@@ -187,13 +255,13 @@ export async function POST(
       ? aggregatePartScores(parts, effectivePartScores)
       : null;
     const scorePart1 = round2(
-      aggregated?.part1 ?? part1Score ?? submission.scorePart1 ?? 0,
+      aggregated?.part1 ?? givenPart1 ?? submission.scorePart1 ?? 0,
     );
     const scorePart2 = round2(
-      aggregated?.part2 ?? part2Score ?? submission.scorePart2 ?? 0,
+      aggregated?.part2 ?? givenPart2 ?? submission.scorePart2 ?? 0,
     );
     const scorePart3 = round2(
-      aggregated?.part3 ?? part3Score ?? submission.scorePart3 ?? 0,
+      aggregated?.part3 ?? givenPart3 ?? submission.scorePart3 ?? 0,
     );
 
     // Échelle canonique : totalScore = somme brute, finalScore = pourcentage.
@@ -227,6 +295,88 @@ export async function POST(
     const updatedAnswers = effectivePartScores
       ? withPartScores(withSnapshot, effectivePartScores)
       : withSnapshot;
+    const sanitizedObservations = observations ? sanitizeInput(observations) : null;
+
+    // Brouillon : on garde les notes déjà saisies (answers) et les observations
+    // sans changer de statut, sans calculer de note finale et sans avertir le
+    // candidat. La reprise se fait depuis answers._partScores / _draftLegacyScores.
+    const isDraft = !isFinal && submission.status !== 'GRADED';
+    if (isDraft) {
+      const draftAnswers: Record<string, unknown> = { ...withSnapshot };
+      if (effectivePartScores) draftAnswers._partScores = effectivePartScores;
+      if (!usesPartScores) {
+        const nextDraftLegacy: Record<string, number> = {};
+        if (draftLegacy?.part1Score != null) nextDraftLegacy.part1Score = draftLegacy.part1Score;
+        if (draftLegacy?.part2Score != null) nextDraftLegacy.part2Score = draftLegacy.part2Score;
+        if (draftLegacy?.part3Score != null) nextDraftLegacy.part3Score = draftLegacy.part3Score;
+        if (part1Score !== undefined) nextDraftLegacy.part1Score = part1Score;
+        if (part2Score != null) nextDraftLegacy.part2Score = part2Score;
+        if (part3Score != null) nextDraftLegacy.part3Score = part3Score;
+        if (Object.keys(nextDraftLegacy).length > 0) {
+          draftAnswers._draftLegacyScores = nextDraftLegacy;
+        }
+      }
+      const draftResult = await prisma.examSession.updateMany({
+        where: {
+          id,
+          status: submission.status,
+          submittedAt: { not: null },
+        },
+        data: {
+          observations: sanitizedObservations,
+          answers: draftAnswers as Prisma.InputJsonValue,
+        },
+      });
+      if (draftResult.count === 0) {
+        throw new ApiErrorImpl(
+          'CONFLICT',
+          'Enregistrement refusé : la session a été modifiée simultanément',
+        );
+      }
+      await createAuditLog({
+        userId: adminUser.id,
+        action: 'UPDATE_GRADE',
+        resource: 'ExamSession',
+        resourceId: id,
+        oldValue: {
+          status: submission.status,
+          observations: submission.observations ?? null,
+          partScores: storedPartScores ?? null,
+        },
+        newValue: {
+          status: submission.status,
+          finalized: false,
+          correctorId: adminUser.id,
+          observations: sanitizedObservations,
+          partScores: effectivePartScores ?? null,
+          draftLegacyScores: draftAnswers._draftLegacyScores ?? null,
+        },
+      });
+      return NextResponse.json({
+        message: 'Brouillon de correction enregistré',
+        success: true,
+        finalized: false,
+        submission: {
+          id,
+          status: submission.status,
+          scorePart1: submission.scorePart1,
+          scorePart2: submission.scorePart2,
+          scorePart3: submission.scorePart3,
+          totalScore: submission.totalScore,
+          maxScore: effectiveTotalMax,
+          finalScore: null,
+          internshipScore: submission.internshipScore,
+          partScores: effectivePartScores ?? null,
+          gradedAt: submission.gradedAt ?? null,
+        },
+        passed: null,
+        attestationGenerated: false,
+      });
+    }
+
+    // Validation finale : le brouillon legacy ne doit plus ressortir dans les
+    // answers une fois les colonnes agrégées écrites.
+    delete updatedAnswers._draftLegacyScores;
 
     const updateResult = await prisma.examSession.updateMany({
       where: {
@@ -245,7 +395,7 @@ export async function POST(
         internshipScore,
         gradedAt: new Date(),
         gradedBy: adminUser.id,
-        observations: observations ? sanitizeInput(observations) : null,
+        observations: sanitizedObservations,
         answers: updatedAnswers as Prisma.InputJsonValue,
       },
     });
@@ -291,7 +441,13 @@ export async function POST(
         finalScore,
         internshipScore,
         status: 'GRADED',
-        observations: observations ? sanitizeInput(observations) : null,
+        finalized: true,
+        // Traçabilité : qui a corrigé, quelles notes ont été modifiées et
+        // quand la validation finale a eu lieu.
+        correctorId: adminUser.id,
+        gradedBy: adminUser.id,
+        validatedAt: updatedSubmission.gradedAt.toISOString(),
+        observations: sanitizedObservations,
         partScores: effectivePartScores ?? null,
       },
     });
@@ -365,9 +521,11 @@ export async function POST(
     return NextResponse.json({
       message: 'Correction enregistrée avec succès',
       success: true,
+      finalized: true,
       submission: {
         id: updatedSubmission.id,
         status: updatedSubmission.status,
+        gradedBy: adminUser.id,
         scorePart1,
         scorePart2,
         scorePart3,

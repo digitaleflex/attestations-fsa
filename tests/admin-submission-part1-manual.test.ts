@@ -125,3 +125,73 @@ describe("résultats — libellés A–D et masquage des notes par partie", () =
     expect(userExamResults).toContain("Partie {part.order} — {part.title}");
   });
 });
+
+describe("issue #481 — consultation intégrale des réponses ouvertes", () => {
+  const detailRoute = readFileSync(
+    join(root, "app/api/admin/submissions/[id]/route.ts"),
+    "utf8",
+  );
+  const scoring = readFileSync(join(root, "lib/exams/scoring.ts"), "utf8");
+
+  it("renvoie parties, questions et options dans l'ordre de l'épreuve", () => {
+    expect(detailRoute).toContain("orderBy: { order: 'asc' }");
+    expect(detailRoute).toContain("canViewGradingKeys: true");
+    // Projection explicite : pas de spread de la session complète.
+    expect(detailRoute).not.toContain("...submission,");
+  });
+
+  it("conserve paragraphes, accents et caractères spéciaux sans troncature", () => {
+    expect(page).toContain("function describeAnswer(");
+    expect(page).toContain("whitespace-pre-wrap break-words");
+    expect(page).not.toContain("line-clamp");
+    expect(page).not.toContain("truncate");
+  });
+
+  it("distingue réponse absente, vide et fournie", () => {
+    expect(page).toContain("answerStateLabel(state, required)");
+    expect(page).toContain('"Réponse fournie"');
+    expect(page).toContain('"Réponse vide (facultative)"');
+    expect(page).toContain('"Réponse absente (obligatoire)"');
+  });
+
+  it("réserve corrigé type et consignes aux rôles autorisés", () => {
+    expect(page).toContain("canViewGradingKeys && (question.modelAnswer || question.gradingNotes)");
+    expect(detailRoute).toContain(
+      "Les corrigés type / consignes de notation ne sont renvoyés qu'ici",
+    );
+    // Aucune route candidat n'expose les champs internes des questions.
+    const resultsDetail = readFileSync(
+      join(root, "app/api/user/results/[id]/route.ts"),
+      "utf8",
+    );
+    expect(resultsDetail).not.toContain("modelAnswer");
+    expect(resultsDetail).not.toContain("gradingNotes");
+  });
+
+  it("identifie la partie 1 comme correction manuelle", () => {
+    expect(page).toContain("Partie 1 — correction manuelle");
+    expect(page).toContain("exam.part1AutoGrade === false");
+  });
+
+  it("valide borne et finitude des notes par partie côté serveur", () => {
+    expect(scoring).toContain("Number.isFinite(score)");
+    expect(scoring).toContain("score < 0");
+    expect(correctRoute).toContain("finalize: z.boolean().optional()");
+    expect(correctRoute).toContain("Une note doit être un nombre fini");
+  });
+
+  it("exige toutes les parties notées avant GRADED et permet un brouillon", () => {
+    expect(correctRoute).toContain("findUnscoredRequiredParts(parts, effectivePartScores)");
+    expect(correctRoute).toContain("const isDraft = !isFinal && submission.status !== 'GRADED'");
+    expect(correctRoute).toContain("draftAnswers._draftLegacyScores");
+    expect(correctRoute).toContain("delete updatedAnswers._draftLegacyScores");
+    expect(page).toContain("Enregistrer le brouillon");
+    expect(page).toContain("finalize: finalize,");
+  });
+
+  it("journalise correcteur, notes et validation finale", () => {
+    expect(correctRoute).toContain("correctorId: adminUser.id");
+    expect(correctRoute).toContain("finalized: true");
+    expect(correctRoute).toContain("validatedAt: updatedSubmission.gradedAt.toISOString()");
+  });
+});

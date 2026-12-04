@@ -325,6 +325,7 @@ export interface ExamPartForScores {
   order?: number | null;
   type?: string | null;
   points?: number | null;
+  title?: string;
   questions?: Array<{ id?: string | null }> | null;
 }
 
@@ -463,10 +464,35 @@ export function validatePartScores(
     }
     const part = reference.find((p) => p.order === order);
     if (!part) return `Partie ${order} inconnue pour cet examen`;
+    // Défense en profondeur : même si le schéma HTTP est contourné, une note
+    // doit être un nombre fini, positif ou nul et bornée par le barème figé.
+    if (!Number.isFinite(score)) {
+      return `La note de la partie ${order} doit être un nombre fini`;
+    }
+    if (score < 0) return `La note de la partie ${order} ne peut pas être négative`;
     const max = part.points ?? 0;
     if (score > max) return `La note de la partie ${order} ne peut pas dépasser ${max} pts`;
   }
   return null;
+}
+
+/**
+ * Parties qui doivent encore être notées avant validation d'une copie.
+ * Seules les parties portant des points sont obligatoires : une note 0 est
+ * une note fournie (elle ne doit jamais être confondue avec une note absente).
+ */
+export function findUnscoredRequiredParts(
+  parts: ExamPartForScores[] | null | undefined,
+  scores: Record<string, number> | null | undefined,
+): ExamPartForScores[] {
+  const scoredOrders = new Set(
+    Object.entries(scores ?? {}).map(([key]) => String(Number(key))),
+  );
+  return (parts ?? []).filter((part) => {
+    if (!(part.points && part.points > 0)) return false;
+    if (part.order == null || !Number.isFinite(part.order)) return false;
+    return !scoredOrders.has(String(part.order));
+  });
 }
 
 /** Agrège les notes par type dans les colonnes legacy scorePart1/2/3. */
