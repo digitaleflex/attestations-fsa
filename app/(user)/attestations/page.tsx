@@ -418,7 +418,10 @@ export default function CandidateAttestationsPage() {
       ) : (
         <div className="space-y-3">
           {filteredAttestations.map((att) => {
-            const status = attestationStatusLabel(att.status, { locked: att.isLocked });
+            const status = attestationStatusLabel(att.status, {
+              locked: att.isLocked,
+              lockReason: att.lockReason,
+            });
             const TypeIcon = att.type === "FORMATION"
               ? FileText
               : att.type === "STAGE"
@@ -491,22 +494,24 @@ export default function CandidateAttestationsPage() {
 
                 <div className="mt-4 space-y-2">
                   {att.isLocked || !isDownloadable ? (
-                    <Button
-                      type="button"
-                      disabled
-                      className="w-full min-h-11 rounded-xl bg-brand text-white"
-                      onClick={(e) => {
-                        if (att.isLocked) {
-                          e.preventDefault();
-                          toast.warning(
-                            documentLockMessage((att.lockReason ?? null) as DocumentLockReason) ||
-                              "Cette attestation sera disponible après la délibération finale.",
-                          );
-                        }
-                      }}
-                    >
-                      Ouvrir l'attestation
-                    </Button>
+                    <div className="space-y-2">
+                      <Button
+                        type="button"
+                        disabled
+                        className="w-full min-h-11 rounded-xl bg-brand text-white"
+                      >
+                        Ouvrir l'attestation
+                      </Button>
+                      <p className="text-sm font-medium leading-relaxed text-brand-muted">
+                        {documentLockMessage((att.lockReason ?? null) as DocumentLockReason) ||
+                          "Cette attestation sera disponible après la délibération finale."}
+                      </p>
+                      {att.lockReason === "IDENTITY_NOT_VERIFIED" && (
+                        <Button asChild variant="outline" className="min-h-11 w-full rounded-xl">
+                          <Link href="/profile">Vérifier mon identité</Link>
+                        </Button>
+                      )}
+                    </div>
                   ) : att.status === "CLAIMED" ? (
                     <Button
                       type="button"
@@ -549,10 +554,6 @@ export default function CandidateAttestationsPage() {
                       size="icon"
                       className="h-11 w-11 rounded-xl border-brand-line text-brand"
                       onClick={() => {
-                        if (att.isLocked) {
-                          toast.warning("Le partage sera activé après la délibération.");
-                          return;
-                        }
                         setSelectedAttestation(att);
                         setQrDialogOpen(true);
                       }}
@@ -573,7 +574,9 @@ export default function CandidateAttestationsPage() {
                       variant="outline"
                       size="icon"
                       className="h-11 w-11 rounded-xl border-brand-line text-brand"
-                      onClick={() => handleDownloadClick(att)}
+                      onClick={() => {
+                        if (!att.isLocked && isDownloadable) void handleDownloadClick(att);
+                      }}
                       disabled={!isDownloadable || downloading === att.code || att.isLocked}
                       // Idem bouton QR : nom accessible explicite, et
                       // `aria-busy` pendant la génération du PDF pour

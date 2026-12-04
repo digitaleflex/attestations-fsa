@@ -13,6 +13,10 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { ExamData } from "./types";
+import {
+  resolvePartGradingMode,
+  type PartGradingMode,
+} from "@/lib/exams/scoring";
 
 interface ExamInstructionsProps {
   exam: ExamData;
@@ -21,10 +25,9 @@ interface ExamInstructionsProps {
   onStart: () => void;
 }
 
-/** Libellé de correction court, identique à celui de la copie admin. */
-function gradingLabel(type: string, autoGrade?: boolean): string {
-  if (type === "QCM") return autoGrade === false ? "Correction manuelle" : "Correction automatique";
-  return "Correction par l'équipe FSA";
+/** Libellé de correction court. Le mode vient de la config serveur, jamais d'un défaut implicite. */
+function gradingLabel(mode: PartGradingMode): string {
+  return mode === "AUTO" ? "Correction automatique" : "Correction par l'équipe FSA";
 }
 
 export function ExamInstructions({
@@ -105,7 +108,11 @@ export function ExamInstructions({
                   icon: BookOpen,
                   title: "Parcourez les parties dans l'ordre",
                   text: hasParts
-                    ? "Vous passerez successivement par la partie 1, la partie 2, puis la partie 3 et la partie 4, telles qu'elles sont nommées dans l'épreuve."
+                    ? `Vous passerez par les parties suivantes, dans l'ordre : ${parts
+                        .slice()
+                        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+                        .map((part) => `partie ${part.order} — ${part.title}`)
+                        .join(" ; ")}.`
                     : "Répondez à chaque partie les unes après les autres ; une partie non traitée compte pour zéro.",
                 },
                 {
@@ -154,7 +161,12 @@ export function ExamInstructions({
                       Partie {part.order} — {part.title}
                     </span>
                     <span className="text-sm text-brand-muted">
-                      {part.points} pts · {gradingLabel(part.type, exam.part1AutoGrade)}
+                      {part.points} pts ·{" "}
+                      {gradingLabel(
+                        resolvePartGradingMode(part, {
+                          part1AutoGrade: exam.part1AutoGrade,
+                        }),
+                      )}
                     </span>
                   </li>
                 ))
@@ -164,7 +176,13 @@ export function ExamInstructions({
                     <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                       <span className="font-semibold text-brand-ink">Partie 1 (QCM)</span>
                       <span className="text-sm text-brand-muted">
-                        {exam.part1Points} pts · {gradingLabel("QCM", exam.part1AutoGrade)}
+                        {exam.part1Points} pts ·{" "}
+                        {gradingLabel(
+                          resolvePartGradingMode(
+                            { type: "QCM" },
+                            { part1AutoGrade: exam.part1AutoGrade },
+                          ),
+                        )}
                       </span>
                     </li>
                   )}

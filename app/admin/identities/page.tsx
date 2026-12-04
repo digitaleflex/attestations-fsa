@@ -198,6 +198,7 @@ export default function AdminIdentitiesPage() {
   const [search, setSearch] = React.useState("");
   const [q, setQ] = React.useState("");
   const [rejecting, setRejecting] = React.useState<IdentityRow | null>(null);
+  const [verifying, setVerifying] = React.useState<IdentityRow | null>(null);
   const [reason, setReason] = React.useState("");
 
   const query = useQuery<IdentityResponse>({
@@ -327,7 +328,7 @@ export default function AdminIdentitiesPage() {
               key={row.id}
               row={row}
               busy={review.isPending}
-              onVerify={(target) => review.mutate({ id: target.id, action: "VERIFY" })}
+              onVerify={setVerifying}
               onReject={(target) => {
                 setReason("");
                 setRejecting(target);
@@ -374,6 +375,39 @@ export default function AdminIdentitiesPage() {
             >
               {review.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Confirmer le rejet
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!verifying} onOpenChange={(open) => !open && setVerifying(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Vérifier cette identité ?</DialogTitle>
+            <DialogDescription>
+              Vous confirmez avoir contrôlé la pièce déposée par {verifying?.name ?? "le candidat"}.
+              Cette validation peut émettre ses attestations en attente et déverrouiller ses
+              documents après publication des résultats. Elle est définitive et journalisée.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVerifying(null)} className="min-h-11">
+              Annuler
+            </Button>
+            <Button
+              disabled={review.isPending}
+              onClick={() => {
+                if (verifying) {
+                  review.mutate(
+                    { id: verifying.id, action: "VERIFY" },
+                    { onSettled: () => setVerifying(null) },
+                  );
+                }
+              }}
+              className="min-h-11 gap-2 bg-emerald-600 font-bold hover:bg-emerald-700"
+            >
+              {review.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              Confirmer la vérification
             </Button>
           </DialogFooter>
         </DialogContent>

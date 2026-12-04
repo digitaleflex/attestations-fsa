@@ -18,6 +18,16 @@ import {
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
 import { PageHeader } from "@/components/admin/PageHeader";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatDateTime } from "@/lib/admin/format";
 import { STATUS_TONE_CLASSES, type StatusMeta } from "@/lib/admin/status";
 import { cn } from "@/lib/utils";
@@ -200,6 +210,7 @@ export default function AdminSubmissionDetailPage() {
   // Chaîne vide = sentinelle « non noté » : aucun 0 implicite dans le payload.
   const [internshipScore, setInternshipScore] = useState("");
   const [observations, setObservations] = useState("");
+  const [confirmFinal, setConfirmFinal] = useState(false);
 
   const applyScores = useCallback((data: Submission) => {
     // Un brouillon legacy est repris depuis answers, sans écraser les notes
@@ -321,7 +332,7 @@ export default function AdminSubmissionDetailPage() {
 
   const handleCorrect = (e: React.FormEvent) => {
     e.preventDefault();
-    void submitCorrection(true);
+    setConfirmFinal(true);
   };
 
   if (loading) {
@@ -808,6 +819,30 @@ export default function AdminSubmissionDetailPage() {
           </p>
         </Card>
       )}
+      <AlertDialog open={confirmFinal} onOpenChange={setConfirmFinal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publier cette correction ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action passe la copie en « Corrigée », rend les notes visibles au candidat
+              si la publication est autorisée, et peut émettre son attestation. Cette
+              opération est définitive et journalisée.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={saving}
+              onClick={() => {
+                setConfirmFinal(false);
+                void submitCorrection(true);
+              }}
+            >
+              Confirmer et publier
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

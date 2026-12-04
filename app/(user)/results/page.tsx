@@ -135,7 +135,8 @@ export default function UserResultsPage() {
     },
     {
       label: "Moyenne générale",
-      value: `${stats?.averageScore ?? 0}%`,
+      // Aucune note publiée : jamais de « 0 % » inventé.
+      value: stats?.averageScore == null ? "—" : `${stats.averageScore}%`,
       icon: Target,
       tone: "text-slate-600 bg-slate-100",
     },
@@ -211,7 +212,7 @@ export default function UserResultsPage() {
             <CandidateEmptyState
               icon={<Trophy className="h-8 w-8 text-slate-500" aria-hidden="true" />}
               title="Aucun résultat pour le moment"
-              description="Vous n'avez pas encore passé d'épreuve. Une fois votre copie corrigée, vos notes apparaîtront ici."
+              description="Vous n'avez pas encore passé d'épreuve. Vos notes apparaîtront ici après la correction et la publication par l'équipe FSA."
               primaryAction={{
                 label: "Voir les épreuves disponibles",
                 onClick: () => router.push("/exams"),
@@ -332,21 +333,16 @@ export default function UserResultsPage() {
                         </div>
                       </div>
 
-                      {/* Barre de progression (exposée aux lecteurs d'écran) */}
-                      <ScoreProgressBar
-                        value={pct}
-                        label={`Progression globale de ${result.examName}`}
-                        className="mt-5"
-                        indicatorClassName={cn(
-                          !isGraded
-                            ? "bg-amber-400"
-                            : !gradesVisible
-                              ? "bg-slate-400"
-                              : passed
-                                ? "bg-emerald-600"
-                                : "bg-rose-600",
-                        )}
-                      />
+                      {/* Aucune barre à 0 % : ce serait annoncer une note
+                          réelle alors que la délibération n'est pas publiée. */}
+                      {gradesVisible && (
+                        <ScoreProgressBar
+                          value={pct}
+                          label={`Résultat de ${result.examName}`}
+                          className="mt-5"
+                          indicatorClassName={passed ? "bg-emerald-600" : "bg-rose-600"}
+                        />
+                      )}
 
                       {/* Détail par partie */}
                       {gradesVisible && parts.length > 0 && (

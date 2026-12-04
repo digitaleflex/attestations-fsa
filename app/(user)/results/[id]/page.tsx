@@ -296,7 +296,11 @@ export default function ResultDetailPage() {
             </p>
             <p className="mt-1 text-sm font-medium leading-relaxed text-slate-600">
               {data.documents?.transcript?.unlocked
-                ? "Votre relevé de notes est disponible. Votre attestation est consultable dans « Mes attestations »."
+                ? `Votre relevé de notes est disponible.${
+                    data.documents?.attestation?.unlocked
+                      ? " Votre attestation est consultable dans « Mes attestations »."
+                      : ` ${documentLockMessage(data.documents?.attestation?.reason ?? null)}`
+                  }`
                 : documentLockMessage(data.documents?.transcript?.reason ?? null)}
             </p>
           </div>

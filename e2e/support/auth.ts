@@ -12,17 +12,17 @@ import {
  * en douce : la session est bien obtenue par le flux Better Auth.
  */
 export async function loginAsCandidate(page: Page): Promise<void> {
-  await page.goto("/auth");
+  // Connexion par la vraie route Better Auth : le formulaire candidat peut
+  // rediriger pendant `page.goto` (ERR_ABORTED) quand le contexte vient
+  // d'être vidé. `page.request` partage les cookies du navigateur.
+  const signIn = await page.request.post("/api/auth/sign-in/email", {
+    data: { email: CANDIDATE_EMAIL, password: CANDIDATE_PASSWORD },
+    timeout: 90_000,
+  });
+  expect(signIn.status(), `connexion candidat refusée : ${await signIn.text()}`).toBe(200);
 
-  await expect(page.getByRole("heading", { name: "Se connecter" })).toBeVisible();
-  await expect(page.locator("#email")).toBeVisible();
-
-  await page.locator("#email").fill(CANDIDATE_EMAIL);
-  await page.locator("#password").fill(CANDIDATE_PASSWORD);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-
-  // next dev : la première compilation d'une route peut dépasser 30 s.
-  await page.waitForURL(/\/dashboard$/, { timeout: 60_000 });
+  await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 60_000 });
 }
 
 /**

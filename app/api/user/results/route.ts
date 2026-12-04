@@ -199,6 +199,8 @@ export async function GET(request: Request) {
           !isPassed(entry.finalScore ?? 0, entry.sub.exam?.passingScore),
       ).length,
       pendingReview: results.filter((r) => r.status === "PENDING_REVIEW").length,
+      // `null` (et non 0) quand aucune note n'est publiée : 0 % serait un
+      // score FABRIQUÉ, affiché comme moyenne réelle côté candidat.
       averageScore:
         withGrades.length > 0
           ? Math.round(
@@ -207,7 +209,7 @@ export async function GET(request: Request) {
                 0,
               ) / withGrades.length,
             )
-          : 0,
+          : null,
       bestScore:
         withGrades.length > 0
           ? Math.max(...withGrades.map((entry) => entry.finalScore ?? 0))
