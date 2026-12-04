@@ -23,7 +23,7 @@ Ce document décrit l'ensemble des systèmes anti-triche implémentés dans la p
 
 **Fonctionnement:**
 - **Aucun jeton n'est généré ni exigé.** La page cookies publique et
-  `docs/SECURITY_FIX_GUIDE.md` (§2.5) décrivent le même dispositif.
+  `lib/auth.ts` (`trustedOrigins`, `SameSite=Lax`) décrit le même dispositif.
 - Le routeur Better Auth compare l'en-tête `Origin` (à défaut `Referer`) à
   l'allowlist `trustedOrigins` et refuse la requête (`403`) si l'origine est
   absente, vaut `null`, ou n'est pas dans la liste.

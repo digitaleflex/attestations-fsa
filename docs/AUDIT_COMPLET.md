@@ -1,11 +1,13 @@
 # 🔴 Audit Complet du Projet - Points d'Attention
 
-> ⚠️ **Réaligné le 2026-09-16 (issue #86)** : cet audit date du 7 avril 2026. Depuis,
-> les modules **Chat, Ressources pédagogiques, Portfolio, Waitlist et Annuaire** ont
-> été **retirés du produit** (2026-06-22, commit `960852f`). Les lignes qui les
-> concernaient dans « État des Fonctionnalités » et dans la checklist ont été
-> corrigées ; les autres chiffres (lignes de code, versions, nombre de `any`) sont
-> ceux de l'instantané d'avril 2026 et n'ont pas été re-mesurés.
+> ⚠️ **Réaligné le 2026-09-16 (issue #86), section Sécurité réalignée le 2026-12-04** :
+> cet audit date du 7 avril 2026. Depuis, les modules **Chat, Ressources
+> pédagogiques, Portfolio, Waitlist et Annuaire** ont été **retirés du produit**
+> (2026-06-22, commit `960852f`). Les lignes qui les concernaient dans « État des
+> Fonctionnalités » et dans la checklist ont été corrigées ; les autres chiffres
+> (lignes de code, versions, nombre de `any`) sont ceux de l'instantané d'avril
+> 2026 et n'ont pas été re-mesurés. La section « Problèmes de Sécurité »
+> reflète désormais l'état réel du code (voir les trois points ci-dessous).
 
 ## Résumé Général
 
@@ -97,33 +99,36 @@ Le code contient 369 utilisations de `any` qui nuisent à la sécurité des type
 
 ## 🔍 Problèmes de Sécurité
 
-### 9. **Trusted Origins trop permissifs**
+### 9. **Trusted Origins trop permissifs — TRAITÉ**
 
-```typescript
-"https://*.vercel.app"; // Trop large - permet tout subdomain
-```
+- Les jokers (`https://*.vercel.app`, `https://*.loca.lt`, `http://192.168.0.*`)
+  sont désormais réservés au développement (`DEV_ONLY_TRUSTED_ORIGINS`).
+- En production, `resolveTrustedOrigins()` (`lib/auth.ts`) n'accepte que des
+  origines **exactes** en **HTTPS**, avec une échappatoire explicite
+  (`BETTER_AUTH_TRUST_ORIGINS_ALLOW_WILDCARDS="true"`) refusée par défaut.
+- Preuve : `tests/security/trusted-origins.test.ts` (aucun joker en production).
+  Ce point n'est plus ouvert ; l'ancienne formulation était périmée.
 
-- **Risque**: Attaque depuis un subdomain malveillant
-- **Action**: Limiter aux domaines spécifiques
+### 10. **Session durée longue (30 jours) — CORRIGÉ (2026-12-04)**
 
-### 10. **Session durée longue (30 jours)**
+- `SESSION_MAX_AGE_SECONDS` vaut désormais **14 jours** dans `lib/auth.ts`, avec
+  prolongation journalière sur activité (`updateAge` = 1 jour).
+- Preuve : `tests/security/trusted-origins.test.ts` (« une session expire au plus
+  après 14 jours »).
 
-- 30 jours de session sans refresh peut être risqué
-- **Recommandation**: Réduire à 7-14 jours avec refresh automatique
-
-### 11. **Pas de jeton CSRF explicite**
+### 11. **Pas de jeton CSRF explicite — ÉCART COMBLÉ (2026-12-04)**
 
 - **Fait vérifié : `lib/csrf.ts` n'existe pas et n'a jamais existé.** Aucun jeton
   anti-CSRF n'est émis ni exigé, et il n'y en aura pas.
-- Ce qui existe réellement : le contrôle de l'en-tête `Origin` par l'allowlist
-  `trustedOrigins` de Better Auth (`lib/auth.ts`), sur `/api/auth/*`, méthodes
-  de mutation uniquement et seulement si la requête porte des cookies ; plus
-  l'attribut `SameSite=Lax` du cookie de session.
-- **Écart de couverture :** les routes applicatives hors `/api/auth`
-  (`/api/user`, `/api/admin`, …) ne sont soumises à aucun contrôle d'origine et
-  ne reposent que sur `SameSite=Lax`.
-- **Vérifier:** que le comportement observé correspond à cette description, et
-  non à l'existence d'un jeton.
+- Ce qui existe : le contrôle de l'en-tête `Origin` par l'allowlist
+  `trustedOrigins` de Better Auth (`lib/auth.ts`) sur `/api/auth/*`, méthodes de
+  mutation, plus l'attribut `SameSite=Lax` du cookie de session.
+- L'ancien écart de couverture (`/api/user`, `/api/admin`, …) est comblé par
+  `lib/origin-guard.ts`, appelé dans `proxy.ts` sur toutes les mutations
+  `POST/PUT/PATCH/DELETE` de `/api/*` hors `/api/auth/*` : origine hostile →
+  403, absence d'`Origin` autorisée (clients serveur/cron), HTTP interdit en
+  production, domaine réellement servi accepté malgré le conflit #305.
+- Preuve : `tests/security/origin-guard.test.ts` et `tests/proxy.test.ts`.
 
 ---
 

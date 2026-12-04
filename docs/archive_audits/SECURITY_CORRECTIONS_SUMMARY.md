@@ -13,7 +13,8 @@
 > réelle est un **contrôle d'origine** (allowlist `trustedOrigins` de Better
 > Auth sur `/api/auth/*`, méthodes de mutation, requêtes porteuses de cookies)
 > **plus** l'attribut `SameSite=Lax` du cookie de session — voir
-> `docs/SECURITY_FIX_GUIDE.md` §2.5. Les corrections sont signalées en ligne par
+> `lib/auth.ts` (`trustedOrigins`) et `lib/origin-guard.ts` (mutations d'API).
+> L'ancien guide de correction a été supprimé le 2026-12-04. Les corrections sont signalées en ligne par
 > « ⚠️ corrigé le 27/09/2026 » ; le reste du document est laissé dans son état
 > d'origine.
 
@@ -256,7 +257,7 @@ app/api/user/password-reset/confirm/route.ts  ⚠️ **corrigé le 27/09/2026 : 
 app/api/user/send-verification/route.ts ✅ existe
 app/api/user/verify-email/route.ts     ✅ existe
 docs/SECURITY_AUDIT_REPORT.md          ⚠️ **corrigé le 27/09/2026 : n'existe plus à cet emplacement. Archivé dans `docs/archive_audits/SECURITY_AUDIT_REPORT.md`**
-docs/SECURITY_FIX_GUIDE.md             ✅ existe
+docs/SECURITY_FIX_GUIDE.md             ⚠️ supprimé le 2026-12-04 (plan v0.1.0 périmé)
 ```
 
 ### Fichiers Modifiés (6 annoncés — 3 réels, 1 partiellement vrai, 2 jamais existés)
@@ -377,7 +378,7 @@ pnpm test security
 
 Pour toute question ou problème :
 - Consulter `docs/SECURITY_AUDIT_REPORT.md` pour le rapport complet
-- Consulter `docs/SECURITY_FIX_GUIDE.md` pour le guide détaillé
+- Consulter `lib/auth.ts`, `lib/origin-guard.ts` et `docs/AUDIT_COMPLET.md` pour l'état réel des contrôles
 
 ---
 

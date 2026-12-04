@@ -23,7 +23,7 @@ interface ErrorContext {
  * (le dépôt n'émet ni n'exige de jeton anti-CSRF). La protection contre les
  * requêtes cross-site est le contrôle d'origine `trustedOrigins` de Better
  * Auth sur `/api/auth/*`, qui rejette lui-même la requête en 403, plus
- * `SameSite=Lax`. Voir `docs/SECURITY_FIX_GUIDE.md` §2.5. Ne pas reintroduire
+ * `SameSite=Lax`. Voir `lib/auth.ts` et `lib/origin-guard.ts`. Ne pas reintroduire
  * cette entrée : un code d'erreur pour une protection inexistante laisse
  * croire à un contrôle qui n'a pas lieu d'être.
  */
