@@ -235,6 +235,10 @@ export default function UserDashboardPage() {
       : profile.identityStatus === "REJECTED"
         ? identityStatusLabel("REJECTED")
         : identityStatusLabel("PENDING");
+  // Le stepper ne déduit jamais un état d'un simple compteur : `past` contient
+  // aussi les copies en correction et `attestations` les documents en attente,
+  // refusés ou verrouillés. `buildJourney` applique les transitions métier
+  // explicites (voir lib/candidate/dashboard.ts) aux statuts réels reçus.
   const journey = buildJourney({
     hasAccount: Boolean(profile.id),
     fsaCode: Boolean(profile.fsaCode),
