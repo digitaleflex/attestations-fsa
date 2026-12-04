@@ -9,7 +9,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Circle, Clock } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CandidateErrorState, CandidateLoading } from "@/components/CandidateStates";
-import { JourneyStepper } from "@/components/candidate/JourneyStepper";
+import { JourneySummary } from "@/components/candidate/JourneySummary";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { FsaCodeCard } from "@/components/candidate/FsaCodeCard";
 import { formatAppDateTime } from "@/lib/exams/schedule-ui";
@@ -21,9 +21,11 @@ import {
   pastExams,
   pickNextExam,
   pickNextScheduled,
+  selectNextAction,
   type ExamEntry,
   type ResultTone,
   type ScheduledExam,
+  type TodoItem,
 } from "@/lib/candidate/dashboard";
 import {
   attestationStatusLabel,
@@ -93,14 +95,16 @@ function Section({
   title,
   action,
   children,
+  className,
 }: {
   id: string;
   title: string;
   action?: { href: string; label: string };
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-xl border border-app-line bg-app-surface">
+    <section aria-labelledby={id} className={cn("min-w-0 rounded-xl border border-app-line bg-app-surface", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-app-line px-4 py-3 sm:px-5">
         <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-app-ink">
           <span aria-hidden="true" className="inline-block h-3.5 w-1.5 shrink-0 rounded-sm bg-brand" />
@@ -256,7 +260,6 @@ export default function UserDashboardPage() {
   const attestations: AttestationRow[] = dashboardData?.attestations?.attestations ?? [];
   const notifications: NotificationRow[] = dashboardData?.notifications?.notifications ?? [];
   const unread = notifications.filter((n) => !n.isRead);
-  const overview = dashboardData?.statistics?.overview;
 
   const next = pickNextExam(exams);
   const scheduled = next ? null : pickNextScheduled(scheduledData?.exams ?? []);
@@ -274,6 +277,14 @@ export default function UserDashboardPage() {
   // récapitulées en bas, sinon la liste donne l'illusion qu'il reste à agir.
   const pending = todo.filter((item) => !item.done);
   const doneCount = todo.length - pending.length;
+  const topTodo: TodoItem | null = pending[0] ?? null;
+  // Priorité unique de l'écran (#493) : reprendre, commencer, session
+  // annoncée, démarche la plus prioritaire, sinon état calme.
+  const nextAction = selectNextAction({
+    next,
+    scheduled,
+    topTodo: topTodo ? { href: topTodo.href, label: topTodo.label, status: topTodo.status } : null,
+  });
   // Statut d'identité canonique : la même vérification porte le même libellé
   // que sur les autres écrans, sans perdre le détail porté par `item.detail`.
   const identityState =
@@ -304,16 +315,21 @@ export default function UserDashboardPage() {
       <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5">
       <ConsentBanner />
 
-      {/* 1. Bienvenue et identité du candidat */}
-      <header className="space-y-2">
+      {/* 1. En-tête compact */}
+      <header className="space-y-1 xl:col-span-2">
         <h1 className="text-2xl font-bold text-app-ink">Tableau de bord</h1>
         <p className="text-sm text-app-muted">
           <span className="font-semibold text-app-ink">{profile.name || "Candidat"}</span>
         </p>
       </header>
 
+      {/* Ordre mobile = ordre du DOM (#493). Sur desktop, placement explicite :
+          colonne principale (action, démarches, activité), secondaire (code,
+          parcours, formation). L'ordre de lecture reste logique. */}
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       {/* 2. Bloc de référence du code FSA : seule occurrence des actions
           Afficher / Copier sur le tableau de bord (#492). */}
+      <div className="min-w-0 xl:col-start-2 xl:row-start-1">
       <FsaCodeCard
         hasFsaCode={Boolean(profile.hasFsaCode)}
         masked={profile.fsaCodeMasked ?? null}
@@ -324,56 +340,42 @@ export default function UserDashboardPage() {
         onToggle={() => void handleToggleReveal()}
         onCopy={() => void handleCopyCode()}
       />
+      </div>
 
-      {/* 3. Progression du parcours FSA. */}
-      <JourneyStepper steps={journey} />
-
-      {profile.formation?.name && (
-        <div className="min-w-0 rounded-xl border border-app-line bg-app-surface p-4 shadow-none">
-          <p className="text-xs font-bold text-app-muted">Formation visée</p>
-          <p className="mt-1 break-words text-sm font-semibold text-app-ink">{profile.formation.name}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/exams" className="inline-flex items-center justify-center rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">Voir mes examens</Link>
-            <Link href="/profile" className="inline-flex items-center justify-center rounded-xl border border-app-line px-3 py-2 text-xs font-bold text-app-ink hover:bg-app-bg">Modifier ma formation</Link>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Prochaine épreuve / examen */}
-      <Section id="next-exam" title="Votre prochain examen" action={{ href: "/exams", label: "Tous les examens" }}>
-        {next ? (
+      {/* 3. Ma prochaine action : une seule, priorisée (#493). */}
+      <Section id="next-action" title="Ma prochaine action" className="xl:col-start-1 xl:row-start-1">
+        {nextAction.kind === "exam" ? (
           <div className="space-y-4">
             <div>
               <p className="text-sm font-semibold text-app-muted">
-                {next.action === "resume" ? "Examen commencé" : "Examen ouvert"}
+                {nextAction.action === "resume" ? "Épreuve en cours" : "Épreuve ouverte"}
                 {" · "}
-                {next.exam.type === "MOCK" ? "Examen blanc" : "Examen officiel"}
+                {nextAction.exam.type === "MOCK" ? "Examen blanc" : "Examen officiel"}
               </p>
-              <p className="mt-1 text-lg font-bold text-app-ink">{next.exam.examName || "Examen"}</p>
+              <p className="mt-1 break-words text-lg font-bold text-app-ink">{nextAction.exam.examName || "Examen"}</p>
               <p className="mt-1 text-sm text-app-muted">
-                {[next.exam.duration, next.exam.questionCount ? `${next.exam.questionCount} questions` : null]
+                {[nextAction.exam.duration, nextAction.exam.questionCount ? `${nextAction.exam.questionCount} questions` : null]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
-              {next.action === "resume" && (
-                <p className="mt-2 text-sm text-app-ink">Votre progression est enregistrée : vous reprenez là où vous vous êtes arrêté.</p>
-              )}
             </div>
             <Button asChild className="h-12 w-full bg-brand text-base font-semibold hover:bg-brand-dark sm:w-auto">
-              <Link href={`/exams/${next.exam.id}`}>
-                {next.action === "resume" ? "Reprendre l'examen" : "Commencer l'examen"}
+              <Link href={`/exams/${nextAction.exam.id}`}>
+                {nextAction.action === "resume" ? "Reprendre l'épreuve" : "Commencer l'épreuve"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
           </div>
-        ) : scheduled ? (
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-app-muted">Prochaine session annoncée</p>
-              <p className="text-lg font-bold text-app-ink">{scheduled.title || scheduled.name || "Examen"}</p>
-              <p className="flex items-center gap-2 text-sm text-app-ink">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-                {formatAppDateTime(scheduled.scheduledAt)} (heure du Bénin)
+        ) : nextAction.kind === "scheduled" ? (
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-app-muted">Session annoncée</p>
+              <p className="mt-1 break-words text-lg font-bold text-app-ink">
+                {nextAction.scheduled.title || nextAction.scheduled.name || "Examen"}
+              </p>
+              <p className="mt-1 flex items-center gap-2 text-sm text-app-ink">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="break-words">{formatAppDateTime(nextAction.scheduled.scheduledAt)} (heure du Bénin)</span>
               </p>
             </div>
             <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
@@ -383,10 +385,25 @@ export default function UserDashboardPage() {
               </Link>
             </Button>
           </div>
+        ) : nextAction.kind === "todo" ? (
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-app-muted">Démarche prioritaire</p>
+              <p className="mt-1 break-words text-lg font-bold text-app-ink">{nextAction.label}</p>
+              <p className="mt-1 text-sm text-app-muted">{nextAction.status}</p>
+            </div>
+            <Button asChild className="h-12 w-full bg-brand text-base font-semibold hover:bg-brand-dark sm:w-auto">
+              <Link href={nextAction.href}>
+                Effectuer cette démarche
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         ) : (
-          <div className="space-y-3">
-            <p className="text-sm text-app-ink">
-              Aucun examen n&apos;est ouvert pour le moment. Les dates des prochaines sessions sont publiées sur la page des examens.
+          <div className="space-y-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-app-ink">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-app-success" aria-hidden="true" />
+              Tout est à jour. Aucune démarche en attente de votre part.
             </p>
             <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
               <Link href="/exams">Voir les examens <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
@@ -395,37 +412,53 @@ export default function UserDashboardPage() {
         )}
       </Section>
 
-      {/* Colonne principale ~67 % / colonne secondaire ~33 % sur grand écran. */}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* 4. Actions requises */}
-        <Section id="todo" title="À faire">
+      {/* 4. Démarches : 1 à 3 prioritaires, titre + statut + action. Le reste
+          reste accessible sans quitter la page ; les alertes bloquantes ne
+          sont jamais repliées par défaut car elles portent la priorité. */}
+      <Section id="todo" title="À faire" className="xl:col-start-1 xl:row-start-2">
         {pending.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-app-ink">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-app-success" aria-hidden="true" />
             Tout est à jour. Aucune démarche en attente de votre part.
           </p>
         ) : (
+          <>
           <ul className="divide-y divide-app-line">
-            {pending.map((item) => (
+            {pending.slice(0, 3).map((item) => (
               <li key={item.key}>
-                <Link href={item.href} className="flex min-h-14 items-start gap-3 py-3 hover:bg-app-bg">
-                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
+                <Link href={item.href} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
+                  <Circle className="h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="block text-sm font-semibold text-app-ink">{item.label}</span>
-                      <Pill tone={item.key === "identity-doc" ? identityState.tone : item.tone}>
-                        {item.key === "identity-doc" ? identityState.label : item.status}
-                      </Pill>
-                    </span>
-                    <span className="mt-1 block break-words text-sm text-app-ink">{item.why}</span>
-                    <span className="mt-0.5 block break-words text-sm text-app-muted">{item.detail}</span>
-                    <span className="mt-1 block break-words text-sm text-app-muted">Impact : {item.impact}</span>
+                    <span className="block break-words text-sm font-semibold text-app-ink">{item.label}</span>
+                    <span className="mt-0.5 block text-xs text-app-muted">{item.key === "identity-doc" ? identityState.label : item.status}</span>
                   </span>
-                  <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
+          {pending.length > 3 && (
+            <details className="mt-2">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-dark">
+                Voir toutes les démarches ({pending.length})
+              </summary>
+              <ul className="divide-y divide-app-line border-t border-app-line">
+                {pending.slice(3).map((item) => (
+                  <li key={item.key}>
+                    <Link href={item.href} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
+                      <Circle className="h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-sm font-semibold text-app-ink">{item.label}</span>
+                        <span className="mt-0.5 block text-xs text-app-muted">{item.key === "identity-doc" ? identityState.label : item.status}</span>
+                      </span>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-app-muted" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          </>
         )}
         {doneCount > 0 && (
           <p className="mt-3 flex items-center gap-2 border-t border-app-line pt-3 text-xs text-app-muted">
@@ -435,146 +468,140 @@ export default function UserDashboardPage() {
         )}
       </Section>
 
+      {/* 5. Parcours résumé : progression + étape actuelle, détail à la demande. */}
+      <div className="min-w-0 xl:col-start-2 xl:row-start-2">
+        <JourneySummary steps={journey} />
+      </div>
+
+      {/* 6. Activité récente : dernier résultat, dernier document, notifications. */}
+      <Section id="activity" title="Activité récente" className="xl:col-start-1 xl:row-start-3">
         <div className="space-y-5">
-          {/* 5. Résultats récents */}
-          <Section id="results" title="Résultats récents" action={{ href: "/results", label: "Tous les résultats" }}>
-        {overview?.totalExams > 0 && (
-          <p className="mb-3 text-sm text-app-ink">
-            {overview.examsPassed} examen{overview.examsPassed > 1 ? "s" : ""} officiel{overview.examsPassed > 1 ? "s" : ""} réussi
-            {overview.examsPassed > 1 ? "s" : ""} sur {overview.totalExams}.
-          </p>
-        )}
-        {past.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-sm text-app-ink">Aucun examen passé pour l&apos;instant.</p>
-            <Link href="/exams" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
-              Voir les examens disponibles <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        ) : (
-          <ul className="divide-y divide-app-line">
-            {past.map((exam) => {
-              const session = examSessionStatusLabel(exam.status);
-              const note =
-                exam.status === "COMPLETED" && !exam.resultsHidden
-                  ? noteOn20(exam.finalScore)
-                  : null;
-              // Le statut de la session et le résultat sont deux informations
-              // distinctes : la note est textuelle, le libellé de statut vient
-              // de la table partagée.
-              const outcome =
-                exam.status === "COMPLETED" && !exam.resultsHidden && exam.passed != null
-                  ? exam.passed
-                    ? "Réussi"
-                    : "Non admis"
-                  : null;
-              const content = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-app-ink">{exam.examName || "Examen"}</span>
-                    <span className="block text-sm text-app-muted">{dateFr(exam.completedAt)}</span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    {note !== null && (
-                      <span className="text-base font-bold tabular-nums text-app-ink">
-                        {note.toLocaleString("fr-FR")}/20
+          <div>
+            <h3 className="text-sm font-bold text-app-ink">Dernier résultat</h3>
+            <div className="mt-1">
+              {past.length === 0 ? (
+                <p className="text-sm text-app-ink">
+                  Aucun examen passé pour l&apos;instant.{" "}
+                  <Link href="/exams" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand-dark hover:underline">
+                    Voir les examens disponibles <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </p>
+              ) : (
+                (() => {
+                  const exam = past[0];
+                  const session = examSessionStatusLabel(exam.status);
+                  const note =
+                    exam.status === "COMPLETED" && !exam.resultsHidden
+                      ? noteOn20(exam.finalScore)
+                      : null;
+                  const outcome =
+                    exam.status === "COMPLETED" && !exam.resultsHidden && exam.passed != null
+                      ? exam.passed
+                        ? "Réussi"
+                        : "Non admis"
+                      : null;
+                  return (
+                    <div className="flex min-h-14 items-center gap-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-app-ink">{exam.examName || "Examen"}</span>
+                        <span className="block text-sm text-app-muted">{dateFr(exam.completedAt)}</span>
                       </span>
-                    )}
-                    <Pill tone={session.tone}>{session.label}</Pill>
-                    {outcome && (
-                      <span className={cn("text-xs font-semibold", exam.passed ? "text-app-success" : "text-app-error")}>
-                        {outcome}
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        {note !== null && (
+                          <span className="text-base font-bold tabular-nums text-app-ink">
+                            {note.toLocaleString("fr-FR")}/20
+                          </span>
+                        )}
+                        <Pill tone={session.tone}>{session.label}</Pill>
+                        {outcome && (
+                          <span className={cn("text-xs font-semibold", exam.passed ? "text-app-success" : "text-app-error")}>
+                            {outcome}
+                          </span>
+                        )}
+                        {exam.resultsHidden && (
+                          <span className="text-xs text-app-muted">Notes masquées</span>
+                        )}
                       </span>
-                    )}
-                    {exam.resultsHidden && (
-                      <span className="text-xs text-app-muted">Notes masquées</span>
-                    )}
-                  </span>
-                </>
-              );
-              return (
-                <li key={exam.submissionId ?? exam.id}>
-                  {exam.submissionId && exam.status === "COMPLETED" ? (
-                    <Link href={`/results/${exam.submissionId}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
-                      {content}
-                    </Link>
-                  ) : (
-                    <div className="flex min-h-14 items-center gap-3 py-3">{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-      {/* 6. Attestations et documents */}
-      <Section id="documents" title="Attestations et documents" action={{ href: "/attestations", label: "Toutes les attestations" }}>
-        {attestations.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-sm text-app-ink">
-              Aucune attestation pour l&apos;instant. Elle est délivrée après la réussite d&apos;un examen officiel et la vérification de votre identité.
-            </p>
-            <Link href="/profile" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-dark hover:underline">
-              Vérifier mon identité <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+            {past.length > 1 && (
+              <Link href="/results" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline">
+                Tous les résultats <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
           </div>
-        ) : (
-          <ul className="divide-y divide-app-line">
-            {attestations.slice(0, 5).map((att) => {
-              // `isLocked` prime sur le statut stocké : un document verrouillé
-              // est en délibération et n'a aucun lien d'ouverture.
-              const state = attestationStatusLabel(att.status, { locked: att.isLocked });
-              const canOpen =
-                !att.isLocked && (att.status === "VALIDATED" || att.status === "CLAIMED");
-              const content = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-app-ink">
-                      {att.formation?.name || TYPE_LABEL[att.type] || "Attestation"}
-                    </span>
-                    <span className="block text-sm text-app-muted">
-                      {TYPE_LABEL[att.type] || att.type} · {dateFr(att.issuedAt)}
-                    </span>
-                  </span>
-                  <Pill tone={state.tone}>{state.label}</Pill>
-                </>
-              );
-              return (
-                <li key={att.id}>
-                  {canOpen ? (
-                    <Link href={`/attestations/${att.id}`} className="flex min-h-14 items-center gap-3 py-3 hover:bg-app-bg">
-                      {content}
-                    </Link>
-                  ) : (
-                    <div className="flex min-h-14 items-center gap-3 py-3">{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-          {/* 7. Notifications importantes */}
-          <Section id="notifications" title="Notifications importantes" action={{ href: "/notifications", label: "Toutes les notifications" }}>
+          <div className="border-t border-app-line pt-4">
+            <h3 className="text-sm font-bold text-app-ink">Dernier document</h3>
+            <div className="mt-1">
+              {attestations.length === 0 ? (
+                <p className="text-sm text-app-ink">
+                  Aucune attestation pour l&apos;instant.{" "}
+                  <Link href="/profile" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand-dark hover:underline">
+                    Vérifier mon identité <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </p>
+              ) : (
+                (() => {
+                  const att = attestations[0];
+                  const state = attestationStatusLabel(att.status, { locked: att.isLocked });
+                  return (
+                    <div className="flex min-h-14 items-center gap-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-app-ink">
+                          {att.formation?.name || TYPE_LABEL[att.type] || "Attestation"}
+                        </span>
+                        <span className="block text-sm text-app-muted">
+                          {TYPE_LABEL[att.type] || att.type} · {dateFr(att.issuedAt)}
+                        </span>
+                      </span>
+                      <Pill tone={state.tone}>{state.label}</Pill>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+            {attestations.length > 1 && (
+              <Link href="/attestations" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline">
+                Tous les documents <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <div className="border-t border-app-line pt-4">
+            <h3 className="text-sm font-bold text-app-ink">Notifications</h3>
             {unread.length > 0 ? (
+              <>
               <ul className="divide-y divide-app-line">
-                {unread.slice(0, 3).map((n) => (
-                  <li key={n.id} className="min-w-0 py-3">
+                {unread.slice(0, 2).map((n) => (
+                  <li key={n.id} className="min-w-0 py-2">
                     <p className="break-words text-sm font-semibold text-app-ink">{n.title}</p>
-                    <p className="break-words text-sm text-app-ink">{n.message}</p>
-                    <p className="mt-1 text-xs text-app-muted">{dateFr(n.createdAt)}</p>
+                    <p className="mt-0.5 text-xs text-app-muted">{dateFr(n.createdAt)}</p>
                   </li>
                 ))}
               </ul>
+              <Link href="/notifications" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline">
+                Toutes les notifications <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              </>
             ) : (
-              <p className="text-sm text-app-ink">
-                Aucune notification non lue. Les messages importants apparaîtront ici.
-              </p>
+              <p className="mt-1 text-sm text-app-muted">Aucune notification non lue.</p>
             )}
-          </Section>
+          </div>
         </div>
+      </Section>
+
+      {/* 7. Formation : donnée secondaire avec accès de modification. */}
+      {profile.formation?.name && (
+        <div className="min-w-0 rounded-xl border border-app-line bg-app-surface p-4 xl:col-start-2 xl:row-start-3">
+          <p className="text-xs font-bold text-app-muted">Formation visée</p>
+          <p className="mt-1 break-words text-sm font-semibold text-app-ink">{profile.formation.name}</p>
+          <Link href="/profile" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-dark hover:underline">
+            Modifier ma formation <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
       </div>
       </div>
     </div>

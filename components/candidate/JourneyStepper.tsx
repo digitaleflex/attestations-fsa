@@ -88,7 +88,7 @@ const STEP_ICON: Record<JourneyStep["id"], LucideIcon> = {
 };
 
 /** Libellés du glossaire candidat pour les étapes portant un nom métier. */
-const GLOSSARY_LABEL: Partial<Record<JourneyStep["id"], string>> = {
+export const GLOSSARY_LABEL: Partial<Record<JourneyStep["id"], string>> = {
   exam: "Examen",
   result: "Résultat",
   attestation: "Attestation",
@@ -120,8 +120,9 @@ function statusHint(step: JourneyStep): string | undefined {
  * Sur mobile, une seule ligne de détail est affichée : on choisit l'étape qui
  * demande une action (bloquée, puis en cours, puis disponible), sinon la
  * dernière. Les cinq étapes restent visibles dans la rangée au-dessus.
+ * Exportée pour le résumé compact du tableau de bord (#493).
  */
-function focusStep(steps: readonly JourneyStep[]): JourneyStep | undefined {
+export function focusStep(steps: readonly JourneyStep[]): JourneyStep | undefined {
   return (
     // Un refus réel ne doit jamais être masqué par une autre condition.
     steps.find((s) => s.state === "rejected") ??

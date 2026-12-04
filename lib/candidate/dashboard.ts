@@ -50,6 +50,32 @@ export function pickNextExam(exams: readonly ExamEntry[]): NextExam | null {
   return null;
 }
 
+/** Prochaine action du tableau de bord (#493) : une seule, priorisée. */
+export type NextAction =
+  | { kind: "exam"; action: "resume" | "start"; exam: ExamEntry }
+  | { kind: "scheduled"; scheduled: ScheduledExam }
+  | { kind: "todo"; href: string; label: string; status: string }
+  | { kind: "none" };
+
+/**
+ * Priorité fixée par le produit, sans nouvelle règle métier :
+ * reprendre une épreuve, en commencer une, consulter la session annoncée,
+ * effectuer la démarche la plus prioritaire, sinon état calme.
+ * N'invente aucun statut : tout vient des sélecteurs existants.
+ */
+export function selectNextAction(input: {
+  next: NextExam | null;
+  scheduled: ScheduledExam | null;
+  topTodo: { href: string; label: string; status: string } | null;
+}): NextAction {
+  if (input.next) {
+    return { kind: "exam", action: input.next.action, exam: input.next.exam };
+  }
+  if (input.scheduled) return { kind: "scheduled", scheduled: input.scheduled };
+  if (input.topTodo) return { kind: "todo", ...input.topTodo };
+  return { kind: "none" };
+}
+
 export interface ScheduledExam {
   id: string;
   title?: string | null;

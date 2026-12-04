@@ -35,18 +35,18 @@ test.describe("Tableau de bord candidat — responsive et accessibilité", () =>
       expect(widths.body, `body.scrollWidth à ${viewport.width} px`).toBeLessThanOrEqual(widths.viewport);
 
       for (const title of [
-        "Votre parcours",
-        "Votre prochain examen",
+        "Mon code FSA",
+        "Ma prochaine action",
         "À faire",
-        "Résultats récents",
-        "Attestations et documents",
-        "Notifications importantes",
+        "Votre parcours",
+        "Activité récente",
       ]) {
-        await expect(page.getByText(title, { exact: true })).toBeVisible();
+        await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
       }
 
-      // Les cinq étapes restent présentes et numérotées, y compris l'étape 2
-      // « Code FSA », même sur le plus petit viewport.
+      // Le parcours est résumé : les cinq étapes restent consultables et
+      // numérotées, y compris l'étape 2 « Code FSA », après dépliage du détail.
+      await page.getByText("Voir le détail des 5 étapes", { exact: true }).click();
       for (const label of [
         "Inscription",
         "Code FSA",
@@ -54,7 +54,7 @@ test.describe("Tableau de bord candidat — responsive et accessibilité", () =>
         "Résultat",
         "Attestation",
       ]) {
-        await expect(page.getByText(label, { exact: true })).toBeVisible();
+        await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
       }
     });
   }
