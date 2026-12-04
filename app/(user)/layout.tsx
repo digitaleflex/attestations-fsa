@@ -356,7 +356,7 @@ export default function UserLayout({
           // contenu principal » réellement focusable (le conteneur est un
           // Palier de défilement, pas un élément focusable par défaut).
           tabIndex={-1}
-          className="flex-1 bg-slate-50 px-4 pt-4 pb-24 sm:px-6 lg:p-10 focus:outline-none"
+          className="min-w-0 w-full flex-1 overflow-x-clip bg-slate-50 px-4 pt-4 pb-24 sm:px-6 lg:p-10 focus:outline-none"
         >
           <div className="mx-auto max-w-6xl">
             {children}
