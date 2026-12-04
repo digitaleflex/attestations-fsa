@@ -16,6 +16,7 @@ import {
   refusedAttestation,
   resultPublished,
   resultState,
+  selectNextAction,
   type ExamEntry,
 } from "@/lib/candidate/dashboard";
 
@@ -39,6 +40,44 @@ describe("pickNextExam", () => {
     const list = [e({ id: "m", type: "MOCK" }), e({ id: "o", type: "OFFICIAL" })];
     pickNextExam(list);
     expect(list.map((x) => x.id)).toEqual(["m", "o"]);
+  });
+});
+
+describe("selectNextAction — priorité unique (#493)", () => {
+  const exam = { id: "e1", examName: "Examen", type: "OFFICIAL" } as ExamEntry;
+  const scheduled = { id: "s1", title: "Session", scheduledAt: "2026-12-20T08:00:00Z" } as never;
+  const todo = { href: "/profile", label: "Vérifier", status: "À faire" };
+
+  it("reprend une épreuve commencée avant tout", () => {
+    expect(
+      selectNextAction({ next: { action: "resume", exam }, scheduled, topTodo: todo }),
+    ).toEqual({ kind: "exam", action: "resume", exam });
+  });
+
+  it("commence une épreuve ouverte sans reprise en cours", () => {
+    expect(
+      selectNextAction({ next: { action: "start", exam }, scheduled, topTodo: todo }),
+    ).toEqual({ kind: "exam", action: "start", exam });
+  });
+
+  it("à défaut, propose la session annoncée", () => {
+    expect(selectNextAction({ next: null, scheduled, topTodo: todo })).toEqual({
+      kind: "scheduled",
+      scheduled,
+    });
+  });
+
+  it("sans examen ni session, oriente vers la démarche prioritaire", () => {
+    expect(selectNextAction({ next: null, scheduled: null, topTodo: todo })).toEqual({
+      kind: "todo",
+      ...todo,
+    });
+  });
+
+  it("sans rien à faire, état calme", () => {
+    expect(selectNextAction({ next: null, scheduled: null, topTodo: null })).toEqual({
+      kind: "none",
+    });
   });
 });
 
