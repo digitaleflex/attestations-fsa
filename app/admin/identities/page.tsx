@@ -243,7 +243,7 @@ export default function AdminIdentitiesPage() {
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
       <PageHeader
         title="Vérification d'identité"
-        description="Contrôlez les pièces déposées. Une identité vérifiée est requise pour les épreuves officielles."
+        description="Contrôlez les pièces déposées. Une identité vérifiée est requise pour recevoir les attestations, pas pour passer les épreuves officielles."
         action={
           <Button
             variant="outline"
