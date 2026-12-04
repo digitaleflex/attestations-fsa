@@ -61,4 +61,32 @@ describe("createAuditLog (#134)", () => {
     const call = db.auditLogCreate.mock.calls[0][0];
     expect(call.data.ipAddress).toBeNull();
   });
+
+  it("#474 — en mode strict, une panne d'écriture est propagée (rollback possible)", async () => {
+    db.auditLogCreate.mockRejectedValueOnce(new Error("audit DB down"));
+    await expect(
+      createAuditLog(
+        {
+          userId: "user-1",
+          action: "EXAM_SUBMITTED",
+          resource: "EXAM",
+          resourceId: "exam-1",
+        },
+        undefined,
+        { strict: true },
+      ),
+    ).rejects.toThrow("audit DB down");
+  });
+
+  it("#474 — en mode défaut, la panne reste avalée (appelants historiques)", async () => {
+    db.auditLogCreate.mockRejectedValueOnce(new Error("audit DB down"));
+    await expect(
+      createAuditLog({
+        userId: "user-1",
+        action: "EXAM_SUBMITTED",
+        resource: "EXAM",
+        resourceId: "exam-1",
+      }),
+    ).resolves.toBeUndefined();
+  });
 });

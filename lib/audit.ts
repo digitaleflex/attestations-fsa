@@ -54,6 +54,18 @@ export type AuditAction =
   | "AVATAR_UPDATED"
   | "AVATAR_DELETED";
 
+/** Options d'écriture du journal d'audit. */
+export interface CreateAuditLogOptions {
+  /**
+   * `true` : une panne d'écriture est PROPAGÉE. À utiliser dès que l'audit est
+   * une condition de cohérence d'une transaction (ex. soumission d'examen) :
+   * l'appelant peut ainsi faire rollback au lieu de répondre « succès » alors
+   * que la trace n'existe pas. Défaut `false` pour ne pas casser les appelants
+   * historiques qui journalisent une action secondaire.
+   */
+  strict?: boolean;
+}
+
 /**
  * Enregistre une action administrative dans le journal d'audit
  */
@@ -73,7 +85,7 @@ export async function createAuditLog({
   oldValue?: unknown;
   newValue?: unknown;
   ipAddress?: string | null;
-}, tx?: Prisma.TransactionClient): Promise<void | Prisma.AuditLogGetPayload<object>> {
+}, tx?: Prisma.TransactionClient, options: CreateAuditLogOptions = {}): Promise<void | Prisma.AuditLogGetPayload<object>> {
   try {
     const client = tx || prisma;
     return await client.auditLog.create({
@@ -89,5 +101,7 @@ export async function createAuditLog({
     });
   } catch (error) {
     console.error("[AUDIT_LOG_ERROR]", error);
+    if (options.strict) throw error;
+    return undefined;
   }
 }
