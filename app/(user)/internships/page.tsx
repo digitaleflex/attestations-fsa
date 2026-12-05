@@ -357,21 +357,21 @@ export default function UserInternshipsPage() {
               </li>
             ))}
           </ul>
-          {hasNextPage && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="min-h-11 w-full sm:w-auto"
-              >
-                {isFetchingNextPage
-                  ? "Chargement…"
-                  : `Afficher plus (${applications.length} sur ${stats?.total ?? applications.length})`}
-              </Button>
-            </div>
-          )}
+        )}
+        {applications.length > 0 && hasNextPage && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {isFetchingNextPage
+                ? "Chargement…"
+                : `Afficher plus (${applications.length} sur ${stats?.total ?? applications.length})`}
+            </Button>
+          </div>
         )}
     </div>
   );
