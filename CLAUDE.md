@@ -47,3 +47,7 @@ Local Postgres is expected on port **5433** (see `readme.md`) to avoid clashing 
 - Commit/PR style is conventional commits referencing issue numbers, e.g. `fix(deploy): … (#401)`.
 - `.cursor/rules/codacy.mdc` asks to run Codacy CLI analysis after edits (provider `gh`, org `digitaleflex`, repo `attestations-fsa`) when the Codacy MCP tool is available.
 - Planning/status docs live in `docs/`, `BACKLOG.md`, `PROGRESS.md`, `ISSUES.md`; `CONTRIBUTING.md` still says Next 15 (outdated).
+
+## Candidate UX refactor
+
+For work on `app/(user)/**` or the candidate-facing components, read `docs/design/candidate-mobile-first-ux.md` and the linked issue #485 before making changes. The brief is self-contained and intentionally replaces the need for screenshots. Preserve the existing `Design.md` tokens, `CandidateTabBar`, candidate APIs and exam focus mode; do not duplicate the mobile navigation or alter business rules for visual work.
