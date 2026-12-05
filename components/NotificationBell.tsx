@@ -20,8 +20,9 @@ export default function NotificationBell() {
       if (!res.ok) return { notifications: [], unreadCount: 0 };
       return res.json();
     },
-    refetchInterval: 30000,
-    staleTime: 10000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    staleTime: 10_000,
   });
 
   const markReadMutation = useMutation({

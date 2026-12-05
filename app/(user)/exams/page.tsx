@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Calendar } from "lucide-react";
 import { CandidateErrorState, CandidateLoading } from "@/components/CandidateStates";
@@ -23,6 +23,7 @@ import {
   StatsStrip,
   type StatItem,
 } from "@/components/candidate/exams/ExamParts";
+import { Button } from "@/components/ui/button";
 
 type ScheduledExam = {
   id: string;
@@ -55,14 +56,36 @@ export default function UserExamsPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["user-exams", tab],
-    queryFn: () =>
-      apiFetch<{ exams: CandidateExam[]; stats: CandidateExamStats }>(
-        `/api/user/exams?type=${tab}`,
+    queryFn: ({ pageParam }) =>
+      apiFetch<{ exams: CandidateExam[]; stats: CandidateExamStats; nextCursor: string | null }>(
+        `/api/user/exams?type=${tab}${pageParam ? `&cursor=${encodeURIComponent(pageParam as string)}` : ""}`,
       ),
+    initialPageParam: undefined as unknown as string,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 2 * 60 * 1000,
   });
+
+  // Sessions paginées (curseur) + catalogue de la première page : les stats
+  // restent globales quel que soit le nombre de pages chargées.
+  const submittedExams = (data?.pages ?? []).flatMap((page) =>
+    page.exams.filter((exam) => exam.status !== "AVAILABLE"),
+  );
+  const availableExams = (data?.pages[0]?.exams ?? []).filter(
+    (exam) => exam.status === "AVAILABLE",
+  );
+  const listStats = data?.pages[0]?.stats;
+  const loadedSessions = submittedExams.length;
 
   const { data: scheduledData, isLoading: scheduledLoading } = useQuery({
     queryKey: ["scheduled-exams", "OFFICIAL"],
@@ -75,7 +98,9 @@ export default function UserExamsPage() {
   const scheduledIds = new Set(scheduled.map((exam) => exam.id));
 
   // Les épreuves annoncées sont déjà présentées dans la section dédiée.
-  const filteredExams = (data?.exams ?? []).filter((exam) => {
+  // Le filtre de statut s'applique aux pages chargées ; « Afficher plus »
+  // charge les sessions suivantes côté serveur (#489).
+  const filteredExams = [...submittedExams, ...availableExams].filter((exam) => {
     if (statusFilter !== "all" && exam.status !== statusFilter.toUpperCase()) {
       return false;
     }
@@ -86,15 +111,15 @@ export default function UserExamsPage() {
     exam.status === "AVAILABLE" && !getScheduleView(exam, new Date()).canStart;
 
   const stats: StatItem[] = [
-    { label: "Total", value: data?.stats?.total ?? 0 },
+    { label: "Total", value: listStats?.total ?? 0 },
     {
       label: "Disponibles",
-      value: data?.stats?.available ?? 0,
+      value: listStats?.available ?? 0,
       tone: "brand",
     },
-    { label: "En cours", value: data?.stats?.inProgress ?? 0 },
-    { label: "Terminés", value: data?.stats?.completed ?? 0, tone: "success" },
-    { label: "Réussis", value: data?.stats?.passed ?? 0 },
+    { label: "En cours", value: listStats?.inProgress ?? 0 },
+    { label: "Terminés", value: listStats?.completed ?? 0, tone: "success" },
+    { label: "Réussis", value: listStats?.passed ?? 0 },
     ...(tab === "OFFICIAL"
       ? [{ label: "Programmés", value: scheduled.length, tone: "brand" as const }]
       : []),
@@ -303,6 +328,21 @@ export default function UserExamsPage() {
                 );
               })}
             </ul>
+          )}
+          {hasNextPage && filteredExams.length > 0 && (
+            <div className="mt-3 flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="min-h-11 w-full sm:w-auto"
+              >
+                {isFetchingNextPage
+                  ? "Chargement…"
+                  : `Afficher plus d'épreuves (${loadedSessions} sessions chargées)`}
+              </Button>
+            </div>
           )}
         </section>
 

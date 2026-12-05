@@ -10,6 +10,7 @@ import { privateNoStoreHeaders } from "@/lib/http-cache";
 const QuerySchema = z.object({
   status: z.nativeEnum(AttestationStatus).optional().or(z.literal("all")),
   type: z.nativeEnum(AttestationType).optional().or(z.literal("all")),
+  cursor: z.string().min(1).max(64).optional(),
   limit: z.coerce.number().min(1).max(100).optional(),
 });
 
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
       status: url.searchParams.get("status") || undefined,
       type: url.searchParams.get("type") || undefined,
       limit: url.searchParams.get("limit") || undefined,
+      cursor: url.searchParams.get("cursor") || undefined,
     });
 
     if (!params.success) {
@@ -79,7 +81,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const { status: statusParam, type: typeParam, limit } = params.data;
+    const { status: statusParam, type: typeParam, limit, cursor } = params.data;
     // Page bornée côté serveur (#489) : 100 par défaut comme au maximum.
     // Les statistiques validé/en attente/refusé dépendent du verrouillage
     // calculé par document : la page couvre donc l'ensemble réaliste pour
@@ -132,7 +134,9 @@ export async function GET(request: Request) {
             },
           },
         },
-        orderBy: { issuedAt: "desc" },
+        // Ordre déterministe exigé par la pagination par curseur.
+        orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         take,
       }),
       // #documents — l'identité vérifiée conditionne le déverrouillage de TOUS
@@ -243,7 +247,10 @@ export async function GET(request: Request) {
       {
         attestations: enhancedAttestations,
         stats,
-        nextCursor: null,
+        nextCursor:
+          attestations.length === take
+            ? attestations[attestations.length - 1].id
+            : null,
       },
       { headers: privateNoStoreHeaders() },
     );

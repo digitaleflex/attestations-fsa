@@ -40,17 +40,34 @@ export async function GET(request: Request) {
     const userId = userSession.id;
 
     // Page bornée côté serveur (#489) : 25 par défaut, 100 au maximum.
+    // Le filtre de statut est appliqué côté serveur pour rester exact avec
+    // la pagination ; les compteurs restent globaux quel que soit le filtre.
     const searchParams = new URL(request.url).searchParams;
-    const limit = Math.min(
-      Math.max(Number.parseInt(searchParams.get("limit") ?? "", 10) || CANDIDATE_PAGE_SIZE, 1),
-      100,
-    );
-    const cursor = searchParams.get("cursor") || null;
+    const parsed = z
+      .object({
+        limit: z.coerce.number().min(1).max(100).optional(),
+        cursor: z.string().min(1).max(64).optional(),
+        status: z.enum(["PENDING", "REVIEWING", "ACCEPTED", "REJECTED"]).optional(),
+      })
+      .safeParse({
+        limit: searchParams.get("limit") || undefined,
+        cursor: searchParams.get("cursor") || undefined,
+        status: searchParams.get("status") || undefined,
+      });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Paramètres invalides" },
+        { status: 400, headers: privateNoStoreHeaders() },
+      );
+    }
+    const limit = parsed.data.limit ?? CANDIDATE_PAGE_SIZE;
+    const cursor = parsed.data.cursor ?? null;
+    const statusFilter = parsed.data.status ?? null;
 
     // Liste paginée avec sélection explicite + compteurs globaux exacts en
     // base, indépendants de la page affichée.
     const applications = await prisma.internshipRequest.findMany({
-      where: { userId: userId },
+      where: { userId: userId, ...(statusFilter ? { status: statusFilter } : {}) },
       select: {
         id: true,
         position: true,

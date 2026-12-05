@@ -9,7 +9,7 @@ import {
   CandidateErrorState,
   CandidateLoading,
 } from "@/components/CandidateStates";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,18 +49,37 @@ export default function UserInternshipsPage() {
     cvUrl: ""
   });
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["user-internships"],
-    queryFn: async () => {
-      const res = await fetch("/api/user/internships");
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    // Le filtre fait partie de la clé : changer de statut recharge la
+    // première page côté serveur (#489), au lieu de filtrer une page locale.
+    queryKey: ["user-internships", statusFilter],
+    queryFn: async ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (pageParam) params.set("cursor", pageParam as string);
+      const res = await fetch(`/api/user/internships?${params.toString()}`);
       if (!res.ok) {
         if (res.status === 401) router.push("/auth");
         throw new Error("Non autorisé");
       }
       return res.json();
     },
+    initialPageParam: undefined as unknown as string,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 2 * 60 * 1000,
   });
+
+  const applications: any[] = (data?.pages ?? []).flatMap((page) => page.applications ?? []);
+  const stats = data?.pages[0]?.stats;
 
   const submitMutation = useMutation({
     mutationFn: async (newApp: any) => {
@@ -90,11 +109,6 @@ export default function UserInternshipsPage() {
     e.preventDefault();
     submitMutation.mutate(formData);
   };
-
-  const filteredApplications = data?.applications?.filter((app: any) => {
-    if (statusFilter === "all") return true;
-    return app.status === statusFilter;
-  });
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -163,23 +177,23 @@ export default function UserInternshipsPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Total</p>
-            <p className="text-2xl font-bold text-app-ink">{data?.stats?.total || 0}</p>
+            <p className="text-2xl font-bold text-app-ink">{stats?.total || 0}</p>
           </Card>
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">En attente</p>
-            <p className="text-2xl font-bold text-app-warning">{data?.stats?.pending || 0}</p>
+            <p className="text-2xl font-bold text-app-warning">{stats?.pending || 0}</p>
           </Card>
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">En revue</p>
-            <p className="text-2xl font-bold text-brand">{data?.stats?.inReview || 0}</p>
+            <p className="text-2xl font-bold text-brand">{stats?.inReview || 0}</p>
           </Card>
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Acceptés</p>
-            <p className="text-2xl font-bold text-app-success">{data?.stats?.accepted || 0}</p>
+            <p className="text-2xl font-bold text-app-success">{stats?.accepted || 0}</p>
           </Card>
           <Card className="p-4 bg-app-surface shadow-none border border-app-line">
             <p className="text-sm text-app-muted">Refusés</p>
-            <p className="text-2xl font-bold text-app-error">{data?.stats?.rejected || 0}</p>
+            <p className="text-2xl font-bold text-app-error">{stats?.rejected || 0}</p>
           </Card>
         </div>
 
@@ -292,7 +306,7 @@ export default function UserInternshipsPage() {
           </div>
         </Card>
 
-        {!filteredApplications || filteredApplications.length === 0 ? (
+        {applications.length === 0 ? (
           statusFilter === "all" ? (
             <CandidateEmptyState
               icon={
@@ -320,7 +334,7 @@ export default function UserInternshipsPage() {
           )
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:gap-4">
-            {filteredApplications.map((app: any) => (
+            {applications.map((app: any) => (
               <li key={app.id}>
               <Card className="p-4 bg-app-surface shadow-none border border-app-line rounded-xl sm:p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -343,6 +357,21 @@ export default function UserInternshipsPage() {
               </li>
             ))}
           </ul>
+        )}
+        {applications.length > 0 && hasNextPage && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {isFetchingNextPage
+                ? "Chargement…"
+                : `Afficher plus (${applications.length} sur ${stats?.total ?? applications.length})`}
+            </Button>
+          </div>
         )}
     </div>
   );

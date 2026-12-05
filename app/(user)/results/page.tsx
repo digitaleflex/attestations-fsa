@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Trophy, Clock, ArrowRight } from "lucide-react";
@@ -57,6 +57,7 @@ interface ResultsResponse {
     averageScore: number;
     bestScore: number;
   };
+  nextCursor: string | null;
 }
 
 const STATUS_TONE: Record<StatusTone, string> = {
@@ -90,24 +91,35 @@ function formatDate(value: string | null): string {
 export default function UserResultsPage() {
   const router = useRouter();
 
-  const { data, isLoading, isError, isFetching, refetch } =
-    useQuery<ResultsResponse>({
-      queryKey: ["user-results"],
-      queryFn: async () => {
-        const res = await fetch("/api/user/results");
-        if (res.status === 401) {
-          router.push("/auth");
-          throw new Error("Non autorisé");
-        }
-        if (!res.ok) {
-          throw new Error("Erreur lors du chargement des résultats");
-        }
-        return res.json();
-      },
-    });
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<ResultsResponse>({
+    queryKey: ["user-results"],
+    queryFn: async ({ pageParam }) => {
+      const params = pageParam ? `?cursor=${encodeURIComponent(pageParam as string)}` : "";
+      const res = await fetch(`/api/user/results${params}`);
+      if (res.status === 401) {
+        router.push("/auth");
+        throw new Error("Non autorisé");
+      }
+      if (!res.ok) {
+        throw new Error("Erreur lors du chargement des résultats");
+      }
+      return res.json();
+    },
+    initialPageParam: undefined as unknown as string,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
 
-  const results = data?.results ?? [];
-  const stats = data?.stats;
+  const results = (data?.pages ?? []).flatMap((page) => page.results ?? []);
+  const stats = data?.pages[0]?.stats;
 
   const stripItems = [
     { label: "Épreuves passées", value: stats?.totalExams ?? 0, tone: "brand" as const },
@@ -327,6 +339,21 @@ export default function UserResultsPage() {
                 );
               })}
               </ul>
+              {hasNextPage && (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void fetchNextPage()}
+                    disabled={isFetchingNextPage}
+                    className="min-h-11 w-full sm:w-auto"
+                  >
+                    {isFetchingNextPage
+                      ? "Chargement…"
+                      : `Afficher plus (${results.length} sur ${stats?.totalExams ?? results.length})`}
+                  </Button>
+                </div>
+              )}
             </section>
           )}
         </>
