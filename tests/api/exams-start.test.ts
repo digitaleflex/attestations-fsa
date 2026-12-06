@@ -177,6 +177,51 @@ describe("POST /api/exams/[id]/start", () => {
     expect(db.sessionUpsert).not.toHaveBeenCalled();
   });
 
+  it("lit le temps restant depuis expiresAt, pas depuis startedAt + duration", async () => {
+    // Session prolongée par un admin : startedAt ancien, duration courte,
+    // mais expiresAt repoussé → le candidat récupère le temps prolongé.
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      status: "IN_PROGRESS",
+      startedAt: new Date(Date.now() - 7200_000),
+      expiresAt: new Date(Date.now() + 600_000),
+    } as never);
+    const res = await callStart();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.duration).toBeGreaterThan(590);
+    expect(body.duration).toBeLessThanOrEqual(600);
+  });
+
+  it("retombe sur startedAt + duration pour une session historique sans expiresAt", async () => {
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      status: "IN_PROGRESS",
+      startedAt: new Date(Date.now() - 60_000),
+      expiresAt: null,
+    } as never);
+    const res = await callStart();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.duration).toBeGreaterThan(3500);
+    expect(body.duration).toBeLessThanOrEqual(3600);
+  });
+
+  it("signale le rappel pièce d'identité pour un OFFICIAL non vérifié", async () => {
+    db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null, identityStatus: "PENDING" } as never);
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      status: "IN_PROGRESS",
+      startedAt: new Date(Date.now() - 60_000),
+      expiresAt: new Date(Date.now() + 3540_000),
+    } as never);
+    const res = await callStart();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.identityReminder).toBe(true);
+    expect(typeof body.identityMessage).toBe("string");
+  });
+
   it("rejette une session déjà soumise (COMPLETED)", async () => {
     db.sessionFindFirst.mockResolvedValue({
       id: "session-1",

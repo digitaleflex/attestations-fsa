@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   session: vi.fn(),
   attestation: vi.fn(),
   user: vi.fn(),
+  overdue: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -61,11 +62,18 @@ describe("GET /api/admin/pending-counts", () => {
       submissions: 4,
       attestations: 7,
       identities: 6,
+      sessionsOverdue: 4,
     });
     expect(db.correction).toHaveBeenCalledWith({ where: { status: "PENDING" } });
     expect(db.reclamation).toHaveBeenCalledWith({ where: { type: "RECLAMATION", status: "PENDING" } });
     expect(db.contact).toHaveBeenCalledWith({ where: { status: "UNREAD" } });
     expect(db.session).toHaveBeenCalledWith({ where: { status: "PENDING_REVIEW" } });
+    expect(db.session).toHaveBeenCalledWith({
+      where: {
+        status: { in: ["IN_PROGRESS", "PENDING"] },
+        expiresAt: { lt: expect.any(Date) },
+      },
+    });
     expect(db.attestation).toHaveBeenCalledWith({ where: { status: "PENDING", deletedAt: null } });
     expect(db.user).toHaveBeenCalledWith({ where: { identityStatus: "PENDING" } });
   });

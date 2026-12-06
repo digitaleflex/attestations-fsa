@@ -76,7 +76,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/exams", label: "Examens", icon: ClipboardCheck },
       { href: "/admin/corrections", label: "Corrections", icon: FileCheck, pendingKey: "corrections" },
       { href: "/admin/submissions", label: "Soumissions", icon: Inbox, pendingKey: "submissions" },
-      { href: "/admin/sessions", label: "Sessions actives", icon: Activity },
+      { href: "/admin/sessions", label: "Sessions actives", icon: Activity, pendingKey: "sessionsOverdue" },
       { href: "/admin/internships", label: "Stages", icon: Briefcase, pendingKey: "internships" },
     ],
   },

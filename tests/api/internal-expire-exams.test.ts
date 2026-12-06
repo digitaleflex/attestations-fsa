@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   examSessionUpdateMany: vi.fn(),
   userFindFirst: vi.fn(),
   auditLogCreate: vi.fn(),
+  notificationCreate: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     user: { findFirst: db.userFindFirst },
     auditLog: { create: db.auditLogCreate },
+    notification: { create: db.notificationCreate },
   },
 }));
 
@@ -226,6 +228,30 @@ describe("POST /api/internal/exams/expire — expiration", () => {
     expect(serialized).not.toContain("description");
     expect(serialized).not.toContain("passingScore");
     expect(serialized).not.toContain("part1");
+  });
+
+  it("notifie le candidat à l'expiration (in-app, sans bloquer la bascule)", async () => {
+    db.examSessionFindMany.mockResolvedValue([
+      {
+        id: "s1",
+        status: "IN_PROGRESS",
+        expiresAt: new Date("2026-10-07T11:00:00Z"),
+        userId: "user-1",
+        candidate: { name: "Candidat", email: "candidat@example.com" },
+        exam: { title: "Épreuve X", name: "Épreuve X" },
+      },
+    ] as never);
+    db.examSessionUpdateMany.mockResolvedValue({ count: 1 });
+    db.notificationCreate.mockResolvedValue({ id: "notif-1" });
+
+    const res = await callPost();
+    expect(res.status).toBe(200);
+    expect((await res.json()).expired).toBe(1);
+    expect(db.notificationCreate).toHaveBeenCalledTimes(1);
+    const data = db.notificationCreate.mock.calls[0][0].data;
+    expect(data.userId).toBe("user-1");
+    expect(data.type).toBe("GENERAL");
+    expect(data.link).toBe("/exams");
   });
 
   it("500 si la base est injoignable, sans mutation partielle", async () => {

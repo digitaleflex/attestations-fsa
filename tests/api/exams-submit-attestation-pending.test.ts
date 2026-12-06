@@ -4,7 +4,8 @@
  * Une soumission acceptée reste 201 : l'attestation non émise est signalée par
  * `attestationPending`, sans exposer le message technique brut. Les refus
  * intentionnels (identité non vérifiée, attestation récupérée/révoquée) ne
- * déclenchent ni notification candidat ni remontée admin.
+ * déclenchent ni notification « en attente » ni remontée admin — seul
+ * l'accusé de réception systématique (« Copie bien reçue ») est envoyé.
  */
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
@@ -206,7 +207,11 @@ describe("POST /submit — échec technique d'émission (vague 2 — 2.5)", () =
 
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBe(true);
-    expect(deps.createNotification).toHaveBeenCalledTimes(1);
+    // Notification « en attente » (émission) + accusé de réception systématique.
+    expect(deps.createNotification).toHaveBeenCalledTimes(2);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Copie bien reçue ✅", link: "/results" }),
+    );
     expect(deps.notifyAllAdmins).toHaveBeenCalledTimes(1);
     expect(deps.notifyAllAdmins).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -246,7 +251,11 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
 
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBeUndefined();
-    expect(deps.createNotification).not.toHaveBeenCalled();
+    // Seul l'accusé de réception : pas de notification « en attente », pas de remontée.
+    expect(deps.createNotification).toHaveBeenCalledTimes(1);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Copie bien reçue ✅", link: "/results" }),
+    );
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
   });
 
@@ -263,7 +272,10 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBeUndefined();
     expect(body.attestationState).toBe("WAITING_IDENTITY");
-    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.createNotification).toHaveBeenCalledTimes(1);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Copie bien reçue ✅", link: "/results" }),
+    );
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
     expect(deps.createAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -289,7 +301,10 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
 
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBeUndefined();
-    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.createNotification).toHaveBeenCalledTimes(1);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Copie bien reçue ✅", link: "/results" }),
+    );
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
   });
 
@@ -300,7 +315,10 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
     expect(res.status).toBe(201);
     expect(body.attestationPending).toBeUndefined();
     expect(body.attestationState).toBe("ISSUED");
-    expect(deps.createNotification).not.toHaveBeenCalled();
+    expect(deps.createNotification).toHaveBeenCalledTimes(1);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Copie bien reçue ✅", link: "/results" }),
+    );
     expect(deps.notifyAllAdmins).not.toHaveBeenCalled();
     expect(deps.createAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -312,5 +330,21 @@ describe("POST /submit — refus intentionnel : aucune notification (vague 2 —
         }),
       }),
     );
+  });
+
+  it("accusé de réception avec rappel pièce d'identité si non vérifiée", async () => {
+    db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
+
+    const res = await callSubmit();
+    const body = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(deps.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Copie bien reçue ✅",
+        message: expect.stringContaining("pièce d'identité"),
+      }),
+    );
+    expect(body.attestationPending).toBeUndefined();
   });
 });

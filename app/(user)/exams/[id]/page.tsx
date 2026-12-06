@@ -73,6 +73,8 @@ type SaveState = "idle" | "pending" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
   id: string;
   duration: number;
+  identityReminder?: boolean;
+  identityMessage?: string;
 }
 interface DraftResponse {
   draft: ExamDraft | null;
@@ -194,6 +196,21 @@ export default function ExamSessionPage() {
   );
 
   useEffect(() => {
+    // Alerte à 10 minutes : le candidat encore incomplet risque un refus
+    // d'auto-soumission (422 INCOMPLETE_REQUIRED). Calculé sur les réfs
+    // (jamais une version périmée du state) au passage exact du seuil.
+    if (!showInstructions && timeRemaining === 600) {
+      const missing = findMissingRequired(
+        parts as unknown as CompletenessPart[],
+        answersRef.current,
+      );
+      setAnnouncement(
+        missing.length > 0
+          ? `Il reste 10 minutes. Attention : ${missing.length} question(s) obligatoire(s) sans réponse — la soumission serait refusée.`
+          : "Il reste 10 minutes. Toutes les questions obligatoires sont renseignées.",
+      );
+      return;
+    }
     const threshold = [300, 60].find((value) => timeRemaining === value);
     if (threshold) {
       setAnnouncement(
@@ -203,7 +220,7 @@ export default function ExamSessionPage() {
     if (timeRemaining === 0) {
       setAnnouncement("Le temps est écoulé. Votre examen va être soumis.");
     }
-  }, [timeRemaining]);
+  }, [showInstructions, timeRemaining, parts]);
 
   const startMutation = useMutation<ExamSessionResponse, Error, void>({
     mutationFn: () =>
@@ -211,6 +228,12 @@ export default function ExamSessionPage() {
     onSuccess: (data) => {
       setTimeRemaining(data.duration || 3600);
       startTimer();
+      if (data.identityReminder) {
+        toast.info(
+          data.identityMessage ||
+            "Pensez à soumettre votre pièce d'identité : elle sera exigée pour votre attestation.",
+        );
+      }
     },
     onError: (error) => {
       toast.error(error.message || "Impossible de démarrer l'examen");
@@ -241,10 +264,19 @@ export default function ExamSessionPage() {
     onError: (error) => {
       // Le dialogue reste ouvert : le candidat peut réessayer sans perdre
       // ni ses réponses ni le résumé.
-      const detail =
-        error.message && error.message.includes("obligatoire")
+      const expired = /temps écoulé|délai.*dépassé|durée.*dépassée/i.test(
+        error.message || "",
+      );
+      const detail = expired
+        ? "Temps écoulé : la durée de l'examen est dépassée. Votre session va être clôturée automatiquement."
+        : error.message && error.message.includes("obligatoire")
           ? error.message
           : "Erreur lors de la soumission. Vos réponses sont conservées.";
+      if (expired) {
+        setAnnouncement(
+          "Temps écoulé. La soumission automatique a échoué car le délai est dépassé. Votre session va être clôturée.",
+        );
+      }
       toast.error(detail);
       setIsSubmitting(false);
       setShowSubmitDialog(true);

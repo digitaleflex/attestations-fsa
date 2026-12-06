@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
+import { createNotification } from "@/lib/notifications";
+import { emailService } from "@/lib/email";
+import { isEmailConfigured } from "@/lib/email-health";
 import { SUBMIT_GRACE_MS } from "@/lib/exams/time";
 
 /**
@@ -104,7 +107,14 @@ export async function expireDueSessions(
   const cutoff = new Date(now.getTime() - SUBMIT_GRACE_MS);
   const due = await prisma.examSession.findMany({
     where: { status: "IN_PROGRESS", expiresAt: { lt: cutoff } },
-    select: { id: true, status: true, expiresAt: true },
+    select: {
+      id: true,
+      status: true,
+      expiresAt: true,
+      userId: true,
+      candidate: { select: { name: true, email: true } },
+      exam: { select: { title: true, name: true } },
+    },
   });
 
   if (due.length === 0) {
@@ -145,6 +155,36 @@ export async function expireDueSessions(
       `[EXAM CRON] ${count} session(s) expirée(s) sans journal d'audit (aucun compte admin / CRON_AUDIT_USER_ID)`,
     );
   }
+
+  // Notification candidat : une session expirée sans soumission ne doit pas
+  // rester silencieuse. Chaque envoi est indépendant et non fatal : un échec
+  // ne remet pas en cause la bascule déjà committée.
+  await Promise.all(
+    due.map(async (s) => {
+      try {
+        const examTitle =
+          s.exam?.title || s.exam?.name || "votre examen";
+        await createNotification({
+          userId: s.userId,
+          type: "GENERAL",
+          title: "Examen terminé automatiquement ⏱️",
+          message: `Votre examen (« ${examTitle} ») a été terminé automatiquement : le délai imparti est dépassé sans soumission de votre part. Votre session est clôturée. Contactez l'administration si besoin.`,
+          link: "/exams",
+          metadata: { sessionId: s.id, status: "EXPIRED" },
+        });
+        if (isEmailConfigured() && s.candidate?.email) {
+          await emailService.sendGeneralNotification(
+            s.candidate.email,
+            s.candidate.name || "",
+            "Examen terminé automatiquement",
+            `Votre examen (« ${examTitle} ») a été terminé automatiquement : le délai imparti est dépassé sans soumission de votre part. Votre session est clôturée. Contactez l'administration si besoin.`,
+          );
+        }
+      } catch (error) {
+        console.error("[EXAM CRON] notification d'expiration impossible:", s.id, error);
+      }
+    }),
+  );
 
   console.log(`[EXAM CRON] ${count} session(s) IN_PROGRESS -> EXPIRED`);
   return { expired: count, ids: due.map((s) => s.id), now: now.toISOString() };

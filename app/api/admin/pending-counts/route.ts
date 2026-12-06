@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminUser } from "@/lib/auth";
+import { SUBMIT_GRACE_MS } from "@/lib/exams/time";
 
 /**
  * Éléments « à traiter » par file de travail, pour les badges de la sidebar
@@ -17,6 +18,9 @@ export type PendingCounts = {
   submissions: number | null;
   attestations: number | null;
   identities: number | null;
+  /** Sessions encore ouvertes alors que leur échéance (+ grâce) est passée :
+   * le cron d'expiration aurait dû les basculer. */
+  sessionsOverdue: number | null;
 };
 
 async function safeCount(
@@ -37,7 +41,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 
-  const [corrections, reclamations, contacts, internships, submissions, attestations, identities] =
+  const [corrections, reclamations, contacts, internships, submissions, attestations, identities, sessionsOverdue] =
     await Promise.all([
       safeCount("corrections", () =>
         prisma.correctionRequest.count({ where: { status: "PENDING" } }),
@@ -60,6 +64,16 @@ export async function GET(request: Request) {
       safeCount("identities", () =>
         prisma.user.count({ where: { identityStatus: "PENDING" } }),
       ),
+      // Sessions en retard : encore IN_PROGRESS/PENDING alors que
+      // expiresAt + grâce est dépassé. Zéro attendu en régime normal.
+      safeCount("sessionsOverdue", () =>
+        prisma.examSession.count({
+          where: {
+            status: { in: ["IN_PROGRESS", "PENDING"] },
+            expiresAt: { lt: new Date(Date.now() - SUBMIT_GRACE_MS) },
+          },
+        }),
+      ),
     ]);
 
   const body: PendingCounts = {
@@ -70,6 +84,7 @@ export async function GET(request: Request) {
     submissions,
     attestations,
     identities,
+    sessionsOverdue,
   };
   return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
 }

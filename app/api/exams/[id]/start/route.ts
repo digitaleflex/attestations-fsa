@@ -83,7 +83,7 @@ export async function POST(
     // 1.5 Vérifier si l'utilisateur est restreint à un examen spécifique
     const userRecord = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { examId: true },
+      select: { examId: true, identityStatus: true },
     });
 
     if (!adminUser && userRecord?.examId && userRecord.examId !== examId) {
@@ -137,19 +137,40 @@ export async function POST(
         );
       }
 
-      // Calculer le temps restant
+      // Temps restant LU DEPUIS `expiresAt` (#318), l'unique source de vérité
+      // partagée avec /submit et le cron. `startedAt + duration` n'est qu'un
+      // repli pour les sessions historiques sans `expiresAt` : une `duration`
+      // modifiée après /start ou une prolongation admin ne doivent pas être
+      // ignorées ici.
       const now = new Date();
-      const startedAt = new Date(existingSession.startedAt);
-      const elapsedSeconds = Math.floor(
-        (now.getTime() - startedAt.getTime()) / 1000,
+      const storedDeadlineMs = existingSession.expiresAt?.getTime() ?? null;
+      const fallbackDeadlineMs =
+        new Date(existingSession.startedAt).getTime() + exam.duration * 1000;
+      const deadlineMs = storedDeadlineMs ?? fallbackDeadlineMs;
+      const remainingSeconds = Math.max(
+        0,
+        Math.ceil((deadlineMs - now.getTime()) / 1000),
       );
-      const remainingSeconds = Math.max(0, exam.duration - elapsedSeconds);
+
+      // Rappel pièce d'identité : elle n'est pas exigée pour composer
+      // (éligibilité), mais elle bloque l'attestation après correction.
+      const identityReminder =
+        exam.type === "OFFICIAL" &&
+        userRecord?.identityStatus !== "VERIFIED";
 
       return NextResponse.json({
         message: "Session existante reprise",
         sessionId: existingSession.id,
         duration: remainingSeconds,
         status: existingSession.status,
+        expiresAt: existingSession.expiresAt ?? null,
+        ...(identityReminder
+          ? {
+              identityReminder: true,
+              identityMessage:
+                "Votre pièce d'identité n'est pas vérifiée : elle sera exigée pour recevoir votre attestation. Pensez à la soumettre depuis votre profil.",
+            }
+          : {}),
       });
     }
 
@@ -191,6 +212,7 @@ export async function POST(
         sessionId: session.id,
         duration: exam.duration,
         status: "IN_PROGRESS",
+        expiresAt,
       },
       { status: 201 },
     );

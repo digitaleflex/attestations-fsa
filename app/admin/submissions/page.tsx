@@ -26,6 +26,7 @@ import {
   Search,
   Eye,
   AlertCircle,
+  Megaphone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
@@ -101,6 +102,7 @@ export default function AdminSubmissionsPage() {
   const [examFilter, setExamFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [publishing, setPublishing] = useState(false);
 
   const fetchSubmissions = React.useCallback(async () => {
     setLoading(true);
@@ -124,6 +126,27 @@ export default function AdminSubmissionsPage() {
   useEffect(() => {
     fetchSubmissions();
   }, [fetchSubmissions]);
+
+  // Publication groupée de la délibération pour l'examen filtré : toutes les
+  // copies corrigées non publiées, avec notifications candidats. Le filtre
+  // examen est exigé pour éviter une publication de masse involontaire.
+  const publishBatch = React.useCallback(async () => {
+    if (examFilter === "ALL" || publishing) return;
+    setPublishing(true);
+    try {
+      const data = await apiFetch<{ published?: number; message?: string }>(
+        `/api/admin/exams/${examFilter}/publish-results`,
+        { method: "POST" },
+        false,
+      );
+      toast.success(data.message || `${data.published ?? 0} copie(s) publiée(s).`);
+      await fetchSubmissions();
+    } catch {
+      toast.error("Échec de la publication groupée.");
+    } finally {
+      setPublishing(false);
+    }
+  }, [examFilter, publishing, fetchSubmissions]);
 
   useEffect(() => {
     const fetchExams = async () => {
@@ -151,22 +174,55 @@ export default function AdminSubmissionsPage() {
     });
   }, [submissions, examFilter, statusFilter, search]);
 
+  // Rappel correcteur : copies en attente de correction depuis plus de 24h.
+  const overdueCount = useMemo(() => {
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    return submissions.filter(
+      (sub) =>
+        sub.pendingReview &&
+        sub.submittedAt &&
+        Date.parse(sub.submittedAt) < dayAgo,
+    ).length;
+  }, [submissions]);
+
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="Copies à corriger"
         description="Consultez les soumissions et procédez à la correction manuelle."
         action={
-          <Button
-            onClick={fetchSubmissions}
-            variant="outline"
-            className="h-11 rounded-xl font-bold"
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-            Actualiser
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {examFilter !== "ALL" && (
+              <Button
+                onClick={publishBatch}
+                disabled={publishing}
+                className="h-11 rounded-xl font-bold"
+              >
+                <Megaphone className={`w-4 h-4 mr-2 ${publishing ? "animate-pulse" : ""}`} />
+                {publishing ? "Publication…" : "Publier la délibération"}
+              </Button>
+            )}
+            <Button
+              onClick={fetchSubmissions}
+              variant="outline"
+              className="h-11 rounded-xl font-bold"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+              Actualiser
+            </Button>
+          </div>
         }
       />
+
+      {overdueCount > 0 && !loading && !error && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+          {overdueCount} copie(s) en attente de correction depuis plus de 24h — pensez à les corriger avant de publier la délibération.
+        </div>
+      )}
 
       {/* Filtres */}
       <Card className="p-4 border-slate-100 dark:border-slate-800 shadow-sm">

@@ -39,6 +39,9 @@ import {
 } from '@/lib/exams/eligibility';
 import { hasOpened, lockedPayload, SUBMIT_GRACE_MS } from '@/lib/exams/time';
 import { handleApiError } from '@/lib/error-handler';
+import { createNotification } from '@/lib/notifications';
+import { emailService } from '@/lib/email';
+import { isEmailConfigured } from '@/lib/email-health';
 
 const MAX_ANSWERS_BYTES = 1_000_000;
 const MAX_ANSWER_ENTRIES = 1_000;
@@ -405,6 +408,8 @@ export async function POST(
         status: true,
         scheduledAt: true,
         opensOn: true,
+        title: true,
+        name: true,
       },
     });
     if (!exam) {
@@ -688,6 +693,41 @@ export async function POST(
     // résiduel reste inerte car la route /draft refuse les sessions soumises.
     // L'audit EXAM_SUBMITTED est écrit DANS la transaction (cf. ci-dessus).
     await deleteDraftAfterCommit(examId, user.id);
+
+    // Accusé de réception : une copie soumise ne doit pas rester silencieuse
+    // jusqu'à la correction. NON FATAL : un échec ne remet pas en cause la
+    // soumission déjà committée.
+    try {
+      const examTitle = exam.title || exam.name || "votre examen";
+      const owner = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { email: true, name: true, identityStatus: true },
+      });
+      const needsIdentity =
+        exam.type === "OFFICIAL" && owner?.identityStatus !== "VERIFIED";
+      const ackMessage =
+        `Votre copie « ${examTitle} » a bien été reçue et est en cours de correction.` +
+        (needsIdentity
+          ? " Pensez à soumettre votre pièce d'identité depuis votre profil : elle sera exigée pour recevoir votre attestation."
+          : "");
+      await createNotification({
+        userId: user.id,
+        type: "GENERAL",
+        title: "Copie bien reçue ✅",
+        message: ackMessage,
+        link: "/results",
+      });
+      if (isEmailConfigured() && owner?.email) {
+        await emailService.sendGeneralNotification(
+          owner.email,
+          owner.name || "",
+          "Copie bien reçue",
+          ackMessage,
+        );
+      }
+    } catch (error: unknown) {
+      console.error("[SUBMISSION_ACK_ERROR]", error);
+    }
 
     const readBackSession = await prisma.examSession.findFirst({
       where: { id: existingSession.id },
