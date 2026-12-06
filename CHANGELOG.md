@@ -1,5 +1,37 @@
 # Changelog
 
+## [3.3.0] — 2026-12-06 — Fin d'épreuve fiable et notifications automatiques
+
+Gate CI vert (tsc, eslint, 2470 tests unitaires, garde migrations),
+déployé et vérifié en production (health 200, migration `expiresAt` appliquée,
+crons `exam-cron` / `exam-expire-cron` relancés).
+
+### Expiration et temps restant
+- `POST /api/exams/[id]/start` lit le temps restant depuis `expiresAt`
+  (repli historique `startedAt + duration`) : les prolongations admin sont
+  enfin effectives côté candidat ; `expiresAt` exposé dans la réponse.
+- Le cron `POST /api/internal/exams/expire` notifie le candidat à la bascule
+  (`GENERAL` in-app + mail si configuré), sans bloquer l'expiration.
+- `pending-counts` ajoute `sessionsOverdue` (ouvertes après `expiresAt` +
+  grâce) avec badge sur « Sessions actives » ; la liste admin les affiche
+  déjà comme « Expirées ».
+- Migration `20261206_backfill_expires_at` : `expiresAt` recalculé pour les
+  sessions ouvertes historiques (durée > 0) ; seules les `GRADED` gardent
+  `NULL` (voulu).
+
+### Notifications automatiques (fini le manuel)
+- Accusé de réception systématique à chaque soumission (« Copie bien reçue »,
+  in-app + mail), avec rappel pièce d'identité si non vérifiée (`OFFICIAL`).
+- Rappel pièce d'identité dès la reprise d'épreuve (`identityReminder`).
+- Alerte candidat à 10 minutes sur obligatoires manquantes ; échec
+  d'auto-soumission explicite (délai dépassé vs incomplet).
+
+### Correction et délibération
+- `POST /api/admin/exams/[id]/publish-results` : publication groupée par
+  examen (audit, notifs, mails, rattrapage attestations), idempotente.
+- Bouton « Publier la délibération » sur la page Copies (filtre examen
+  exigé) + bandeau copies en attente depuis plus de 24h.
+
 ## [3.2.0] — 2026-12-05 — Espace candidat mobile-first, code FSA et lectures serveur bornées
 
 Ferme #485, #489, #492, #493 (et #487, supersédée par #494). Gate CI vert
