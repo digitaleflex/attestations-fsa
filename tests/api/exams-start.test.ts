@@ -207,6 +207,22 @@ describe("POST /api/exams/[id]/start", () => {
     expect(body.duration).toBeLessThanOrEqual(3600);
   });
 
+  it("accorde la durée pleine à une session PENDING sans expiresAt", async () => {
+    // Session legacy jamais démarrée : startedAt ancien, mais aucun temps
+    // consommé → on ne doit pas renvoyer 0 (auto-soumission immédiate).
+    db.sessionFindFirst.mockResolvedValue({
+      id: "session-1",
+      status: "PENDING",
+      startedAt: new Date(Date.now() - 7200_000),
+      expiresAt: null,
+    } as never);
+    const res = await callStart();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.duration).toBeGreaterThan(3500);
+    expect(body.duration).toBeLessThanOrEqual(3600);
+  });
+
   it("signale le rappel pièce d'identité pour un OFFICIAL non vérifié", async () => {
     db.userFindUnique.mockResolvedValue({ id: "user-1", examId: null, identityStatus: "PENDING" } as never);
     db.sessionFindFirst.mockResolvedValue({

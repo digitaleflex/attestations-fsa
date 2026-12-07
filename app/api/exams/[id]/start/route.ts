@@ -141,11 +141,15 @@ export async function POST(
       // partagée avec /submit et le cron. `startedAt + duration` n'est qu'un
       // repli pour les sessions historiques sans `expiresAt` : une `duration`
       // modifiée après /start ou une prolongation admin ne doivent pas être
-      // ignorées ici.
+      // ignorées ici. Une session `PENDING` (jamais démarrée, donc sans temps
+      // consommé) sans `expiresAt` repart sur la durée pleine plutôt que 0,
+      // qui déclencherait une auto-soumission immédiate à la reprise.
       const now = new Date();
       const storedDeadlineMs = existingSession.expiresAt?.getTime() ?? null;
       const fallbackDeadlineMs =
-        new Date(existingSession.startedAt).getTime() + exam.duration * 1000;
+        existingSession.status === "PENDING" && storedDeadlineMs == null
+          ? now.getTime() + exam.duration * 1000
+          : new Date(existingSession.startedAt).getTime() + exam.duration * 1000;
       const deadlineMs = storedDeadlineMs ?? fallbackDeadlineMs;
       const remainingSeconds = Math.max(
         0,

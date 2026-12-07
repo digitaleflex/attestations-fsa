@@ -64,6 +64,14 @@ export function verifyCronSecret(authorizationHeader: string | null | undefined)
 }
 
 /**
+ * Message de clôture automatique, identique en in-app et par mail.
+ * Factorisé pour éviter toute divergence entre les deux canaux.
+ */
+export function buildExpiryMessage(examTitle: string): string {
+  return `Votre examen (« ${examTitle} ») a été terminé automatiquement : le délai imparti est dépassé sans soumission de votre part. Votre session est clôturée. Contactez l'administration si besoin.`;
+}
+
+/**
  * Résout l'auteur des entrées d'audit : le cron n'a pas de session utilisateur.
  * `CRON_AUDIT_USER_ID` prime ; sinon le premier compte admin. Retourne `null`
  * si aucun compte n'est disponible (les basculements restent effectués, seule la
@@ -136,16 +144,33 @@ export async function expireDueSessions(
     return { expired: 0, ids: [], now: now.toISOString() };
   }
 
+  // Sessions CONFIRMÉES : entre le `findMany` et l'`updateMany`, une
+  // soumission concurrente a pu faire basculer une session candidate (le
+  // `where` conditionnel ne l'a alors pas touchée). Audit et notifications
+  // ne portent que sur les lignes réellement passées à `EXPIRED`, sinon un
+  // candidat venant de soumettre recevrait « session clôturée sans
+  // soumission ».
+  const confirmed = await prisma.examSession.findMany({
+    where: { id: { in: due.map((s) => s.id) }, status: "EXPIRED" },
+    select: {
+      id: true,
+      expiresAt: true,
+      userId: true,
+      candidate: { select: { name: true, email: true } },
+      exam: { select: { title: true, name: true } },
+    },
+  });
+
   const actorId = await resolveAuditActorId();
   if (actorId) {
     await Promise.all(
-      due.map((s) =>
+      confirmed.map((s) =>
         createAuditLog({
           userId: actorId,
           action: "EXAM_SESSION_EXPIRED",
           resource: "EXAM_SESSION",
           resourceId: s.id,
-          oldValue: { status: s.status, expiresAt: s.expiresAt },
+          oldValue: { status: "IN_PROGRESS", expiresAt: s.expiresAt },
           newValue: { status: "EXPIRED", expiredBy: "cron", expiredAt: now.toISOString() },
         }),
       ),
@@ -160,15 +185,15 @@ export async function expireDueSessions(
   // rester silencieuse. Chaque envoi est indépendant et non fatal : un échec
   // ne remet pas en cause la bascule déjà committée.
   await Promise.all(
-    due.map(async (s) => {
+    confirmed.map(async (s) => {
       try {
-        const examTitle =
-          s.exam?.title || s.exam?.name || "votre examen";
+        const examTitle = s.exam?.title || s.exam?.name || "votre examen";
+        const message = buildExpiryMessage(examTitle);
         await createNotification({
           userId: s.userId,
           type: "GENERAL",
           title: "Examen terminé automatiquement ⏱️",
-          message: `Votre examen (« ${examTitle} ») a été terminé automatiquement : le délai imparti est dépassé sans soumission de votre part. Votre session est clôturée. Contactez l'administration si besoin.`,
+          message,
           link: "/exams",
           metadata: { sessionId: s.id, status: "EXPIRED" },
         });
@@ -177,7 +202,7 @@ export async function expireDueSessions(
             s.candidate.email,
             s.candidate.name || "",
             "Examen terminé automatiquement",
-            `Votre examen (« ${examTitle} ») a été terminé automatiquement : le délai imparti est dépassé sans soumission de votre part. Votre session est clôturée. Contactez l'administration si besoin.`,
+            message,
           );
         }
       } catch (error) {

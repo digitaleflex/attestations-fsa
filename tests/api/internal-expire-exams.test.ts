@@ -211,6 +211,29 @@ describe("POST /api/internal/exams/expire — expiration", () => {
     expect(db.auditLogCreate).not.toHaveBeenCalled();
   });
 
+  it("course : basculée puis rouverte entre-temps → ni audit ni notification", async () => {
+    // L'updateMany a touché la ligne, mais une réouverture admin est passée
+    // entre-temps : la relecture de confirmation ne la trouve plus en EXPIRED.
+    db.examSessionFindMany
+      .mockResolvedValueOnce([
+        {
+          id: "s1",
+          status: "IN_PROGRESS",
+          expiresAt: new Date("2026-10-07T11:00:00Z"),
+        },
+      ] as never)
+      .mockResolvedValueOnce([]);
+    db.examSessionUpdateMany.mockResolvedValue({ count: 1 });
+
+    const res = await callPost();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.expired).toBe(1);
+    expect(db.auditLogCreate).not.toHaveBeenCalled();
+    expect(db.notificationCreate).not.toHaveBeenCalled();
+  });
+
   it("n'expose aucune donnée publique d'examen dans la réponse", async () => {
     db.examSessionFindMany.mockResolvedValue([
       {

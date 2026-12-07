@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,6 +74,8 @@ type SaveState = "idle" | "pending" | "saving" | "saved" | "offline" | "error";
 interface ExamSessionResponse {
   id: string;
   duration: number;
+  /** Échéance ISO posée par /start ; seule source de resynchronisation. */
+  expiresAt?: string | null;
   identityReminder?: boolean;
   identityMessage?: string;
 }
@@ -130,16 +132,17 @@ export default function ExamSessionPage() {
   const [showInstructions, setShowInstructions] = useState(true);
   const [agreedToRules, setAgreedToRules] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitProgress, setSubmitProgress] = useState(0);
+  // `true` quand le serveur a répondu : l'overlay affiche 100 % + la coche.
+  const [submitDone, setSubmitDone] = useState(false);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [showCaseSubject, setShowCaseSubject] = useState<Record<string, boolean>>({});
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Progression simulée de l'envoi : le POST est unique, l'animation suit des
-  // paliers (plafond 90 %) jusqu'à la réponse serveur (100 % ou erreur).
-  const submitProgressRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Échéance serveur (`/start`) : le minuteur local dérive (throttling des
+  // onglets, horloge). Resynchronisé toutes les 30 s ci-dessous.
+  const expiresAtRef = useRef<number | null>(null);
   // État de synchronisation : les réfs sont la source de vérité pour les
   // callbacks réseau (elles ne jamais attendre un re-render).
   const revisionRef = useRef(0);
@@ -193,10 +196,24 @@ export default function ExamSessionPage() {
     }, 1000);
   }, []);
 
+  // Resynchronisation sur l'échéance serveur : le minuteur local est une
+  // approximation (throttling d'onglet, dérive d'horloge). Sans `expiresAt`
+  // (session historique), on conserve le compte à rebours local.
+  useEffect(() => {
+    if (showInstructions || !id) return;
+    const syncFromServer = () => {
+      if (expiresAtRef.current == null) return;
+      setTimeRemaining(
+        Math.max(0, Math.ceil((expiresAtRef.current - Date.now()) / 1000)),
+      );
+    };
+    const skew = setInterval(syncFromServer, 30_000);
+    return () => clearInterval(skew);
+  }, [showInstructions, id]);
+
   useEffect(
     () => () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      if (submitProgressRef.current) clearInterval(submitProgressRef.current);
     },
     [],
   );
@@ -233,6 +250,7 @@ export default function ExamSessionPage() {
       apiFetch<ExamSessionResponse>(`/api/exams/${id}/start`, { method: "POST" }),
     onSuccess: (data) => {
       setTimeRemaining(data.duration || 3600);
+      expiresAtRef.current = data.expiresAt ? Date.parse(data.expiresAt) : null;
       startTimer();
       if (data.identityReminder) {
         toast.info(
@@ -252,27 +270,6 @@ export default function ExamSessionPage() {
       apiFetch<void>(`/api/exams/${id}/draft?v=${Date.now()}`, { method: "DELETE" }),
   });
 
-  // Progression simulée de l'envoi : le POST est unique, l'animation suit des
-  // paliers (plafond 90 %) jusqu'à la réponse serveur (100 % ou erreur).
-  // Déclaré avant `submitMutation` qui l'utilise dans ses callbacks.
-  const stopSubmitProgress = useCallback(() => {
-    if (submitProgressRef.current) {
-      clearInterval(submitProgressRef.current);
-      submitProgressRef.current = null;
-    }
-  }, []);
-
-  const startSubmitProgress = useCallback(() => {
-    stopSubmitProgress();
-    setSubmitProgress(0);
-    submitProgressRef.current = setInterval(() => {
-      setSubmitProgress((previous) => {
-        if (previous >= 90) return 90;
-        return Math.min(90, previous + 3 + Math.floor(Math.random() * 5));
-      });
-    }, 180);
-  }, [stopSubmitProgress]);
-
   const submitMutation = useMutation<void, Error, Record<string, string>>({
     mutationFn: (finalAnswers) =>
       apiFetch<void>(`/api/exams/${id}/submit?v=${Date.now()}`, {
@@ -280,8 +277,7 @@ export default function ExamSessionPage() {
         body: JSON.stringify({ answers: finalAnswers }),
       }),
     onSuccess: () => {
-      stopSubmitProgress();
-      setSubmitProgress(100);
+      setSubmitDone(true);
       toast.success("Examen soumis avec succès !");
       localStorage.removeItem(localDraftKey(id));
       // Plus aucune écriture différée ne doit ressusciter le brouillon supprimé.
@@ -307,8 +303,6 @@ export default function ExamSessionPage() {
         );
       }
       toast.error(detail);
-      stopSubmitProgress();
-      setSubmitProgress(0);
       setIsSubmitting(false);
       setShowSubmitDialog(true);
       queueRef.current?.resume();
@@ -621,7 +615,7 @@ export default function ExamSessionPage() {
   const handleSubmit = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
-    startSubmitProgress();
+    setSubmitDone(false);
     setShowSubmitDialog(false);
     // Garantit que la file d'écriture est vidée avant la soumission :
     // aucune requête différée ne peut repartir après la suppression du brouillon.
@@ -722,15 +716,6 @@ export default function ExamSessionPage() {
   }
   const missingPoints = missingRequiredPoints(missingRequired);
   const canConfirm = missingRequired.length === 0 && !isSubmitting;
-
-  const submitStepLabel =
-    submitProgress >= 100
-      ? "Copie reçue. Redirection vers vos résultats…"
-      : submitProgress >= 60
-        ? "Vérification côté serveur…"
-        : submitProgress >= 30
-          ? "Envoi de votre copie…"
-          : "Sauvegarde de vos réponses…";
 
   // Contextes d'épreuve (énoncés des parties) : affichés en UN bloc
   // persistant au-dessus de la partie en cours, quelle que soit l'étape.
@@ -1018,38 +1003,77 @@ export default function ExamSessionPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {isSubmitting && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
-          role="status"
-          aria-live="polite"
-          aria-label="Soumission de votre copie en cours"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl text-center space-y-4">
-            {submitProgress >= 100 ? (
-              <CheckCircle className="w-12 h-12 mx-auto text-emerald-600" aria-hidden="true" />
-            ) : (
-              <Loader2 className="w-12 h-12 mx-auto text-brand animate-spin" aria-hidden="true" />
-            )}
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
-              Envoi de votre copie…
-            </h2>
-            <Progress value={submitProgress} className="h-3" aria-hidden="true" />
-            <p className="font-mono text-2xl font-bold text-slate-800 dark:text-slate-100" aria-hidden="true">
-              {submitProgress}%
-            </p>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-              {submitStepLabel}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Ne fermez pas cette page pendant l’envoi.
-            </p>
-          </div>
-        </div>
-      )}
+      {isSubmitting && <SubmitProgressOverlay done={submitDone} />}
     </div>
   );
 }
+
+/**
+ * Écran animé d'envoi : barre + % + étapes. Mémorisé ET autonome : la
+ * progression vit dans son propre état, la page d'examen ne re-rend pas à
+ * chaque palier (180 ms). `done` fige à 100 % avec la coche de succès.
+ */
+const SubmitProgressOverlay = memo(function SubmitProgressOverlay({
+  done,
+}: {
+  done: boolean;
+}) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (done) {
+      setProgress(100);
+      return;
+    }
+    setProgress(0);
+    const timer = setInterval(() => {
+      setProgress((previous) => {
+        if (previous >= 90) return 90;
+        return Math.min(90, previous + 3 + Math.floor(Math.random() * 5));
+      });
+    }, 180);
+    return () => clearInterval(timer);
+  }, [done]);
+
+  const stepLabel =
+    progress >= 100
+      ? "Copie reçue. Redirection vers vos résultats…"
+      : progress >= 60
+        ? "Vérification côté serveur…"
+        : progress >= 30
+          ? "Envoi de votre copie…"
+          : "Sauvegarde de vos réponses…";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+      role="status"
+      aria-live="polite"
+      aria-label="Soumission de votre copie en cours"
+    >
+      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl text-center space-y-4">
+        {progress >= 100 ? (
+          <CheckCircle className="w-12 h-12 mx-auto text-emerald-600" aria-hidden="true" />
+        ) : (
+          <Loader2 className="w-12 h-12 mx-auto text-brand animate-spin" aria-hidden="true" />
+        )}
+        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+          Envoi de votre copie…
+        </h2>
+        <Progress value={progress} className="h-3" aria-hidden="true" />
+        <p className="font-mono text-2xl font-bold text-slate-800 dark:text-slate-100" aria-hidden="true">
+          {progress}%
+        </p>
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+          {stepLabel}
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Ne fermez pas cette page pendant l’envoi.
+        </p>
+      </div>
+    </div>
+  );
+});
 
 function QuestionField({
   question,
