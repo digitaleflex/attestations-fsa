@@ -895,7 +895,7 @@ export default function ExamSessionPage() {
       </main>
 
       <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
-        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900">
           <AlertDialogHeader>
             <AlertDialogTitle>Résumé de votre examen</AlertDialogTitle>
             <AlertDialogDescription>
@@ -904,9 +904,9 @@ export default function ExamSessionPage() {
                 : "Vérifiez vos réponses avant la soumission. Cette action est définitive."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="rounded-md border p-4 text-sm">
-            <p><strong>{answeredCount} / {expectedAnswers}</strong> réponses renseignées</p>
-            <ul className="mt-3 space-y-2 text-slate-600" aria-label="Détail des réponses">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-4 text-sm">
+            <p className="text-slate-800 dark:text-slate-100"><strong>{answeredCount} / {expectedAnswers}</strong> réponses renseignées</p>
+            <ul className="mt-3 space-y-2 text-slate-600 dark:text-slate-300" aria-label="Détail des réponses">
               {partSummaries.map(({ part, answered, total }, partIndex) => {
                 const missing = missingByPart.get(partIndex) ?? [];
                 return (
@@ -946,19 +946,19 @@ export default function ExamSessionPage() {
               })}
             </ul>
             {missingRequired.length > 0 ? (
-              <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">
+              <p className="mt-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/60 p-3 text-sm font-medium text-rose-800 dark:text-rose-200" role="alert">
                 Soumission bloquée : {missingRequired.length} réponse{missingRequired.length > 1 ? "s" : ""} obligatoire{missingRequired.length > 1 ? "s" : ""} manquante{missingRequired.length > 1 ? "s" : ""}
                 {missingPoints > 0 ? ` (${missingPoints} point${missingPoints > 1 ? "s" : ""} non tenté${missingPoints > 1 ? "s" : ""})` : ""}.
                 Revenez aux questions ci-dessus — aucune réponse saisie n'est perdue.
               </p>
             ) : (
               unansweredCount > 0 && (
-                <p className="mt-3 text-amber-700">
+                <p className="mt-3 text-amber-700 dark:text-amber-300">
                   {unansweredCount} réponse{unansweredCount > 1 ? "s" : ""} facultative{unansweredCount > 1 ? "s" : ""} sans contenu : elle{unansweredCount > 1 ? "s" : ""} sera notée{unansweredCount > 1 ? "s" : ""} 0. Vous pouvez soumettre.
                 </p>
               )
             )}
-            <p className="mt-3 text-slate-500">Vos réponses sont conservées jusqu’à la confirmation.</p>
+            <p className="mt-3 text-slate-500 dark:text-slate-400">Vos réponses sont conservées jusqu’à la confirmation.</p>
           </div>
           <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2">
             <AlertDialogCancel className="min-h-11">Continuer l’examen</AlertDialogCancel>
