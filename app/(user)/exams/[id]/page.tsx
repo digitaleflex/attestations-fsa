@@ -27,6 +27,7 @@ import {
   Clock,
   Eye,
   FileText,
+  Loader2,
   PenTool,
   RefreshCw,
   Save,
@@ -129,12 +130,16 @@ export default function ExamSessionPage() {
   const [showInstructions, setShowInstructions] = useState(true);
   const [agreedToRules, setAgreedToRules] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitProgress, setSubmitProgress] = useState(0);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [showCaseSubject, setShowCaseSubject] = useState<Record<string, boolean>>({});
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Progression simulée de l'envoi : le POST est unique, l'animation suit des
+  // paliers (plafond 90 %) jusqu'à la réponse serveur (100 % ou erreur).
+  const submitProgressRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // État de synchronisation : les réfs sont la source de vérité pour les
   // callbacks réseau (elles ne jamais attendre un re-render).
   const revisionRef = useRef(0);
@@ -191,6 +196,7 @@ export default function ExamSessionPage() {
   useEffect(
     () => () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (submitProgressRef.current) clearInterval(submitProgressRef.current);
     },
     [],
   );
@@ -246,6 +252,27 @@ export default function ExamSessionPage() {
       apiFetch<void>(`/api/exams/${id}/draft?v=${Date.now()}`, { method: "DELETE" }),
   });
 
+  // Progression simulée de l'envoi : le POST est unique, l'animation suit des
+  // paliers (plafond 90 %) jusqu'à la réponse serveur (100 % ou erreur).
+  // Déclaré avant `submitMutation` qui l'utilise dans ses callbacks.
+  const stopSubmitProgress = useCallback(() => {
+    if (submitProgressRef.current) {
+      clearInterval(submitProgressRef.current);
+      submitProgressRef.current = null;
+    }
+  }, []);
+
+  const startSubmitProgress = useCallback(() => {
+    stopSubmitProgress();
+    setSubmitProgress(0);
+    submitProgressRef.current = setInterval(() => {
+      setSubmitProgress((previous) => {
+        if (previous >= 90) return 90;
+        return Math.min(90, previous + 3 + Math.floor(Math.random() * 5));
+      });
+    }, 180);
+  }, [stopSubmitProgress]);
+
   const submitMutation = useMutation<void, Error, Record<string, string>>({
     mutationFn: (finalAnswers) =>
       apiFetch<void>(`/api/exams/${id}/submit?v=${Date.now()}`, {
@@ -253,6 +280,8 @@ export default function ExamSessionPage() {
         body: JSON.stringify({ answers: finalAnswers }),
       }),
     onSuccess: () => {
+      stopSubmitProgress();
+      setSubmitProgress(100);
       toast.success("Examen soumis avec succès !");
       localStorage.removeItem(localDraftKey(id));
       // Plus aucune écriture différée ne doit ressusciter le brouillon supprimé.
@@ -278,6 +307,8 @@ export default function ExamSessionPage() {
         );
       }
       toast.error(detail);
+      stopSubmitProgress();
+      setSubmitProgress(0);
       setIsSubmitting(false);
       setShowSubmitDialog(true);
       queueRef.current?.resume();
@@ -590,6 +621,7 @@ export default function ExamSessionPage() {
   const handleSubmit = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
+    startSubmitProgress();
     setShowSubmitDialog(false);
     // Garantit que la file d'écriture est vidée avant la soumission :
     // aucune requête différée ne peut repartir après la suppression du brouillon.
@@ -690,6 +722,15 @@ export default function ExamSessionPage() {
   }
   const missingPoints = missingRequiredPoints(missingRequired);
   const canConfirm = missingRequired.length === 0 && !isSubmitting;
+
+  const submitStepLabel =
+    submitProgress >= 100
+      ? "Copie reçue. Redirection vers vos résultats…"
+      : submitProgress >= 60
+        ? "Vérification côté serveur…"
+        : submitProgress >= 30
+          ? "Envoi de votre copie…"
+          : "Sauvegarde de vos réponses…";
 
   // Contextes d'épreuve (énoncés des parties) : affichés en UN bloc
   // persistant au-dessus de la partie en cours, quelle que soit l'étape.
@@ -976,6 +1017,36 @@ export default function ExamSessionPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {isSubmitting && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+          role="status"
+          aria-live="polite"
+          aria-label="Soumission de votre copie en cours"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl text-center space-y-4">
+            {submitProgress >= 100 ? (
+              <CheckCircle className="w-12 h-12 mx-auto text-emerald-600" aria-hidden="true" />
+            ) : (
+              <Loader2 className="w-12 h-12 mx-auto text-brand animate-spin" aria-hidden="true" />
+            )}
+            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+              Envoi de votre copie…
+            </h2>
+            <Progress value={submitProgress} className="h-3" aria-hidden="true" />
+            <p className="font-mono text-2xl font-bold text-slate-800 dark:text-slate-100" aria-hidden="true">
+              {submitProgress}%
+            </p>
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {submitStepLabel}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Ne fermez pas cette page pendant l’envoi.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
