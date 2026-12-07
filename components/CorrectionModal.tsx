@@ -16,6 +16,26 @@ interface CorrectionModalProps {
   isPending: boolean;
 }
 
+/**
+ * Normalise une valeur existante vers le format exigé par `<input
+ * type="date">` (AAAA-MM-JJ) : ISO/horodatage tronqué, ou JJ/MM/AAAA converti.
+ * Tout autre contenu rend une chaîne vide plutôt qu'une date invalide.
+ */
+function toDateInputValue(raw: string): string {
+  if (!raw) return "";
+  const iso = raw.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(new Date(iso).getTime())) {
+    return iso;
+  }
+  const french = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (french) {
+    const [, day, month, year] = french;
+    const candidate = `${year}-${month}-${day}`;
+    if (!Number.isNaN(new Date(candidate).getTime())) return candidate;
+  }
+  return "";
+}
+
 export function CorrectionModal({
   field,
   value,
@@ -27,6 +47,8 @@ export function CorrectionModal({
   isPending
 }: CorrectionModalProps) {
   if (!field) return null;
+
+  const isBirthDate = field.field === "birthDate";
 
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
@@ -53,9 +75,11 @@ export function CorrectionModal({
             <Label htmlFor="correction-value" className="ml-1 font-bold text-slate-700">Nouvelle valeur correcte</Label>
             <Input
               id="correction-value"
-              value={value}
+              type={isBirthDate ? "date" : "text"}
+              value={isBirthDate ? toDateInputValue(value) : value}
               onChange={(e) => onValueChange(e.target.value)}
-              placeholder={field.field === "birthDate" ? "JJ/MM/AAAA" : "Saisissez la valeur exacte..."}
+              placeholder={isBirthDate ? undefined : "Saisissez la valeur exacte..."}
+              max={isBirthDate ? new Date().toISOString().slice(0, 10) : undefined}
               className="h-12 bg-white border-slate-200 rounded-xl focus-visible:ring-blue-600 font-medium"
             />
           </div>
