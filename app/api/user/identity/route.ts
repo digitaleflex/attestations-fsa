@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { applyRateLimit } from "@/lib/rate-limit";
+import { applyRateLimitByUser } from "@/lib/rate-limit";
 import { createAuditLog } from "@/lib/audit";
 import { getStorage } from "@/lib/storage";
 import { DEFAULT_READ_URL_TTL_SECONDS } from "@/lib/storage/keys";
@@ -57,7 +57,10 @@ export async function PATCH(request: Request) {
     const session = await getCurrentUser(request);
     if (!session) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
-    const rate = await applyRateLimit(request, "internship");
+    // Quota DÉDIÉ par utilisateur (et non le seau `internship` à 3/h par IP,
+    // partagé avec les candidatures de stage et saturé par les réessais ou
+    // les IP partagées des cybercafés).
+    const rate = await applyRateLimitByUser(request, session.id, "identitySubmit");
     if (!rate.allowed) return rate.response;
 
     const body = await request.json();

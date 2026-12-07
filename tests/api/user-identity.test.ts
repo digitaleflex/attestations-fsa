@@ -19,6 +19,7 @@ vi.mock("@/lib/prisma", () => ({
 const deps = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   createAuditLog: vi.fn(),
+  applyRateLimitByUser: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -26,7 +27,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: deps.createAuditLog }));
 vi.mock("@/lib/rate-limit", () => ({
-  applyRateLimit: vi.fn(async () => ({ allowed: true, response: null })),
+  applyRateLimitByUser: deps.applyRateLimitByUser,
 }));
 vi.mock("@/lib/storage", () => ({
   getStorage: () => ({
@@ -62,6 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   deps.getCurrentUser.mockResolvedValue({ id: "user-1" } as never);
   deps.createAuditLog.mockResolvedValue(undefined as never);
+  deps.applyRateLimitByUser.mockResolvedValue({ allowed: true, response: null } as never);
   db.userFindUnique.mockResolvedValue({ identityStatus: "PENDING" } as never);
   db.storedObjectFindFirst.mockResolvedValue(null as never);
   db.userUpdate.mockResolvedValue({ identityStatus: "PENDING" } as never);
@@ -101,6 +103,16 @@ describe("PATCH /api/user/identity", () => {
     expect(res.status).toBe(401);
   });
 
+  it("429 si le quota dédié est épuisé, sans toucher la base", async () => {
+    deps.applyRateLimitByUser.mockResolvedValue({
+      allowed: false,
+      response: new Response(JSON.stringify({ error: "Trop de requêtes" }), { status: 429 }),
+    } as never);
+    const res = await callPatch(VALID_BODY);
+    expect(res.status).toBe(429);
+    expect(db.userUpdate).not.toHaveBeenCalled();
+  });
+
   it("400 si payload invalide", async () => {
     const res = await callPatch({ ...VALID_BODY, identityDocKey: "cv/xyz.pdf" });
     expect(res.status).toBe(400);
@@ -126,6 +138,12 @@ describe("PATCH /api/user/identity", () => {
   it("200 dépose la pièce et journalise", async () => {
     const res = await callPatch(VALID_BODY);
     expect(res.status).toBe(200);
+    // Quota dédié par utilisateur, jamais le seau `internship` partagé par IP.
+    expect(deps.applyRateLimitByUser).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-1",
+      "identitySubmit",
+    );
     expect(db.userUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "user-1" } }),
     );

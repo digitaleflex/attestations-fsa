@@ -303,6 +303,20 @@ export const rateLimits = {
       })
     : null,
 
+  // Dépôt de pièce d'identité : seau DÉDIÉ (et non le seau `internship`
+  // à 3/h partagé par IP). Un candidat qui retente après une erreur de
+  // saisie ne doit pas être bloqué, pas plus que tout un cybercafé
+  // derrière une seule IP publique. Compté par IP ET par utilisateur
+  // (voir `applyRateLimitByUser`), 10 dépôts / heure.
+  identitySubmit: redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(10, "1 h"), // 10 dépôts / heure
+        analytics: false,
+        prefix: "ratelimit:identity-submit",
+      })
+    : null,
+
   // Contact form
   contact: redis
     ? new Ratelimit({
@@ -466,6 +480,7 @@ export const memoryFallbackLimits: Record<
   emailVerification: { max: 5, windowMs: 60 * MINUTE },
   emailVerificationClick: { max: 20, windowMs: 60 * MINUTE },
   internship: { max: 3, windowMs: 60 * MINUTE },
+  identitySubmit: { max: 10, windowMs: 60 * MINUTE },
   contact: { max: 5, windowMs: 60 * MINUTE },
   fsaOtpRequest: { max: 3, windowMs: 10 * MINUTE },
   fsaOtpVerify: { max: 5, windowMs: 15 * MINUTE },
