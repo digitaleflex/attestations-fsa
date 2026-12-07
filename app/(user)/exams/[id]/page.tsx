@@ -691,6 +691,14 @@ export default function ExamSessionPage() {
   const missingPoints = missingRequiredPoints(missingRequired);
   const canConfirm = missingRequired.length === 0 && !isSubmitting;
 
+  // Contextes d'épreuve (énoncés des parties) : affichés en UN bloc
+  // persistant au-dessus de la partie en cours, quelle que soit l'étape.
+  // Le candidat garde l'énoncé sous les yeux sans revenir en arrière ;
+  // le <details> n'est pas remonté par la navigation (état ouvert/fermé conservé).
+  const contextParts = parts.filter(
+    (part) => typeof part.scenario === "string" && part.scenario.trim().length > 0,
+  );
+
   const saveLabel =
     saveState === "pending"
       ? "Modifications en cours de sauvegarde…"
@@ -765,6 +773,37 @@ export default function ExamSessionPage() {
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {contextParts.length > 0 && (
+          <details
+            open
+            className="group rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6"
+          >
+            <summary className="cursor-pointer flex items-center justify-between gap-2 p-3 sm:p-4 bg-slate-50 select-none list-none">
+              <span className="flex items-center gap-2 font-bold text-slate-700 text-sm">
+                <BookOpen className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                Contexte de l&apos;épreuve
+              </span>
+              <ChevronRight className="w-4 h-4 text-app-muted transition-transform group-open:rotate-90" aria-hidden="true" />
+            </summary>
+            <div className="p-3 sm:p-4 bg-white border-t border-slate-100 space-y-4">
+              {contextParts.map((part, index) => (
+                <div key={part.id}>
+                  {contextParts.length > 1 && (
+                    <p className="text-xs font-bold text-slate-500 mb-1">
+                      Partie {parts.indexOf(part) + 1} — {part.title}
+                    </p>
+                  )}
+                  <p className="text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {part.scenario}
+                  </p>
+                  {index < contextParts.length - 1 && (
+                    <hr className="mt-4 border-slate-100" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
         {!activePart ? (
           <Card className="p-6 bg-white shadow-sm">
             <p className="text-slate-600">Aucune partie disponible pour cet examen.</p>
@@ -790,16 +829,6 @@ export default function ExamSessionPage() {
                 </p>
               </div>
             </div>
-
-            {activePart.scenario && !isCaseStudyPart(activePart) && (
-              <Alert className="bg-slate-50 border-slate-200 mb-6">
-                <BookOpen className="w-4 h-4 text-slate-600" />
-                <AlertTitle className="text-slate-800">Contexte</AlertTitle>
-                <AlertDescription className="text-slate-700 text-sm whitespace-pre-wrap">
-                  {activePart.scenario}
-                </AlertDescription>
-              </Alert>
-            )}
 
             {isCaseStudyPart(activePart) ? (
               <>
