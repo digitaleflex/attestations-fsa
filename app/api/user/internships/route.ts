@@ -155,7 +155,7 @@ export async function POST(request: Request) {
           message: "Données invalides",
           details: parse.error.issues,
         },
-        { status: 400 },
+        { status: 400, headers: privateNoStoreHeaders() },
       );
     }
 
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json(
         { error: "Utilisateur non trouvé" },
-        { status: 404 },
+        { status: 404, headers: privateNoStoreHeaders() },
       );
     }
 
@@ -195,7 +195,7 @@ export async function POST(request: Request) {
         message: "Candidature soumise avec succès",
         application,
       },
-      { status: 201 },
+      { status: 201, headers: privateNoStoreHeaders() },
     );
   } catch (error: unknown) {
     console.error("Erreur candidature stage:", error);
@@ -203,7 +203,7 @@ export async function POST(request: Request) {
       {
         error: "Erreur lors de la soumission de la candidature",
       },
-      { status: 500 },
+      { status: 500, headers: privateNoStoreHeaders() },
     );
   }
 }
