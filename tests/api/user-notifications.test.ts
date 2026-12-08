@@ -74,6 +74,7 @@ describe("GET /api/user/notifications (#138)", () => {
     const body = await res.json();
     expect(body.notifications).toHaveLength(1);
     expect(body.unreadCount).toBe(3);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
 });
 
@@ -87,6 +88,7 @@ describe("PATCH /api/user/notifications (#138)", () => {
   it("markAllRead → marque toutes les non lues", async () => {
     const res = await callPatch({ markAllRead: true });
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
     expect(db.notificationUpdateMany).toHaveBeenCalledWith({
       where: { userId: "user-1", isRead: false },
       data: { isRead: true },

@@ -28,10 +28,20 @@ vi.mock("@/lib/rate-limit", () => ({
   applyRateLimit: deps.applyRateLimit,
 }));
 
-import { GET } from "../../app/api/user/internships/route";
+import { GET, POST } from "../../app/api/user/internships/route";
 
 function callGet() {
   return GET(new Request("http://localhost/api/user/internships"));
+}
+
+function callPost(body: unknown) {
+  return POST(
+    new Request("http://localhost/api/user/internships", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -84,6 +94,24 @@ describe("GET /api/user/internships (#138)", () => {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 25,
     });
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+  });
+
+  it("POST valide → 201 + no-store", async () => {
+    db.userFindUnique.mockResolvedValue({
+      name: "Awa",
+      email: "awa@example.test",
+      phone: null,
+    } as never);
+    db.internshipCreate.mockResolvedValue({ id: "i-new", status: "PENDING" } as never);
+    const res = await callPost({
+      position: "Stagiaire comptable",
+      university: "UAC",
+      level: "Licence 3",
+      message: "Motivation de plus de dix caractères.",
+    });
+    expect(res.status).toBe(201);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
 
   it("liste vide → stats à zéro", async () => {

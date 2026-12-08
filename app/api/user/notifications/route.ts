@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
         where: { userId, isRead: false },
         data: { isRead: true },
       });
-      return NextResponse.json({ message: 'Toutes les notifications marquées comme lues' });
+      return NextResponse.json({ message: 'Toutes les notifications marquées comme lues' }, { headers: privateNoStoreHeaders() });
     }
 
     if (notificationId) {
@@ -94,13 +94,13 @@ export async function PATCH(request: Request) {
         where: { id: notificationId, userId },
         data: { isRead: true },
       });
-      return NextResponse.json({ message: 'Notification marquée comme lue' });
+      return NextResponse.json({ message: 'Notification marquée comme lue' }, { headers: privateNoStoreHeaders() });
     }
 
-    return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 });
+    return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400, headers: privateNoStoreHeaders() });
   } catch (error: unknown) {
     console.error('Erreur update notification:', error);
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500, headers: privateNoStoreHeaders() });
   }
 }
 
@@ -110,14 +110,14 @@ export async function POST(request: Request) {
     // 🔒 SECURITÉ: Seul un administrateur peut créer des notifications pour d'autres
     const adminUser = await getAdminUser(request);
     if (!adminUser) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+      return NextResponse.json({ error: 'Non autorisé' }, { status: 401, headers: privateNoStoreHeaders() });
     }
 
     const body = await request.json();
     const { userId, type, title, message, link, metadata } = body;
 
     if (!userId || !type || !title || !message) {
-      return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 });
+      return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400, headers: privateNoStoreHeaders() });
     }
 
     const notification = await prisma.notification.create({
@@ -131,9 +131,9 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(notification);
+    return NextResponse.json(notification, { headers: privateNoStoreHeaders() });
   } catch (error: unknown) {
     console.error('Erreur création notification:', error);
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500, headers: privateNoStoreHeaders() });
   }
 }
