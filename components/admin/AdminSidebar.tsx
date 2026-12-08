@@ -33,6 +33,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  ScrollText,
   Settings,
   ShieldCheck,
   User,
@@ -89,6 +90,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/reclamations", label: "Réclamations", icon: AlertCircle, pendingKey: "reclamations" },
       { href: "/admin/contacts", label: "Demandes", icon: Mail, pendingKey: "contacts" },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
+      { href: "/admin/audit", label: "Journal d'audit", icon: ScrollText },
     ],
   },
 ];
