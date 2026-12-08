@@ -45,6 +45,16 @@ async function warmUpRoutes(): Promise<void> {
     "/examens",
     "/verifier",
     "/api/public/settings",
+    // Pages candidat : les plus lourdes à compiler (client + graphes).
+    // Sans session, la réponse est une redirection : la compilation a
+    // quand même eu lieu, c'est tout ce que le warm-up exige.
+    "/dashboard",
+    "/exams",
+    "/results",
+    "/attestations",
+    "/internships",
+    "/profile",
+    "/notifications",
   ];
 
   for (const route of routes) {

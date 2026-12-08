@@ -60,6 +60,41 @@ pnpm test:e2e
 Le serveur est un `next dev` sur le **port 3100** (`distDir` `.next-e2e`, rate-limit
 mémoire), démarré par Playwright — ne jamais le lancer soi-même sur ce port.
 
+### 4bis. Pré-vol automatique et specs à état partagé (#501)
+
+`pnpm test:e2e` exécute d'abord `scripts/e2e-preflight.mjs` (hook
+`pretest:e2e`) : port 3100 libre + postgres E2E joignable, sinon échec
+immédiat avec la commande de réparation. Le script ne tue jamais un
+processus lui-même.
+
+Un `next dev` résiduel sur 3100 est le mode de panne classique en local :
+pages qui restent sur leurs skeletons, navigation avortée (`ERR_ABORTED`)
+puis boucles `/auth`, alors que la CI (environnement propre) reste verte.
+En cas de doute : `ss -ltnp | grep 3100`, puis
+`pkill -f "next dev -p 3100"`, puis relancer.
+
+`e2e/setup/global-setup.ts` pré-compile les routes publiques **et** les
+pages candidat les plus lourdes (`/dashboard`, `/exams`, …) : la première
+compilation Turbopack coûte plusieurs secondes et faisait timeouter les
+premiers tests sans ce warm-up (best effort : un échec n'arrête pas la suite).
+
+État partagé de la base E2E (seedée une fois par run) — specs qui écrivent :
+
+| Spec | Écritures |
+|---|---|
+| `parcours-candidat` | session d'examen, soumission, attestation, PDF |
+| `ui-examen` | session d'examen, soumission (parcours 100 % UI) |
+| `parcours-admin` | révocation d'attestation (dépend de `chromium`) |
+| `parcours-stage` | candidatures, décisions, exports |
+| `identity-rattrapage` | état d'identité du candidat |
+| `questions-ouvertes-correction-manuelle` | corrections, publications |
+| `fsa-code-block` | audit `FSA_CODE_REVEALED` (révélation réelle) |
+| `verification-publique`, `candidate-mobile`, `*-responsive`, `candidate-overflow` | lecture seule (pas de mutation métier) |
+
+Règle : une nouvelle spec stateful doit soit utiliser des jeux disjoints,
+soit documenter sa dépendance d'ordre ici ; ne jamais supposer une base
+vide au-delà du seed.
+
 ### 5. Deux façons de semer (ne pas confondre)
 
 | Commande | Base visée | Prérequis |
