@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "pretest:e2e": "node scripts/e2e-preflight.mjs",
     "test:e2e": "playwright test",
     "test:watch": "vitest",
     "seed": "ts-node --project tsconfig.seed.json prisma/seed.ts",
