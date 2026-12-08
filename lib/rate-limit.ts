@@ -679,6 +679,10 @@ function buildRateLimitExceededResponse(
       error: "Trop de requêtes. Veuillez réessayer plus tard.",
       code: "RATE_LIMIT_EXCEEDED",
       retryAfter: new Date(reset).toISOString(),
+      retryAfterSeconds: Math.max(
+        0,
+        Math.ceil((reset - Date.now()) / 1000),
+      ),
     },
     {
       status: 429,

@@ -4,18 +4,26 @@ export class ApiError extends Error {
   status: number;
   details?: unknown;
   code?: string;
+  /** Échéance ISO après laquelle réessayer (réponses 429). */
+  retryAfter?: string;
+  /** Délai d'attente en secondes (réponses 429). */
+  retryAfterSeconds?: number;
 
   constructor(
     message: string,
     status: number,
     details?: unknown,
     code?: string,
+    retryAfter?: string,
+    retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
     this.code = code;
+    this.retryAfter = retryAfter;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -52,11 +60,19 @@ export async function apiFetch<T = unknown>(
         error?: string;
         details?: unknown;
         code?: string;
+        retryAfter?: string;
+        retryAfterSeconds?: number;
       };
       const errorMsg =
         errorData.message || errorData.error || `Erreur ${res.status}`;
       const errorDetails = errorData.details ?? null;
       const errorCode = errorData.code ?? undefined;
+      const retryAfter =
+        typeof errorData.retryAfter === "string" ? errorData.retryAfter : undefined;
+      const retryAfterSeconds =
+        typeof errorData.retryAfterSeconds === "number"
+          ? errorData.retryAfterSeconds
+          : undefined;
 
       if (notify) {
         toast.error(errorMsg, {
@@ -69,6 +85,8 @@ export async function apiFetch<T = unknown>(
         res.status,
         errorDetails,
         errorCode ?? undefined,
+        retryAfter,
+        retryAfterSeconds,
       );
     }
 

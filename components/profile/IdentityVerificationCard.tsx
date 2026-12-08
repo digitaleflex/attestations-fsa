@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api-client";
+import { identitySubmitErrorMessage } from "@/lib/submit-feedback";
 import { identityStatusLabel, type StatusTone } from "@/lib/candidate/status-labels";
 import {
   IDENTITY_DOC_LABELS,
@@ -99,6 +100,11 @@ export function IdentityVerificationCard() {
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("Bénin");
   const [docType, setDocType] = useState<IdentityDocType>("CNI");
+  // Compteur de tentatives + message persistant : chaque essai reçoit un
+  // retour explicite (cause + marche à suivre), pas un code brut.
+  const [attempt, setAttempt] = useState(0);
+  const [formError, setFormError] = useState<string | null>(null);
+  const attemptRef = useRef(0);
 
   const query = useQuery<IdentityResponse>({
     queryKey: ["user-identity"],
@@ -159,6 +165,9 @@ export function IdentityVerificationCard() {
     },
     onSuccess: () => {
       toast.success("Pièce transmise. Vérification en cours sous 48 h.");
+      setAttempt(0);
+      attemptRef.current = 0;
+      setFormError(null);
       setShowForm(false);
       setFile(null);
       setFileInputKey((key) => key + 1);
@@ -167,7 +176,9 @@ export function IdentityVerificationCard() {
       void queryClient.invalidateQueries({ queryKey: ["user-profile"] });
     },
     onError: (error: Error) => {
-      toast.error(error.message || "Envoi impossible. Réessayez.");
+      const message = identitySubmitErrorMessage(error, attemptRef.current);
+      setFormError(message);
+      toast.error(message);
     },
   });
 
@@ -293,9 +304,15 @@ export function IdentityVerificationCard() {
           onSubmit={(event) => {
             event.preventDefault();
             if (street.trim().length < 2 || city.trim().length < 2 || country.trim().length < 2) {
-              toast.error("Renseignez une adresse complète (rue, ville, pays).");
+              const message =
+                "Adresse incomplète : renseignez la rue, la ville ET le pays (2 caractères minimum chacun).";
+              setFormError(message);
+              toast.error(message);
               return;
             }
+            attemptRef.current += 1;
+            setAttempt(attemptRef.current);
+            setFormError(null);
             submit.mutate();
           }}
         >
@@ -381,17 +398,31 @@ export function IdentityVerificationCard() {
             </div>
           </div>
 
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-800 sm:col-span-2 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+            >
+              {formError}
+            </div>
+          )}
+
           <Button
             type="submit"
             disabled={submit.isPending || !file}
             className="min-h-11 w-full gap-2 font-bold sm:w-auto"
           >
             {submit.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Envoi en cours… (tentative {attempt > 0 ? attempt : 1})
+              </>
             ) : (
-              <Upload className="h-4 w-4" aria-hidden="true" />
+              <>
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Envoyer pour vérification
+              </>
             )}
-            Envoyer pour vérification
           </Button>
         </form>
       )}
